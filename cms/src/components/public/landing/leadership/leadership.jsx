@@ -214,6 +214,33 @@ const CoordRow = styled.div`
   }
 `;
 
+const CoordHeadquarters = styled.div`
+  font-family: "Manrope", sans-serif;
+  border-top: 1px solid #e6ecf5;
+  padding-top: 10px;
+
+  .hq-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1d4ed8;
+    margin-bottom: 4px;
+  }
+  .hq-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f2743;
+  }
+  .hq-address {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #6b7d9e;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+`;
+
 const EmptyState = styled.div`
   text-align: center;
   padding: 22px;
@@ -325,6 +352,13 @@ const Leadership = (props) => {
                             <div className="coord-name">{district.coordinator2?.name || "—"}</div>
                             <div className="coord-phone">{district.coordinator2?.phone || "—"}</div>
                           </CoordRow>
+                          {(district.headquarters?.name || district.headquarters?.address) && (
+                            <CoordHeadquarters>
+                              <div className="hq-label">Headquarters</div>
+                              {district.headquarters?.name && <div className="hq-name">{district.headquarters.name}</div>}
+                              {district.headquarters?.address && <div className="hq-address">{district.headquarters.address}</div>}
+                            </CoordHeadquarters>
+                          )}
                         </CoordBody>
                       </CoordCard>
                     ))}

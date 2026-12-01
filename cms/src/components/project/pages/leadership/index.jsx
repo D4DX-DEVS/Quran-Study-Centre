@@ -31,7 +31,7 @@ const EMPTY_STATE_FORM = STATE_ROLES.reduce((acc, role) => {
 }, {});
 
 const inputCls =
-  "w-full px-3 py-2 text-sm rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400";
+  "w-full px-3 py-2 text-sm rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#294A96]/20 focus:border-[#294A96]";
 
 const TABS = [
   { key: "state", label: "State Leadership", icon: Users },
@@ -91,7 +91,7 @@ const Leadership = (props) => {
 
   return (
     <Container className="noshadow" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-      <div className="p-6 w-full max-w-6xl mx-auto">
+      <div className="p-6 w-full">
         <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-bold text-slate-800">Leadership</h1>
@@ -114,7 +114,7 @@ const Leadership = (props) => {
               onClick={toggleVisibility}
               disabled={visibilityLoading || visibilitySaving}
               className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
-                visibleOnHome ? "bg-indigo-600" : "bg-slate-300"
+                visibleOnHome ? "bg-[#294A96]" : "bg-slate-300"
               }`}
             >
               <span
@@ -136,7 +136,7 @@ const Leadership = (props) => {
                 type="button"
                 onClick={() => setTab(t.key)}
                 className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
-                  active ? "border-indigo-600 text-indigo-600" : "border-transparent text-slate-500 hover:text-slate-700"
+                  active ? "border-[#294A96] text-[#294A96]" : "border-transparent text-slate-500 hover:text-slate-700"
                 }`}
               >
                 <Icon size={15} />
@@ -154,6 +154,7 @@ const Leadership = (props) => {
             nameField="districtName"
             nameLabel="District Name"
             entityLabel="District"
+            withHeadquarters
             setMessage={props.setMessage}
             addPrivilege={props.addPrivilege}
             updatePrivilege={props.updatePrivilege}
@@ -258,7 +259,7 @@ const StateLeadershipTab = ({ setMessage }) => {
           type="button"
           onClick={save}
           disabled={saving}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 shadow-sm"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-[#294A96] text-white hover:bg-[#223D7B] disabled:opacity-50 shadow-sm"
         >
           <Save size={14} />
           {saving ? "Saving…" : "Save changes"}
@@ -373,9 +374,12 @@ const EMPTY_COORDINATOR_FORM = {
   name: "",
   coordinator1: { name: "", phone: "" },
   coordinator2: { name: "", phone: "" },
+  headquarters: { name: "", address: "" },
 };
 
-const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, setMessage, addPrivilege, updatePrivilege, delPrivilege }) => {
+const HQ_ADDRESS_MAX = 500;
+
+const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadquarters = false, setMessage, addPrivilege, updatePrivilege, delPrivilege }) => {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -411,6 +415,7 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, setMessag
       name: row[nameField] || "",
       coordinator1: { name: row.coordinator1?.name || "", phone: row.coordinator1?.phone || "" },
       coordinator2: { name: row.coordinator2?.name || "", phone: row.coordinator2?.phone || "" },
+      headquarters: { name: row.headquarters?.name || "", address: row.headquarters?.address || "" },
     });
     setModalMode("edit");
   };
@@ -433,6 +438,9 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, setMessag
         return `${coordKey === "coordinator1" ? "Coordinator 1" : "Coordinator 2"} phone number must be exactly 10 digits.`;
       }
     }
+    if (withHeadquarters && formValues.headquarters.address.trim().length > HQ_ADDRESS_MAX) {
+      return `Headquarters address must be ${HQ_ADDRESS_MAX} characters or fewer.`;
+    }
     return "";
   };
 
@@ -451,6 +459,9 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, setMessag
         coordinator1: { name: formValues.coordinator1.name.trim(), phone: formValues.coordinator1.phone.trim() },
         coordinator2: { name: formValues.coordinator2.name.trim(), phone: formValues.coordinator2.phone.trim() },
       };
+      if (withHeadquarters) {
+        payload.headquarters = { name: formValues.headquarters.name.trim(), address: formValues.headquarters.address.trim() };
+      }
 
       const res = modalMode === "edit" ? await putData({ ...payload, id: formValues.id }, resource) : await postData(payload, resource);
 
@@ -495,7 +506,7 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, setMessag
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-[#294A96] text-white hover:bg-[#223D7B] shadow-sm"
           >
             <Plus size={14} />
             Add {entityLabel}
@@ -508,12 +519,12 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, setMessag
       ) : rows.length === 0 ? (
         <div className="p-10 text-center text-sm text-slate-500 bg-white rounded-lg border border-dashed border-slate-300">No {entityLabel.toLowerCase()} coordinators added yet.</div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className={`grid gap-4 ${withHeadquarters ? "grid-cols-[repeat(auto-fit,minmax(260px,1fr))]" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"}`}>
           {rows.map((row) => (
-            <div key={row._id} className="bg-white rounded-lg border border-slate-200 overflow-hidden">
-              <div className="bg-indigo-600 text-white px-4 py-2.5 text-sm font-semibold flex items-center justify-between">
-                <span>{row[nameField]}</span>
-                <div className="flex items-center gap-1">
+            <div key={row._id} className="min-w-0 bg-white rounded-lg border border-slate-200 overflow-hidden">
+              <div className="bg-[#294A96] text-white px-4 py-2.5 text-sm font-semibold flex items-center justify-between gap-2">
+                <span className="min-w-0 [overflow-wrap:anywhere]">{row[nameField]}</span>
+                <div className="flex items-center gap-1 shrink-0">
                   {updatePrivilege !== false && (
                     <button type="button" onClick={() => openEditModal(row)} className="p-1 rounded hover:bg-white/20">
                       <PencilLine size={14} />
@@ -537,6 +548,19 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, setMessag
                   <div className="text-slate-800">{row.coordinator2?.name || "—"}</div>
                   <div className="text-slate-500">{row.coordinator2?.phone || "—"}</div>
                 </div>
+                {withHeadquarters && (
+                  <div className="pt-3 border-t border-slate-100">
+                    <div className="text-xs font-medium text-slate-500">Headquarters</div>
+                    {row.headquarters?.name || row.headquarters?.address ? (
+                      <>
+                        {row.headquarters?.name && <div className="text-slate-800 [overflow-wrap:anywhere]">{row.headquarters.name}</div>}
+                        {row.headquarters?.address && <div className="text-slate-500 whitespace-pre-line [overflow-wrap:anywhere]">{row.headquarters.address}</div>}
+                      </>
+                    ) : (
+                      <div className="text-slate-400">Not added yet</div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -548,7 +572,7 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, setMessag
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={submitForm}
-            className="w-full max-w-md bg-white rounded-xl border border-slate-200 p-5 mt-10"
+            className={`w-full ${withHeadquarters ? "max-w-2xl" : "max-w-md"} bg-white rounded-xl border border-slate-200 p-5 mt-10`}
           >
             <h3 className="text-lg font-semibold text-slate-800 mb-4">{modalMode === "edit" ? `Edit ${entityLabel}` : `Add ${entityLabel}`}</h3>
 
@@ -588,13 +612,40 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, setMessag
                   </div>
                 </div>
               ))}
+
+              {withHeadquarters && (
+                <div className="grid grid-cols-1 gap-3 p-3 rounded-md bg-slate-50 border border-slate-100">
+                  <div className="text-xs font-semibold text-slate-600">District Headquarters</div>
+                  <div>
+                    <label className="block text-[11px] text-slate-500 mb-1">Office name</label>
+                    <input
+                      type="text"
+                      value={formValues.headquarters.name}
+                      onChange={(e) => setFormValues((prev) => ({ ...prev, headquarters: { ...prev.headquarters, name: e.target.value } }))}
+                      className={inputCls}
+                      placeholder="e.g. QSC District Office"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-500 mb-1">Address</label>
+                    <textarea
+                      rows={3}
+                      maxLength={HQ_ADDRESS_MAX}
+                      value={formValues.headquarters.address}
+                      onChange={(e) => setFormValues((prev) => ({ ...prev, headquarters: { ...prev.headquarters, address: e.target.value } }))}
+                      className={inputCls}
+                      placeholder="Building, street, place, PIN"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="flex justify-end gap-2 mt-5">
               <button type="button" onClick={closeModal} className="px-4 py-2 text-sm rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50">
                 Cancel
               </button>
-              <button type="submit" disabled={saving} className="px-4 py-2 text-sm rounded-md bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50">
+              <button type="submit" disabled={saving} className="px-4 py-2 text-sm rounded-md bg-[#294A96] text-white hover:bg-[#223D7B] disabled:opacity-50">
                 {saving ? "Saving…" : "Save"}
               </button>
             </div>
