@@ -125,6 +125,13 @@ const PageRouter = () => {
       </BrowserRouter>
     ) : (
       <BrowserRouter>
+        <Routes>
+        {/* The public home page renders on its own, without the admin sidebar, header and footer. */}
+        <Route key="public-home" path="/" element={<Switch page="login" />} />
+        <Route
+          key="admin-layout"
+          path="*"
+          element={
         <MainContainer>
           {isMobile ? (
             <Menu isMobile={isMobile} user={userData} menu={userData.menu}></Menu>
@@ -169,7 +176,6 @@ const PageRouter = () => {
             {!(selectedMenuItem.hideHeader ?? false) && <Header isMobile={isMobile} user={userData.user} onToggleSidebar={() => (isMobile ? setMobileMenuOpen((open) => !open) : setSidebarCollapsed((collapsed) => !collapsed))}></Header>}
             <Container className="nopadding" theme={themeColors} style={{ marginBottom: "30px" }}>
               <Routes>
-                <Route key="login" path="/" element={<Switch page="login" />} />
                 <Route key="admin-redirect" path="/admin" element={<Navigate to={getDefaultMenuPath(userData.menu ?? [])} replace />} />
                 <Route key="mark-entry-report" path="/mark-entry-report" element={<Switch page="mark-entry-report" />} />
                 {menuRoutes}
@@ -181,6 +187,9 @@ const PageRouter = () => {
           </RowContainer>
           <InternetStatusPopup />
         </MainContainer>
+          }
+        />
+        </Routes>
       </BrowserRouter>
     )
   ) : (
