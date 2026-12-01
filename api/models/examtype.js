@@ -8,6 +8,7 @@ const ExamTypeSchema = new mongoose.Schema(
     },
     examShortName: {
       type: String,
+      trim: true,
     },
     // Syllabus/description text for this exam stage. Kept separate from
     // examType so admins edit it directly instead of hand-editing the
@@ -16,6 +17,7 @@ const ExamTypeSchema = new mongoose.Schema(
     description: {
       type: String,
       default: "",
+      trim: true,
     },
     // Phase 3 — classify exam so certificate / rank list logic doesn't have to
     // guess from exam name strings. "State" = centralised (e.g. Preliminary VI,
@@ -57,7 +59,9 @@ const ExamTypeSchema = new mongoose.Schema(
 
 ExamTypeSchema.pre("save", function (next) {
   if (this.isModified("examShortName") || this.isModified("description") || this.isNew) {
-    this.examType = this.description?.trim() ? `${this.examShortName}: ${this.description.trim()}` : this.examShortName;
+    const name = (this.examShortName || "").trim();
+    const description = (this.description || "").trim();
+    this.examType = description ? `${name}: ${description}` : name;
   }
   if (this.isModified("examType") || this.isModified("examShortName") || this.isNew) {
     const text = this.examShortName || this.examType;

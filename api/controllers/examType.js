@@ -1,16 +1,27 @@
 const ExamType = require("../models/examtype");
 const { default: mongoose } = require("mongoose");
+const { errorLog } = require("../utils/errorLog");
 
-// @desc      ADD USER TYPE
+// Errors are sent as 400 with `customMessage` so the admin form can show the reason
+// (a 204 status drops the response body, which hid every failure).
+const sendError = (res, message, status = 400) => res.status(status).json({ success: false, message, customMessage: message });
+
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// @desc      ADD EXAM TYPE
 // @route     POST /api/v1/exam-type
 // @access    public
 exports.addExamType = async (req, res) => {
   try {
-    const response = await ExamType.create(req.body);
-    res.status(200).json({ success: true, message: `succefully added user type}`, response });
+    const examShortName = typeof req.body?.examShortName === "string" ? req.body.examShortName.trim() : "";
+    if (!examShortName) {
+      return sendError(res, "Exam Name is required.");
+    }
+    const response = await ExamType.create({ ...req.body, examShortName });
+    res.status(200).json({ success: true, message: `Exam added successfully`, response });
   } catch (err) {
     console.log(err);
-    res.status(204).json({ success: false, message: err });
+    sendError(res, err?.message || "Could not add the exam.");
   }
 };
 
@@ -26,7 +37,9 @@ exports.getExamType = async (req, res) => {
       return res.status(200).json({ success: true, message: "Retrieved specific examType", response });
     }
 
-    const query = searchkey ? { ...req.filter, examType: { $regex: searchkey, $options: "i" } } : req.filter;
+    // Escape the search text: exam names contain "(" / ")" (e.g. "Secondary III (Final)"),
+    // which broke the regex and left the request hanging.
+    const query = searchkey ? { ...req.filter, examType: { $regex: escapeRegex(searchkey), $options: "i" } } : req.filter;
     const [totalCount, filterCount, data] = await Promise.all([
       parseInt(skip) === 0 && ExamType.countDocuments(),
       parseInt(skip) === 0 && ExamType.countDocuments(query),
@@ -50,16 +63,25 @@ exports.getExamType = async (req, res) => {
 exports.updateExamType = async (req, res) => {
   try {
     const { id, ...updates } = req.body;
+    if (!id || !mongoose.isValidObjectId(id)) {
+      return sendError(res, "A valid exam id is required.");
+    }
+    if (updates.examShortName !== undefined) {
+      updates.examShortName = typeof updates.examShortName === "string" ? updates.examShortName.trim() : "";
+      if (!updates.examShortName) {
+        return sendError(res, "Exam Name cannot be empty.");
+      }
+    }
     const doc = await ExamType.findById(id);
     if (!doc) {
-      return res.status(404).json({ success: false, message: "ExamType not found" });
+      return sendError(res, "Exam not found.", 404);
     }
     Object.assign(doc, updates);
     const response = await doc.save();
     res.status(200).json({ success: true, message: `updated specific examType`, response });
   } catch (err) {
     console.log(err);
-    res.status(204).json({ success: false, message: err });
+    sendError(res, err?.message || "Could not update the exam.");
   }
 };
 

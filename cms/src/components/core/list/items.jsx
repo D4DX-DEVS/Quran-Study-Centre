@@ -686,8 +686,10 @@ const ListItems = React.memo(
         });
     };
     useEffect(() => {
-      if (users?.data?.response) {
-        const data = users?.data?.response.find((item) => item._id === updateId);
+      // The list payload lives at `users.response` (as everywhere else here); reading
+      // `users.data.response` meant the open details panel never refreshed after an edit.
+      if (updateId && users?.response) {
+        const data = users.response.find((item) => item._id === updateId);
         if (data) {
           setOpenData((prev) => ({ ...prev, data: data }));
           setSubAttributes((prev) => ({ ...prev, data: data }));

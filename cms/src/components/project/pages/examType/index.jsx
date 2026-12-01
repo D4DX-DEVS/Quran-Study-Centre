@@ -1,7 +1,43 @@
 import React, { useEffect, useState } from "react";
+import styled from "styled-components";
 import Layout from "../../../core/layout";
 import ListTable from "../../../core/list/list";
 import { Container } from "../../../core/layout/styels";
+import { AddButton } from "../../../core/list/styles";
+import { Button as FormButton } from "../../../core/input/styles";
+
+// QSC navy for the Exams page's primary actions. Scoped to this page's wrapper so the
+// shared list/form components keep their default colours everywhere else.
+const EXAM_PRIMARY = "#294A96";
+const EXAM_PRIMARY_HOVER = "#223D7B";
+
+const ExamTypeContainer = styled(Container)`
+  ${AddButton} {
+    background: ${EXAM_PRIMARY};
+  }
+  ${AddButton}:hover {
+    background: ${EXAM_PRIMARY_HOVER};
+  }
+  /* Submit / Update in the add & edit form (disabled state keeps its grey). */
+  ${FormButton}.submit:not(:disabled) {
+    background: ${EXAM_PRIMARY};
+  }
+  ${FormButton}.submit:not(:disabled):hover {
+    background: ${EXAM_PRIMARY_HOVER};
+  }
+  /* Floating "+" add button shown on small screens. */
+  button.bg-primary-base {
+    background-color: ${EXAM_PRIMARY};
+  }
+  button.bg-primary-base:hover {
+    background-color: ${EXAM_PRIMARY_HOVER};
+  }
+  /* "Edit Details" in the exam details panel (default hover is a brighter blue). */
+  button.hover\\:text-blue-600:hover {
+    color: ${EXAM_PRIMARY};
+    background-color: rgba(41, 74, 150, 0.06);
+  }
+`;
 //src/components/styles/page/index.js
 //if you want to write custom style wirte in above file
 const ExamType = (props) => {
@@ -97,7 +133,7 @@ const ExamType = (props) => {
   ]);
 
   return (
-    <Container className="noshadow">
+    <ExamTypeContainer className="noshadow">
       <ListTable
         // actions={actions}
         api={`exam-type`}
@@ -112,7 +148,7 @@ const ExamType = (props) => {
         {...props}
         attributes={attributes}
       ></ListTable>
-    </Container>
+    </ExamTypeContainer>
   );
 };
 
