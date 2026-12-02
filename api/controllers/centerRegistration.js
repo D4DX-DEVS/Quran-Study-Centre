@@ -217,16 +217,23 @@ exports.select = async (req, res) => {
   }
 };
 
+// Affiliation certificate errors carry the same text in `message` and `customMessage`:
+// the admin page's getData() only passes `message` through, other callers read `customMessage`.
+const sendAffiliationError = (res, status, text) => res.status(status).json({ success: false, message: text, customMessage: text });
+
+// Text drawn on the certificate: a missing value prints as blank instead of crashing pdf-lib.
+const certificateText = (value) => (value === undefined || value === null ? "" : String(value));
+
 exports.downloadAffiliation = async (req, res) => {
   try {
     const { id } = req.query;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return sendAffiliationError(res, 400, "Invalid centre. Please refresh the list and try again.");
+    }
     const centerRegistration = await CenterRegistration.findById(id).populate("district").populate("area");
 
     if (!centerRegistration) {
-      return res.status(404).json({
-        success: false,
-        customMessage: "Center registration not found",
-      });
+      return sendAffiliationError(res, 404, "Centre not found. Please refresh the list and try again.");
     }
 
     // Get the certificate template from certificate management
@@ -252,40 +259,44 @@ exports.downloadAffiliation = async (req, res) => {
       }
     }
 
+    const TEMPLATE_MISSING = "Affiliation certificate template is missing. Please upload the Affiliation Certificate PDF in Certificate Management and try again.";
     if (!certificate || !certificate.affiliationCertificate) {
-      return res.status(404).json({
-        success: false,
-        customMessage: "Affiliation certificate template not found",
-      });
+      return sendAffiliationError(res, 404, TEMPLATE_MISSING);
     }
 
+    // Load the template from storage (the stored path is used directly as the S3 key).
+    let templateBytes;
     try {
-      // Use the stored path directly as the S3 key
       const getObjectParams = {
         Bucket: process.env.DO_SPACES_BUCKET,
         Key: certificate.affiliationCertificate,
       };
 
       const { Body } = await s3.send(new GetObjectCommand(getObjectParams));
-      const templateBytes = await Body.transformToByteArray();
+      templateBytes = await Body.transformToByteArray();
+    } catch (s3Error) {
+      console.error("Affiliation template read error:", s3Error.name || s3Error);
+      if (s3Error?.name === "NoSuchKey" || s3Error?.$metadata?.httpStatusCode === 404) {
+        return sendAffiliationError(res, 404, TEMPLATE_MISSING);
+      }
+      return sendAffiliationError(res, 502, "Could not read the affiliation certificate template from storage. Please try again in a moment.");
+    }
 
+    try {
       // Load and modify the PDF
       const pdfDoc = await PDFDocument.load(templateBytes);
       const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
       const pages = pdfDoc.getPages();
       const firstPage = pages[0];
 
-      // Log the data we're going to draw
-      console.log("Drawing affiliation data:", {
-        affiliationNo: centerRegistration.affiliationNo,
-        centerName: centerRegistration.nameOfCenter,
-        halqaName: centerRegistration.halqaName,
-        area: centerRegistration.area.area,
-        district: centerRegistration.district.district,
-      });
+      const affiliationNo = certificateText(centerRegistration.affiliationNo);
+      const centerName = certificateText(centerRegistration.nameOfCenter);
+      const halqaName = certificateText(centerRegistration.halqaName);
+      const areaName = certificateText(centerRegistration.area?.area);
+      const districtName = certificateText(centerRegistration.district?.district);
 
       // Draw the affiliation number
-      firstPage.drawText(centerRegistration.affiliationNo, {
+      firstPage.drawText(affiliationNo, {
         x: 325,
         y: 445,
         size: 14,
@@ -293,7 +304,7 @@ exports.downloadAffiliation = async (req, res) => {
       });
 
       // Draw the name of the center
-      firstPage.drawText(centerRegistration.nameOfCenter, {
+      firstPage.drawText(centerName, {
         x: 290,
         y: 403,
         size: 11,
@@ -301,7 +312,7 @@ exports.downloadAffiliation = async (req, res) => {
       });
 
       // Draw the name of the unit
-      firstPage.drawText(centerRegistration.halqaName, {
+      firstPage.drawText(halqaName, {
         x: 210,
         y: 373,
         size: 11,
@@ -309,7 +320,7 @@ exports.downloadAffiliation = async (req, res) => {
       });
 
       // Draw the name of the area
-      firstPage.drawText(centerRegistration.area.area, {
+      firstPage.drawText(areaName, {
         x: 210,
         y: 343,
         size: 11,
@@ -317,7 +328,7 @@ exports.downloadAffiliation = async (req, res) => {
       });
 
       // Draw the name of the district
-      firstPage.drawText(centerRegistration.district.district, {
+      firstPage.drawText(districtName, {
         x: 210,
         y: 313,
         size: 11,
@@ -361,19 +372,17 @@ exports.downloadAffiliation = async (req, res) => {
         message: "Affiliation certificate generated successfully",
         url: fileName,
       });
-    } catch (s3Error) {
-      console.error("S3 operation error:", s3Error);
-      return res.status(500).json({
-        success: false,
-        customMessage: "Error accessing certificate template. Please ensure the template file exists.",
-      });
+    } catch (generationError) {
+      console.error("Affiliation certificate generation error:", generationError);
+      // The template's built-in font only covers English letters, so e.g. Malayalam names cannot be printed.
+      if (/WinAnsi cannot encode/i.test(String(generationError?.message))) {
+        return sendAffiliationError(res, 422, "This centre's details contain characters the certificate cannot print (for example Malayalam text). Please edit the centre to use English letters and try again.");
+      }
+      return sendAffiliationError(res, 500, "Could not generate the affiliation certificate. Please check the template in Certificate Management and try again.");
     }
   } catch (error) {
     console.error("Certificate generation error:", error);
-    return res.status(400).json({
-      success: false,
-      message: error.toString(),
-    });
+    return sendAffiliationError(res, 400, "Could not generate the affiliation certificate. Please try again.");
   }
 };
 
