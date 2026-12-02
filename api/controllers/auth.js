@@ -164,6 +164,20 @@ const sendTokenResponse = async (user, res, req, meta = {}) => {
   }
 };
 
+// @desc      Current user's menu + per-role privileges (same data the login response returns)
+// @route     GET /api/v1/auth/menu
+// @access    protect
+// Lets the admin panel pick up Menu Role / Sub Menu Role changes without logging out.
+exports.getMyMenu = async (req, res) => {
+  try {
+    const menu = await getMenu(req.user?.userType);
+    res.status(200).json({ success: true, menu });
+  } catch (error) {
+    errorLog(req, error);
+    res.status(400).json({ success: false, message: "Could not load the menu." });
+  }
+};
+
 // @desc      GET CURRENT LOGGED UER
 // @route     GET /api/v1/auth/me
 // @access    Private

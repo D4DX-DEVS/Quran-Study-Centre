@@ -42,6 +42,15 @@ const normalizeStudentMenu = (menu = []) =>
       : [],
   }));
 
+// The sidebar/route menu exactly as login builds it: server menu + custom routes, and for
+// students the Home route plus the flattened "Home" grouping. Shared with the menu refresh
+// (components/project/menuSync) so both always produce the same shape.
+const buildLoginMenu = (serverMenu, responseData) => {
+  const baseMenu = [...(serverMenu ?? []), ...CustomRoutes()];
+  const isStudent = responseData?.user?.userType?.role === "Student";
+  return isStudent ? [buildStudentHomeRoute(responseData), ...normalizeStudentMenu(baseMenu)] : baseMenu;
+};
+
 const fetchLogin = (data, predata = null) => {
   return async (dispatch) => {
     try {
@@ -54,9 +63,7 @@ const fetchLogin = (data, predata = null) => {
       // Check if the response is successful
       if (response.status === 200) {
         if (response.data.success) {
-          const baseMenu = [...(response.data.menu ?? []), ...CustomRoutes()];
-          const isStudent = response.data?.user?.userType?.role === "Student";
-          const mergedMenu = isStudent ? [buildStudentHomeRoute(response.data), ...normalizeStudentMenu(baseMenu)] : baseMenu;
+          const mergedMenu = buildLoginMenu(response.data.menu, response.data);
           const defaultSelection = getDefaultMenuSelection(mergedMenu);
 
           // Prepare the data to dispatch
@@ -116,4 +123,4 @@ const udpateLogin = (data) => {
     });
   };
 };
-export { fetchLogin, clearLogin, clearLoginSession, udpateLogin };
+export { fetchLogin, clearLogin, clearLoginSession, udpateLogin, buildLoginMenu };
