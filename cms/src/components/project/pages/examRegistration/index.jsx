@@ -7,6 +7,39 @@ import { getData } from "../../../../backend/api";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
 import { registerMalayalamFont, malayalamCellHooks } from "./malayalamFont";
+import styled from "styled-components";
+import { AddButton } from "../../../core/list/styles";
+import { Button as FormButton } from "../../../core/input/styles";
+
+// QSC navy for the Registered Students page's primary actions (same scoped
+// approach as the Exams page). Only this page's wrapper is targeted, so the
+// shared list/form components keep their default colours everywhere else.
+const REG_PRIMARY = "#294A96";
+const REG_PRIMARY_HOVER = "#223D7B";
+
+const RegistrationContainer = styled(Container)`
+  /* "+ Exam Registration" and "Verification PDF" toolbar buttons. */
+  ${AddButton} {
+    background: ${REG_PRIMARY};
+  }
+  ${AddButton}:hover {
+    background: ${REG_PRIMARY_HOVER};
+  }
+  /* Submit / Update in the add & edit form (disabled state keeps its grey). */
+  ${FormButton}.submit:not(:disabled) {
+    background: ${REG_PRIMARY};
+  }
+  ${FormButton}.submit:not(:disabled):hover {
+    background: ${REG_PRIMARY_HOVER};
+  }
+  /* Floating "+" add button shown on small screens. */
+  button.bg-primary-base {
+    background-color: ${REG_PRIMARY};
+  }
+  button.bg-primary-base:hover {
+    background-color: ${REG_PRIMARY_HOVER};
+  }
+`;
 //src/components/styles/page/index.js
 //if you want to write custom style wirte in above file
 const ExamRegistration = (props) => {
@@ -334,10 +367,11 @@ const ExamRegistration = (props) => {
       export: false,
     },
     {
+      // 10-digit mobile number (see "mobileNumber" in project/form/validation.jsx).
       type: "number",
       placeholder: "Mobile Number",
       name: "mobileNumber",
-      validation: "",
+      validation: "mobileNumber",
       default: "",
       label: "Mobile Number",
       tag: true,
@@ -639,7 +673,7 @@ const ExamRegistration = (props) => {
   ]);
 
   return (
-    <Container className="noshadow">
+    <RegistrationContainer className="noshadow">
       <ListTable
         // actions={actions}
         api={`exam-registration`}
@@ -680,7 +714,7 @@ const ExamRegistration = (props) => {
         additionalButtons={additionalButtons}
         addPrivilege={props.addPrivilege}
       ></ListTable>
-    </Container>
+    </RegistrationContainer>
   );
 };
 

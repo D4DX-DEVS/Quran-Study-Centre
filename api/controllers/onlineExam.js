@@ -6,6 +6,7 @@ const ExamType = require("../models/examtype");
 const User = require("../models/user");
 const ExamRegistration = require("../models/examRegistration");
 const { default: mongoose } = require("mongoose");
+const { mobileLookupValues } = require("../utils/mobileNumber");
 
 const buildActiveExamWindow = (now) => ({
   $or: [{ examDate: null }, { examDate: { $lte: now }, examEndDate: { $gte: now } }, { examDate: { $lte: now }, examEndDate: null }],
@@ -39,7 +40,9 @@ const resolveStudentRegistration = async (userId) => {
     return null;
   }
 
-  return ExamRegistration.findOne({ mobileNumber: Number(user.mobile) })
+  // Any stored form of the phone; newest registration first (matches the Registered Students search).
+  return ExamRegistration.findOne({ mobileNumber: { $in: mobileLookupValues(user.mobile) } })
+    .sort({ createdAt: -1, _id: -1 })
     .select("_id nameOfExamAppearingNow mobileNumber regno")
     .lean();
 };

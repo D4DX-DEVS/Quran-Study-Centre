@@ -9,6 +9,7 @@ const ExamScore = require("../models/examScore");
 const OnlineExam = require("../models/onlineExam");
 const ExamAttempt = require("../models/examAttempt");
 const { errorLog } = require("../utils/errorLog");
+const { mobileLookupValues } = require("../utils/mobileNumber");
 const LoginLog = require("../models/Login");
 
 const getMenu = async (role) => {
@@ -75,12 +76,14 @@ const buildActiveExamWindow = (now) => ({
 });
 
 const resolveStudentRegistrationByMobile = async (mobile) => {
-  const normalizedMobile = Number(mobile);
-  if (!normalizedMobile) {
+  const mobileValues = mobileLookupValues(mobile);
+  if (!mobileValues.length) {
     return null;
   }
 
-  return ExamRegistration.findOne({ mobileNumber: normalizedMobile })
+  // Any stored form of the phone; newest registration first (matches the Registered Students search).
+  return ExamRegistration.findOne({ mobileNumber: { $in: mobileValues } })
+    .sort({ createdAt: -1, _id: -1 })
     .populate("nameOfExamAppearingNow", "examType examShortName examLevel examCategory")
     .populate("district", "district")
     .populate("area", "area")
@@ -404,7 +407,10 @@ exports.studentLogin = async (req, res) => {
     }
 
     // Look up student in ExamRegistration by mobileNumber
-    const registration = await ExamRegistration.findOne({ mobileNumber: Number(mobile) }).populate("nameOfExamAppearingNow", "examType examShortName");
+    // Any stored form of the phone; newest registration first (matches the Registered Students search).
+    const registration = await ExamRegistration.findOne({ mobileNumber: { $in: mobileLookupValues(mobile) } })
+      .sort({ createdAt: -1, _id: -1 })
+      .populate("nameOfExamAppearingNow", "examType examShortName");
     if (!registration) {
       return res.status(200).json({ success: false, message: "No student account found with this mobile number." });
     }

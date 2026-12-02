@@ -14,6 +14,17 @@ const { recomputeAllocation } = require("./examAllocation");
 const { nextRegistrationNumberForNewStudent } = require("./registrationNumber");
 const { resolveExamCenterName, genderRank, modeRank, examSortOrder } = require("../utils/studentSort");
 const { regenerateHallTicketForId, markHallTicketPending, deleteHallTicketForRegistration } = require("./hallTicket");
+const { DUPLICATE_MOBILE_MESSAGE, normalizeMobile, isValidMobile, mobileLookupValues, examYearScope } = require("../utils/mobileNumber");
+
+// True when another registration in `year` already uses this phone (any stored
+// form: 10-digit, 91-prefixed or 0-prefixed). `excludeId` skips the record being edited.
+const isMobileTaken = async (mobile, year, excludeId = null) => {
+  const values = mobileLookupValues(mobile);
+  if (!values.length) return false;
+  const filter = { mobileNumber: { $in: values }, ...examYearScope(year) };
+  if (excludeId) filter._id = { $ne: excludeId };
+  return Boolean(await ExamRegistration.exists(filter));
+};
 
 // @desc      ADD EXAM  REGISTRATION
 // @route     POST /api/user/exam-registration
@@ -24,8 +35,11 @@ exports.addExamRegistration = async (req, res) => {
   try {
     const { regno, mobileNumber, nameOfApplicant, address, educationalQualification, age } = req.body;
     console.log(req.body);
-    // Normalize mobile number by removing spaces and trimming
-    const normalizedMobileNumber = Number(String(mobileNumber).replace(/\s+/g, "").trim());
+    // Normalize to the 10-digit form (strips spaces and a 91 / 0 prefix).
+    if (!isValidMobile(mobileNumber)) {
+      return res.status(400).json({ success: false, customMessage: "Please enter a valid 10-digit mobile number." });
+    }
+    const normalizedMobileNumber = Number(normalizeMobile(mobileNumber));
 
     console.log(normalizedMobileNumber);
     /// Helper function to detect Malayalam characters
@@ -44,15 +58,13 @@ exports.addExamRegistration = async (req, res) => {
       return res.status(400).json({ success: false, customMessage: "The educational qualification should be typed in English only. Malayalam or other non-English characters are not allowed." });
     }
 
-    // Check for existing mobile number within the current exam year only.
+    // Check for an existing registration with this phone (any stored form) within the
+    // current exam year, including older records saved before examYear existed.
     // Same number is allowed to register again in a future year.
     const settings = await ExamSettings.getCurrent();
     const currentYear = settings.year;
-    const existingRecord = await ExamRegistration.findOne({ mobileNumber: normalizedMobileNumber, examYear: currentYear });
-    console.log({ existingRecord });
-
-    if (existingRecord) {
-      return res.status(400).json({ success: false, customMessage: "This mobile number is already registered for this year." });
+    if (await isMobileTaken(normalizedMobileNumber, currentYear)) {
+      return res.status(400).json({ success: false, customMessage: DUPLICATE_MOBILE_MESSAGE });
     }
 
     // Create new exam registration if no conflicts are found
@@ -148,7 +160,9 @@ exports.getExamRegistration = async (req, res) => {
       ...req.filter,
       ...(req.user.districts ? { district: req.user.districts } : {}),
       ...(searchkey && {
-        $or: [{ nameOfApplicant: { $regex: searchkey, $options: "i" } }, { regno: { $regex: searchkey, $options: "i" } }, { mobileNumber: !isNaN(searchkey) ? parseInt(searchkey) : null }].filter((cond) => Object.values(cond)[0] !== null), // Remove conditions with null values
+        // A numeric search matches the phone in any stored form (10-digit, 91- or 0-prefixed),
+        // the same forms the hall-ticket download and student login accept.
+        $or: [{ nameOfApplicant: { $regex: searchkey, $options: "i" } }, { regno: { $regex: searchkey, $options: "i" } }, { mobileNumber: !isNaN(searchkey) && mobileLookupValues(searchkey).length ? { $in: mobileLookupValues(searchkey) } : null }].filter((cond) => Object.values(cond)[0] !== null), // Remove conditions with null values
       }),
       // Mark Entry's "search by last digits" — regno ending with the typed value.
       ...(regnoSuffix && { regno: { $regex: `${regnoSuffix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$` } }),
@@ -277,6 +291,27 @@ exports.updateExamRegistration = async (req, res) => {
       req.body.outsideExamCenter = null;
       req.body.examDistrict = null;
       console.log("[updateExamRegistration] Switching to examCenter. Cleared outsideExamCenter and examDistrict.");
+    }
+
+    // Mobile number: only checked (and rewritten to 10 digits) when it actually changes.
+    // Re-sending the same phone in another stored form leaves the record untouched.
+    if (req.body.mobileNumber !== undefined) {
+      const current = await ExamRegistration.findById(req.body.id).select("mobileNumber examYear createdAt").lean();
+      if (!current) {
+        return res.status(404).json({ success: false, message: " ExamRegistration not found" });
+      }
+      if (normalizeMobile(req.body.mobileNumber) === normalizeMobile(current.mobileNumber)) {
+        delete req.body.mobileNumber;
+      } else {
+        if (!isValidMobile(req.body.mobileNumber)) {
+          return res.status(400).json({ success: false, customMessage: "Please enter a valid 10-digit mobile number." });
+        }
+        const year = current.examYear ?? (current.createdAt ? new Date(current.createdAt).getUTCFullYear() : (await ExamSettings.getCurrent()).year);
+        if (await isMobileTaken(req.body.mobileNumber, year, current._id)) {
+          return res.status(400).json({ success: false, customMessage: DUPLICATE_MOBILE_MESSAGE });
+        }
+        req.body.mobileNumber = Number(normalizeMobile(req.body.mobileNumber));
+      }
     }
 
     const examRegistration = await ExamRegistration.findByIdAndUpdate(req.body.id, req.body, {
@@ -538,7 +573,10 @@ exports.downloadCertificate = async (req, res) => {
       if (!(await areResultsPublished())) return res.status(403).json(RESULT_NOT_PUBLISHED);
 
       if (role === "Student") {
-        const registration = await ExamRegistration.findOne({ mobileNumber: Number(req.user.mobile) }).select("_id nameOfExamAppearingNow");
+        // Any stored form of the phone; newest registration first (matches the Registered Students search).
+        const registration = await ExamRegistration.findOne({ mobileNumber: { $in: mobileLookupValues(req.user.mobile) } })
+          .sort({ createdAt: -1, _id: -1 })
+          .select("_id nameOfExamAppearingNow");
         if (registration) {
           const own = await ExamScore.find({ student: registration._id }).select("_id exam").lean();
           const chosen = scoresForRegistration(registration, own)[0];

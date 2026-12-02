@@ -2,6 +2,7 @@ const HallTickets = require("../models/hallTicket.js");
 const { default: mongoose } = require("mongoose");
 const { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
 const examRegistration = require("../models/examRegistration.js");
+const { mobileLookupValues } = require("../utils/mobileNumber");
 const { resolveExamCenterName, genderRank, modeRank, examSortOrder } = require("../utils/studentSort");
 // The hall ticket PDF is built with @react-pdf/renderer (see hallTicketDocument.js).
 // It replaced an older pdf-lib renderer that could not shape Malayalam correctly.
@@ -244,7 +245,13 @@ exports.downloadHallTicket = async (req, res) => {
       return res.status(400).json({ success: false, customMessage: "Mobile number is required" });
     }
 
-    const user = await examRegistration.findOne({ mobileNumber }).populate(HALL_TICKET_POPULATE_OPTS);
+    // Match the phone in any stored form and take the newest registration — the same
+    // record the Registered Students search shows (previously an unsorted findOne
+    // returned the oldest, i.e. a different person when a number was shared).
+    const user = await examRegistration
+      .findOne({ mobileNumber: { $in: mobileLookupValues(mobileNumber) } })
+      .sort({ createdAt: -1, _id: -1 })
+      .populate(HALL_TICKET_POPULATE_OPTS);
 
     if (!user) {
       return res.status(404).json({
