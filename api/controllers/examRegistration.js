@@ -11,8 +11,8 @@ const { getCertificateType, isCertificateEligible, getExamDisplayName, buildCert
 
 const ExamSettings = require("../models/examSettings");
 const { recomputeAllocation } = require("./examAllocation");
-const { nextRegistrationNumberForNewStudent } = require("./registrationNumber");
-const { resolveExamCenterName, genderRank, modeRank, examSortOrder } = require("../utils/studentSort");
+const { nextNumericRegistrationNumber } = require("../utils/numericRegno");
+const { resolveExamCenterName, genderRank, modeRank, examSortOrder, compareRegno } = require("../utils/studentSort");
 const { regenerateHallTicketForId, markHallTicketPending, deleteHallTicketForRegistration } = require("./hallTicket");
 const { DUPLICATE_MOBILE_MESSAGE, normalizeMobile, isValidMobile, mobileLookupValues, examYearScope } = require("../utils/mobileNumber");
 
@@ -76,15 +76,13 @@ exports.addExamRegistration = async (req, res) => {
       payload.assignedExamCenter = payload.centerRegistration;
     }
 
-    // Auto-generate the regno now (area+centre initials, letter "O" skipped,
-    // exam-stage digit, next available sequence) unless one was explicitly
-    // supplied in the request.
+    // Auto-generate the regno now — digits only, issued centre-wise (centre
+    // block + serial, see utils/numericRegno.js) — unless one was explicitly
+    // supplied in the request. Existing registrations keep their numbers.
     if (!payload.regno) {
-      payload.regno = await nextRegistrationNumberForNewStudent({
-        areaId: payload.area,
+      payload.regno = await nextNumericRegistrationNumber({
         centerRegistrationId: payload.centerRegistration,
         assignedExamCenterId: payload.assignedExamCenter,
-        examTypeId: payload.nameOfExamAppearingNow,
       });
     }
 
@@ -768,7 +766,9 @@ exports.getExamRegistrationList = async (req, res) => {
         (a.examTypeSortOrder - b.examTypeSortOrder) ||
         (genderRank(a.gender) - genderRank(b.gender)) ||
         (modeRank(a.status) - modeRank(b.status)) ||
-        collator.compare(a.regno || "", b.regno || "") ||
+        // Older register numbers keep their order; digits-only (newer) ones follow,
+        // so late registrations are listed last in their centre / exam group.
+        compareRegno(a.regno, b.regno, collator.compare) ||
         collator.compare(a.nameOfApplicant || "", b.nameOfApplicant || "")
     );
 
@@ -1335,7 +1335,7 @@ exports.getOutsideExamAttendanceSheet = async (req, res) => {
       outsideCenter: "No", // Students who selected "No" for the question about exam center in their district
       outsideExamCenter: { $ne: null }, // ensure they have a valid outside center
       ...(searchkey && {
-        $or: [{ nameOfApplicant: { $regex: searchkey, $options: "i" } }, { regno: !isNaN(searchkey) ? parseInt(searchkey) : null }, { mobileNumber: !isNaN(searchkey) ? parseInt(searchkey) : null }].filter((cond) => Object.values(cond)[0] !== null),
+        $or: [{ nameOfApplicant: { $regex: searchkey, $options: "i" } }, { regno: !isNaN(searchkey) ? String(searchkey).trim() : null }, { mobileNumber: !isNaN(searchkey) ? parseInt(searchkey) : null }].filter((cond) => Object.values(cond)[0] !== null),
       }),
     };
 

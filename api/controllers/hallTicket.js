@@ -3,7 +3,7 @@ const { default: mongoose } = require("mongoose");
 const { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
 const examRegistration = require("../models/examRegistration.js");
 const { mobileLookupValues } = require("../utils/mobileNumber");
-const { resolveExamCenterName, genderRank, modeRank, examSortOrder } = require("../utils/studentSort");
+const { resolveExamCenterName, genderRank, modeRank, examSortOrder, compareRegno } = require("../utils/studentSort");
 // The hall ticket PDF is built with @react-pdf/renderer (see hallTicketDocument.js).
 // It replaced an older pdf-lib renderer that could not shape Malayalam correctly.
 const { renderHallTicketPdf, renderHallTicketSheet } = require("./hallTicketDocument.js");
@@ -131,7 +131,7 @@ exports.getHallTicket = async (req, res) => {
         (examSortOrder(regA.nameOfExamAppearingNow) - examSortOrder(regB.nameOfExamAppearingNow)) ||
         (genderRank(regA.gender) - genderRank(regB.gender)) ||
         (modeRank(regA.status) - modeRank(regB.status)) ||
-        collator.compare(regA.regno || "", regB.regno || "") ||
+        compareRegno(regA.regno, regB.regno, collator.compare) ||
         collator.compare(regA.nameOfApplicant || "", regB.nameOfApplicant || "")
       );
     });
@@ -463,7 +463,7 @@ exports.printHallTicketSheet = async (req, res) => {
           examSortOrder(a.nameOfExamAppearingNow) - examSortOrder(b.nameOfExamAppearingNow) ||
           genderRank(a.gender) - genderRank(b.gender) ||
           modeRank(a.status) - modeRank(b.status) ||
-          collator.compare(a.regno || "", b.regno || "") ||
+          compareRegno(a.regno, b.regno, collator.compare) ||
           collator.compare(a.nameOfApplicant || "", b.nameOfApplicant || "")
       );
     }

@@ -43,6 +43,22 @@ function compareBySpec(a, b) {
   );
 }
 
+// New registrations get digits-only register numbers (utils/numericRegno.js);
+// older ones keep their letter-prefixed numbers (e.g. PP1023).
+const isNumericRegno = (regno) => typeof regno === "string" && /^\d+$/.test(regno);
+
+// Register-number order inside a group (centre / exam / gender / mode): older
+// numbers first, in exactly the order `legacyCompare` gave them before, then
+// digits-only numbers in numeric (= issue) order — so late registrations
+// always appear last.
+function compareRegno(a, b, legacyCompare) {
+  const numericA = isNumericRegno(a);
+  const numericB = isNumericRegno(b);
+  if (numericA && numericB) return Number(a) - Number(b);
+  if (numericA !== numericB) return numericA ? 1 : -1;
+  return legacyCompare(a || "", b || "");
+}
+
 module.exports = {
   GENDER_ORDER,
   MODE_ORDER,
@@ -51,4 +67,6 @@ module.exports = {
   modeRank,
   examSortOrder,
   compareBySpec,
+  isNumericRegno,
+  compareRegno,
 };

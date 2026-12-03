@@ -8,6 +8,23 @@ import JSZip from "jszip";
 import { saveAs } from "file-saver";
 import { getData } from "../../../../backend/api";
 import { groupDataByDistrictAreaCenter, generateExcelFile, generatePdfFile, sanitizeFolderName } from "../../../../utils/attendanceExport";
+import styled from "styled-components";
+
+// QSC navy for this page's primary "Download" action (same scoped approach as the
+// Exams, Hall Ticket, Centre Affiliation and Menu pages). The disabled state keeps
+// its existing faded / not-allowed treatment; nothing outside this page changes.
+const ATTENDANCE_PRIMARY = "#294A96";
+const ATTENDANCE_PRIMARY_HOVER = "#223D7B";
+
+const AttendanceContainer = styled(Container)`
+  button.attendance-download {
+    background-color: ${ATTENDANCE_PRIMARY};
+    color: #fff;
+  }
+  button.attendance-download:not(:disabled):hover {
+    background-color: ${ATTENDANCE_PRIMARY_HOVER};
+  }
+`;
 
 const ExamCenterAttendance = (props) => {
   // Any user scoped to a single district gets a locked district filter — no
@@ -285,13 +302,13 @@ const ExamCenterAttendance = (props) => {
   ]);
 
   return (
-    <Container className="noshadow">
+    <AttendanceContainer className="noshadow">
       <div className="p-4 w-full">
         <div className="flex w-full justify-between items-center mb-6">
           <h6 className="text-2xl font-bold">Exam Center Attendance</h6>
           <div className="flex items-center gap-4">
             {props.exportPrivilege && (
-              <button onClick={downloadDistrictWiseData} disabled={loading || !selectedDistrict} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
+              <button onClick={downloadDistrictWiseData} disabled={loading || !selectedDistrict} className="attendance-download flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
                 <Download size={16} />
                 {loading ? "Generating..." : "Download"}
               </button>
@@ -312,7 +329,7 @@ const ExamCenterAttendance = (props) => {
           {...props}
         />
       </div>
-    </Container>
+    </AttendanceContainer>
   );
 };
 

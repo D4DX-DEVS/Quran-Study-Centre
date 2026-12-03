@@ -9,6 +9,10 @@
 // the full dataset (district -> area -> exam centre -> exam stage -> gender
 // -> mode of study -> _id as a final tiebreaker) and walking it once, so
 // re-running against an unchanged dataset always reproduces the same numbers.
+//
+// New registrations no longer use this format: they get digits-only,
+// centre-wise numbers from utils/numericRegno.js. The full recompute below
+// leaves those digits-only numbers untouched and only renumbers older records.
 
 const ExamRegistration = require("../models/examRegistration");
 // Required so Mongoose has these schemas registered for the .populate() calls
@@ -18,7 +22,7 @@ const Area = require("../models/area");
 const CenterRegistration = require("../models/centerRegistration");
 const ExamType = require("../models/examtype");
 const Counter = require("../models/counter");
-const { resolveExamCenterName, examSortOrder, compareBySpec } = require("../utils/studentSort");
+const { resolveExamCenterName, examSortOrder, compareBySpec, isNumericRegno } = require("../utils/studentSort");
 
 const SEQUENCE_DIGITS = 3;
 const MAX_SEQUENCE = 10 ** SEQUENCE_DIGITS - 1;
@@ -108,10 +112,11 @@ async function loadSortedStudents() {
     .populate("centerRegistration", "nameOfCenter")
     .populate("assignedExamCenter", "nameOfCenter")
     .populate("nameOfExamAppearingNow", "sortOrder stageDigit examType examShortName")
-    .select("district area centerRegistration assignedExamCenter nameOfExamAppearingNow gender status")
+    .select("district area centerRegistration assignedExamCenter nameOfExamAppearingNow gender status regno")
     .lean();
 
-  const normalized = students.map((s) => ({
+  // Digits-only (new-format) numbers are permanent — never renumbered here.
+  const normalized = students.filter((s) => !isNumericRegno(s.regno)).map((s) => ({
     _id: s._id,
     districtName: s.district?.district || "",
     areaName: s.area?.area || "",
