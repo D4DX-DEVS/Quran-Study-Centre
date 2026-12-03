@@ -10,14 +10,15 @@ import { getData } from "../../../../backend/api";
 import { groupDataByDistrictAreaCenter, generateExcelFile, generatePdfFile, sanitizeFolderName } from "../../../../utils/attendanceExport";
 import styled from "styled-components";
 
-// QSC navy for this page's primary "Download" action (same scoped approach as the
-// Exams, Hall Ticket, Centre Affiliation and Menu pages). The disabled state keeps
-// its existing faded / not-allowed treatment; nothing outside this page changes.
+// QSC navy for this page's primary "Download" action while it is enabled (same
+// scoped approach as the Exams, Hall Ticket, Centre Affiliation and Menu pages).
+// The disabled state (no district selected) keeps its original faded look;
+// nothing outside this page changes.
 const ATTENDANCE_PRIMARY = "#294A96";
 const ATTENDANCE_PRIMARY_HOVER = "#223D7B";
 
 const AttendanceContainer = styled(Container)`
-  button.attendance-download {
+  button.attendance-download:not(:disabled) {
     background-color: ${ATTENDANCE_PRIMARY};
     color: #fff;
   }
