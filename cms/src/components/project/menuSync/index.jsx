@@ -41,9 +41,12 @@ const MenuSync = () => {
   const inFlightRef = useRef(false);
   const pendingRef = useRef(false);
   const timerRef = useRef(null);
+  // Shared across effect runs (React StrictMode mounts effects twice in development), so a
+  // refresh started by the first run still applies its result and runs any queued refresh.
+  const mountedRef = useRef(false);
 
   useEffect(() => {
-    let active = true;
+    mountedRef.current = true;
 
     const refreshMenu = async () => {
       const before = readStoredLogin();
@@ -62,7 +65,7 @@ const MenuSync = () => {
           const newToken = response.headers.get("Authorization")?.split(" ")[1];
           if (newToken) SetAccessToken(newToken);
         }
-        if (!active || !response.data?.success || !Array.isArray(response.data.menu)) return;
+        if (!mountedRef.current || !response.data?.success || !Array.isArray(response.data.menu)) return;
 
         // Re-read after the request: the token may have been refreshed, or the user may have signed out / switched.
         const latest = readStoredLogin();
@@ -74,7 +77,7 @@ const MenuSync = () => {
         // Ignore: the next page request handles an expired session the usual way.
       } finally {
         inFlightRef.current = false;
-        if (pendingRef.current && active) {
+        if (pendingRef.current && mountedRef.current) {
           pendingRef.current = false;
           refreshMenu();
         }
@@ -102,7 +105,7 @@ const MenuSync = () => {
     document.addEventListener("visibilitychange", onFocus);
 
     return () => {
-      active = false;
+      mountedRef.current = false;
       clearTimeout(timerRef.current);
       axios.interceptors.response.eject(interceptorId);
       window.removeEventListener("focus", onFocus);
