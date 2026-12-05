@@ -15,6 +15,7 @@ const { nextNumericRegistrationNumber } = require("../utils/numericRegno");
 const { resolveExamCenterName, genderRank, modeRank, examSortOrder, compareRegno } = require("../utils/studentSort");
 const { regenerateHallTicketForId, markHallTicketPending, deleteHallTicketForRegistration } = require("./hallTicket");
 const { DUPLICATE_MOBILE_MESSAGE, normalizeMobile, isValidMobile, mobileLookupValues, examYearScope } = require("../utils/mobileNumber");
+const { applyCrossDistrictChoice, homeOrExamDistrict, isCrossDistrict } = require("../utils/crossDistrict");
 
 // True when another registration in `year` already uses this phone (any stored
 // form: 10-digit, 91-prefixed or 0-prefixed). `excludeId` skips the record being edited.
@@ -24,6 +25,20 @@ const isMobileTaken = async (mobile, year, excludeId = null) => {
   const filter = { mobileNumber: { $in: values }, ...examYearScope(year) };
   if (excludeId) filter._id = { $ne: excludeId };
   return Boolean(await ExamRegistration.exists(filter));
+};
+
+// District Admin scope for registration lists. Normally the coordinator's own
+// district (as before). Callers that pass `withCrossDistrict=1` — the
+// Registered Students page and its Verification PDF — also get cross-district
+// candidates writing the exam in that district (Task #7); the locked
+// `district` pre-filter is folded into that scope instead of narrowing it.
+const districtScopeFor = (req) => {
+  const withCrossDistrict = req.query?.withCrossDistrict === "1";
+  const { withCrossDistrict: _flag, ...filter } = req.filter || {};
+  if (!req.user?.districts) return { filter, scope: {} };
+  if (!withCrossDistrict) return { filter, scope: { district: req.user.districts } };
+  const { district: _ownDistrict, ...rest } = filter;
+  return { filter: rest, scope: { $and: [homeOrExamDistrict(req.user.districts)] } };
 };
 
 // @desc      ADD EXAM  REGISTRATION
@@ -76,6 +91,17 @@ exports.addExamRegistration = async (req, res) => {
       payload.assignedExamCenter = payload.centerRegistration;
     }
 
+    // Task #7: writing the exam at a centre in another district. Validates the
+    // choice and makes the chosen centre the exam venue; a "No" (or a centre in
+    // the own district) leaves the registration exactly as before.
+    const crossDistrict = await applyCrossDistrictChoice(payload, {
+      homeDistrict: payload.district,
+      homeCentre: payload.centerRegistration,
+    });
+    if (crossDistrict.error) {
+      return res.status(400).json({ success: false, customMessage: crossDistrict.error });
+    }
+
     // Auto-generate the regno now — digits only, issued centre-wise (centre
     // block + serial, see utils/numericRegno.js) — unless one was explicitly
     // supplied in the request. Existing registrations keep their numbers.
@@ -117,6 +143,10 @@ exports.addExamRegistration = async (req, res) => {
             district: response.district,
             examType: response.nameOfExamAppearingNow,
           });
+          // A cross-district candidate is allocated with the exam district's centres.
+          if (crossDistrict.cross && crossDistrict.examDistrict) {
+            await recomputeAllocation({ district: crossDistrict.examDistrict, examType: response.nameOfExamAppearingNow });
+          }
         }
       } catch (e) {
         console.error("post-submit recompute failed:", e.message);
@@ -154,9 +184,10 @@ exports.getExamRegistration = async (req, res) => {
       return res.status(200).json({ success: true, message: "Retrieved specific ExamRegistration", response });
     }
 
+    const { filter: listFilter, scope: districtScope } = districtScopeFor(req);
     const query = {
-      ...req.filter,
-      ...(req.user.districts ? { district: req.user.districts } : {}),
+      ...listFilter,
+      ...districtScope,
       ...(searchkey && {
         // A numeric search matches the phone in any stored form (10-digit, 91- or 0-prefixed),
         // the same forms the hall-ticket download and student login accept.
@@ -167,7 +198,7 @@ exports.getExamRegistration = async (req, res) => {
     };
 
     // Calculate counts when filters are applied or on first page load
-    const shouldCalculateCounts = parseInt(skip) === 0 || Object.keys(req.filter || {}).length > 0;
+    const shouldCalculateCounts = parseInt(skip) === 0 || Object.keys(listFilter).length > 0;
 
     // Unlike Model.find(), Model.aggregate() does not auto-cast query values against the
     // schema, so ObjectId ref fields (district, area, etc.) coming in as plain strings from
@@ -231,7 +262,9 @@ exports.getExamRegistration = async (req, res) => {
         .populate("examDistrict", "district")
         .populate("outsideExamCenter", "centerName")
         .populate("assignedExamCenter", "nameOfCenter")
-        .select("nameOfApplicant examName examSyllabus district area nameOfExamAppearingNow examCenter centerRegistration examDistrict outsideExamCenter assignedExamCenter assignedByClubbing regno mobileNumber address educationalQualification affiliation whatsappNumber gender outsideCenter status feeDetails age")
+        .populate("crossDistrictExamDistrict", "district")
+        .populate("crossDistrictExamCenter", "nameOfCenter")
+        .select("nameOfApplicant examName examSyllabus district area nameOfExamAppearingNow examCenter centerRegistration examDistrict outsideExamCenter assignedExamCenter assignedByClubbing examInOtherDistrict crossDistrictExamDistrict crossDistrictExamCenter regno mobileNumber address educationalQualification affiliation whatsappNumber gender outsideCenter status feeDetails age")
         .lean(),
     ]);
 
@@ -312,6 +345,24 @@ exports.updateExamRegistration = async (req, res) => {
       }
     }
 
+    // Task #7: cross-district exam centre. Only acts when the edit mentions the
+    // choice or the record is already cross-district, so ordinary edits of
+    // same-district registrations are untouched.
+    let crossDistrict = { cross: false, changed: false };
+    {
+      const current = await ExamRegistration.findById(req.body.id).select("district centerRegistration crossDistrictExamCenter crossDistrictExamDistrict").lean();
+      if (current) {
+        crossDistrict = await applyCrossDistrictChoice(req.body, {
+          homeDistrict: req.body.district || current.district,
+          homeCentre: req.body.centerRegistration || current.centerRegistration,
+          current,
+        });
+        if (crossDistrict.error) {
+          return res.status(400).json({ success: false, customMessage: crossDistrict.error });
+        }
+      }
+    }
+
     const examRegistration = await ExamRegistration.findByIdAndUpdate(req.body.id, req.body, {
       new: true,
     });
@@ -329,10 +380,17 @@ exports.updateExamRegistration = async (req, res) => {
     // with the stale assignedExamCenter from before the move.
     (async () => {
       try {
-        if (req.body.centerRegistration || req.body.district) {
+        if (req.body.centerRegistration || req.body.district || crossDistrict.changed) {
           const settings = await ExamSettings.getCurrent();
           if (!settings.allocationLocked && examRegistration.district) {
             await recomputeAllocation({ district: examRegistration.district });
+            // Cross-district: the district the candidate now writes in, and the
+            // one they left (if any), re-balance with them added / removed.
+            for (const examDistrict of [crossDistrict.examDistrict, crossDistrict.previousExamDistrict]) {
+              if (examDistrict && String(examDistrict) !== String(examRegistration.district)) {
+                await recomputeAllocation({ district: examDistrict });
+              }
+            }
           }
         }
       } catch (err) {
@@ -670,6 +728,8 @@ exports.getExamRegistrationList = async (req, res) => {
         $or: [
           { district: new mongoose.Types.ObjectId(district) },
           { examDistrict: new mongoose.Types.ObjectId(district) },
+          // Task #7 — cross-district candidates writing the exam in this district.
+          { crossDistrictExamDistrict: new mongoose.Types.ObjectId(district) },
         ],
       });
     }
@@ -859,10 +919,8 @@ exports.getAttendanceSheet = async (req, res) => {
 // `req.filter` (district, examType, etc.) and the caller's district scope.
 exports.getRegisteredStudentsList = async (req, res) => {
   try {
-    const query = {
-      ...(req.filter || {}),
-      ...(req.user?.districts ? { district: req.user.districts } : {}),
-    };
+    const { filter: listFilter, scope: districtScope } = districtScopeFor(req);
+    const query = { ...listFilter, ...districtScope };
 
     const data = await ExamRegistration.find(query)
       .populate("district", "district")
@@ -870,8 +928,10 @@ exports.getRegisteredStudentsList = async (req, res) => {
       .populate("centerRegistration", "nameOfCenter centerCode")
       .populate("assignedExamCenter", "nameOfCenter centerCode")
       .populate("nameOfExamAppearingNow", "examType")
+      .populate("crossDistrictExamDistrict", "district")
+      .populate("crossDistrictExamCenter", "nameOfCenter centerCode")
       .select(
-        "nameOfApplicant regno mobileNumber whatsappNumber status gender centerRegistration assignedExamCenter area district nameOfExamAppearingNow"
+        "nameOfApplicant regno mobileNumber whatsappNumber status gender centerRegistration assignedExamCenter area district nameOfExamAppearingNow crossDistrictExamDistrict crossDistrictExamCenter"
       )
       .sort({ nameOfApplicant: 1 });
 
@@ -900,6 +960,16 @@ exports.getRegisteredStudentsList = async (req, res) => {
       studyCentreCode: d.centerRegistration?.centerCode || "",
       examCentre: d.assignedExamCenter?.nameOfCenter || d.centerRegistration?.nameOfCenter || "",
       examCentreCode: d.assignedExamCenter?.centerCode || d.centerRegistration?.centerCode || "",
+      // Task #7 — set only for candidates writing the exam in another district.
+      ...(isCrossDistrict(d)
+        ? {
+            crossDistrict: true,
+            examDistrict: d.crossDistrictExamDistrict?.district || "",
+            chosenExamCentre: d.crossDistrictExamCenter?.nameOfCenter || "",
+            // Registered in another district, writing the exam in the coordinator's district.
+            incoming: Boolean(req.user?.districts) && String(d.district?._id || d.district) !== String(req.user.districts?._id || req.user.districts),
+          }
+        : {}),
     }));
 
     return res.status(200).json({

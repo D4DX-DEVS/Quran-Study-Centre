@@ -44,6 +44,22 @@ const ROWS = [
   { en: "NAME OF EXAM", ml: "പരീക്ഷയുടെ പേര്" },
 ];
 
+// Extra row printed only for cross-district candidates (Task #7), who write
+// the exam at a centre in another district: their own study centre is shown
+// above the exam centre, so both appear on the ticket.
+const STUDY_CENTRE_ROW = { en: "STUDY CENTRE", ml: "സ്റ്റഡി സെന്റർ" };
+
+// [label, value] pairs for the details table. Standard tickets get exactly the
+// five ROWS as before.
+const ticketRows = ({ regno, name, district, examCentre, examName, crossDistrict, studyCentre }) => [
+  [ROWS[0], regno],
+  [ROWS[1], name],
+  [ROWS[2], district],
+  ...(crossDistrict ? [[STUDY_CENTRE_ROW, studyCentre]] : []),
+  [ROWS[3], examCentre],
+  [ROWS[4], examName],
+];
+
 const INSTRUCTIONS = [
   "പരീക്ഷ ആരംഭിക്കുന്നതിന്റെ 15 മിനിറ്റ് മുമ്പ് പഠിതാക്കൾ പരീക്ഷാകേന്ദ്രത്തിൽ എത്തേണ്ടതാണ്.",
   "ആൻസർ ഷീറ്റിൽ രജിസ്റ്റർ നമ്പർ മാത്രമാണ് എഴുതേണ്ടത്.",
@@ -132,7 +148,7 @@ const valueText = (v, st) => {
 
 // The ticket content (header + table + instructions), without a Page wrapper,
 // styled with sheetStyles so it fits within half of an A4 page.
-const ticketBody = ({ regno, name, district, examCentre, examName }, key, st = sheetStyles) =>
+const ticketBody = (props, key, st = sheetStyles) =>
   e(
     View,
     { key },
@@ -161,9 +177,8 @@ const ticketBody = ({ regno, name, district, examCentre, examName }, key, st = s
     e(
       View,
       { style: st.table },
-      ...ROWS.map((r, i) => {
-        const last = i === ROWS.length - 1;
-        const values = [regno, name, district, examCentre, examName];
+      ...ticketRows(props).map(([r, value], i, rows) => {
+        const last = i === rows.length - 1;
         return e(
           View,
           { key: i, style: last ? st.rowLast : st.row },
@@ -173,7 +188,7 @@ const ticketBody = ({ regno, name, district, examCentre, examName }, key, st = s
             e(Text, { style: st.labelEn }, r.en),
             e(Text, { style: st.labelMl }, r.ml)
           ),
-          e(View, { style: st.valueCell }, valueText(values[i], st))
+          e(View, { style: st.valueCell }, valueText(value, st))
         );
       })
     ),
@@ -270,18 +285,38 @@ const joinParts = (...parts) => parts.map(cleanText).filter(Boolean).join(", ");
 
 // Normalize a populated examRegistration doc into the flat props the document
 // needs, mirroring the field fallbacks the old pdf-lib renderer used.
+const isCrossDistrictTicket = (user) => {
+  const examDistrict = user.crossDistrictExamDistrict?._id || user.crossDistrictExamDistrict;
+  const ownDistrict = user.district?._id || user.district;
+  return Boolean(user.crossDistrictExamCenter && examDistrict && String(examDistrict) !== String(ownDistrict));
+};
+
 const buildProps = (user) => ({
+  ...(isCrossDistrictTicket(user)
+    ? {
+        // Task #7: own study centre + exam centre (with its district) both shown.
+        crossDistrict: true,
+        studyCentre: cleanText(user.centerRegistration?.nameOfCenter) || "NIL",
+      }
+    : {}),
   regno: cleanText(user.regno) || "NIL",
   name: cleanText(user.nameOfApplicant) || "NIL",
   // "District & Area" row shows both, comma separated.
   district: joinParts(user.district?.district, user.area?.area) || "NIL",
+  // Cross-district: "<exam centre>, <its district>"; otherwise unchanged.
   examCentre:
+    (isCrossDistrictTicket(user) &&
+      joinParts(
+        user.assignedExamCenter?.nameOfCenter || user.crossDistrictExamCenter?.nameOfCenter,
+        user.crossDistrictExamDistrict?.district
+      )) ||
     cleanText(
       user.assignedExamCenter?.nameOfCenter ||
         user.examCenter?.centerName ||
         user.outsideExamCenter?.centerName ||
         user.centerRegistration?.nameOfCenter
-    ) || "NIL",
+    ) ||
+    "NIL",
   examName: cleanText(user.nameOfExamAppearingNow?.examType) || "NIL",
 });
 

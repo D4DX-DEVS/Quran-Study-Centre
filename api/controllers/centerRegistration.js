@@ -471,6 +471,26 @@ exports.getCentersByArea = async (req, res) => {
   }
 };
 
+// @desc      CENTRES IN ONE DISTRICT (cross-district exam centre picker, Task #7)
+// @route     GET /api/v1/center-registration/by-district?crossDistrictExamDistrict=<id>
+// @access    public (registration form)
+exports.getCentersByDistrict = async (req, res) => {
+  try {
+    const districtId = req.query.crossDistrictExamDistrict || req.query.district;
+    if (!mongoose.isValidObjectId(districtId)) {
+      return res.status(200).json([]);
+    }
+    const centres = await CenterRegistration.find({ district: districtId }).select("nameOfCenter area").populate("area", "area").lean();
+    const items = centres
+      .map((c) => ({ id: c._id, value: c.area?.area ? `${c.nameOfCenter} (${c.area.area})` : c.nameOfCenter }))
+      .sort((a, b) => String(a.value || "").localeCompare(String(b.value || "")));
+    res.status(200).json(items);
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
 // @desc      BULK REASSIGN DISTRICT
 // @route     PATCH /api/v1/center-registration/bulk-district
 // @access    protected (State Admin)

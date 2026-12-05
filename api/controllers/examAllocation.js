@@ -3,6 +3,7 @@ const ExamRegistration = require("../models/examRegistration");
 const CenterRegistration = require("../models/centerRegistration");
 const Area = require("../models/area");
 const ExamSettings = require("../models/examSettings");
+const { allocationGroupFilter, allocationCentreOf } = require("../utils/crossDistrict");
 
 /**
  * Phase 2.2 — Automatic exam-centre allocation with ≥N clubbing rule.
@@ -44,10 +45,15 @@ async function orderedCentresForDistrict(districtId) {
 }
 
 // Recompute allocation for one district (all exam types together).
+// Cross-district candidates (Task #7) are allocated with the district of the
+// centre they chose (from that centre), never with their own district; for
+// everyone else `allocationCentreOf` is simply their study centre.
 async function recomputeGroup({ districtId, minCount }) {
-  const regs = await ExamRegistration.find({ district: districtId })
-    .select("_id centerRegistration assignedExamCenter assignedByClubbing")
-    .lean();
+  const regs = (
+    await ExamRegistration.find(allocationGroupFilter(districtId))
+      .select("_id centerRegistration crossDistrictExamCenter assignedExamCenter assignedByClubbing")
+      .lean()
+  ).map((r) => ({ ...r, centerRegistration: allocationCentreOf(r) }));
 
   if (!regs.length) {
     return { district: String(districtId), moved: 0, survivors: 0, absorbed: 0 };

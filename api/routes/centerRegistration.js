@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const { createCenterRegistration, getCenterRegistration, updateCenterRegistration, deleteCenterRegistration, select, downloadAffiliation, getCentersByArea, bulkReassignDistrict, syncDistrictFromArea } = require("../controllers/centerRegistration");
+const { createCenterRegistration, getCenterRegistration, updateCenterRegistration, deleteCenterRegistration, select, downloadAffiliation, getCentersByArea, getCentersByDistrict, bulkReassignDistrict, syncDistrictFromArea } = require("../controllers/centerRegistration");
 
 // middleware
 const { protect, authorize } = require("../middleware/auth");
@@ -9,6 +9,7 @@ router.route("/").post(createCenterRegistration).get(reqFilter, protect, getCent
 
 router.get("/select", reqFilter, select);
 router.get("/area", reqFilter, getCentersByArea);
+router.get("/by-district", reqFilter, getCentersByDistrict);
 router.get("/download-affiliation", reqFilter, downloadAffiliation);
 router.patch("/bulk-district", protect, bulkReassignDistrict);
 router.post("/sync-district-from-area", protect, syncDistrictFromArea);

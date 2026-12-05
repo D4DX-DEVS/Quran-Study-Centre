@@ -130,6 +130,26 @@ const ExamRegistrationSchema = new mongoose.Schema(
         return "";
       },
     },
+    // Cross-district exam (Task #7): a candidate who writes the exam at a study
+    // centre in ANOTHER district. `centerRegistration` stays their own study
+    // centre (district scoping, register number, attendance); the chosen centre
+    // becomes their exam-day venue (`assignedExamCenter`) and they are allocated
+    // with that centre's district — see utils/crossDistrict.js.
+    examInOtherDistrict: {
+      type: String,
+      enum: ["Yes", "No"],
+    },
+    crossDistrictExamDistrict: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "District",
+      set: handleEmptyString,
+      index: true,
+    },
+    crossDistrictExamCenter: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "CenterRegistration",
+      set: handleEmptyString,
+    },
     // The exam year (from ExamSettings) this registration belongs to.
     // Used to scope duplicate-mobile checks: same number may register again in a new year.
     examYear: {

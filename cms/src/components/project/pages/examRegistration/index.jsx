@@ -56,6 +56,9 @@ const ExamRegistration = (props) => {
   const loggedInUser = useSelector((state) => state.login?.data?.user) || {};
   const adminDistrictId = loggedInUser?.districts?._id || loggedInUser?.districts || "";
   const isDistrictAdmin = Boolean(adminDistrictId);
+  // Task #7: a District Coordinator also sees candidates registered elsewhere
+  // who write the exam in their district (list, counts and Verification PDF).
+  const crossDistrictScope = isDistrictAdmin ? { withCrossDistrict: "1" } : {};
 
   const [verifyLoading, setVerifyLoading] = useState(false);
   // Tracks the current filter state from the ListTable so the download respects applied filters
@@ -71,7 +74,7 @@ const ExamRegistration = (props) => {
     const checkForUpdates = async () => {
       try {
         const filter = currentFilterRef.current || {};
-        const r = await getData({ ...filter, limit: 0 }, "exam-registration/registered-list");
+        const r = await getData({ ...filter, ...crossDistrictScope, limit: 0 }, "exam-registration/registered-list");
         if (cancelled) return;
         const count = r?.data?.count ?? r?.data?.response?.length ?? null;
         if (count === null) return;
@@ -101,7 +104,7 @@ const ExamRegistration = (props) => {
     try {
       // Pass current filters so only the visible (filtered) students are exported
       const activeFilter = currentFilterRef.current || {};
-      const r = await getData({ ...activeFilter }, "exam-registration/registered-list");
+      const r = await getData({ ...activeFilter, ...crossDistrictScope }, "exam-registration/registered-list");
       const rows = r?.data?.response || [];
       if (!rows.length) {
         props.setMessage?.({ type: 1, content: "No registered students to export.", proceed: "Okay" });
@@ -119,18 +122,28 @@ const ExamRegistration = (props) => {
       // assignedExamCenter, since exam-day venue is the relevant info there.
       const isScoped = Boolean(activeFilter.centerRegistration || activeFilter.area || activeFilter.district);
       const centreField = isScoped ? "studyCentre" : "examCentre";
+      // Task #7 — cross-district candidates show both centres. Candidates
+      // registered in another district who write here (District Coordinator
+      // view) are listed last under their own heading and kept out of the
+      // district / area / centre names used for the title.
+      const INCOMING_GROUP = "Cross-District Candidates (writing the exam here)";
+      const areaOf = (r) => (r.incoming ? INCOMING_GROUP : r.area);
+      const centreCell = (r) =>
+        r.crossDistrict ? `Study: ${r.studyCentre || "-"} / Exam: ${[r.examCentre, r.examDistrict].filter(Boolean).join(", ") || "-"}` : r[centreField] || "-";
+      const ownRows = rows.some((r) => !r.incoming) ? rows.filter((r) => !r.incoming) : rows;
 
       // Sorting logic is fixed and applies to every download regardless of the active filter
       // (all registrations, district-wise, area-wise, or exam-centre-wise): area, then exam
       // centre, then exam name, then gender. An area header row is inserted between areas when
       // more than one area is present in the export (e.g. district-wise downloads).
       const genderRank = (g) => (g === "Male" ? 0 : g === "Female" ? 1 : 2);
-      const hasMultipleAreas = new Set(rows.map((r) => r.area).filter(Boolean)).size > 1;
+      const hasMultipleAreas = new Set(rows.map(areaOf).filter(Boolean)).size > 1;
       const hasMultipleCentres = new Set(rows.map((r) => r[centreField]).filter(Boolean)).size > 1;
       const hasMultipleExamTypes = new Set(rows.map((r) => r.examType).filter(Boolean)).size > 1;
 
       const sortedRows = [...rows].sort((a, b) => {
-        const area = (a.area || "").localeCompare(b.area || "");
+        if (!!a.incoming !== !!b.incoming) return a.incoming ? 1 : -1;
+        const area = (areaOf(a) || "").localeCompare(areaOf(b) || "");
         if (area !== 0) return area;
         const centre = (a[centreField] || "").localeCompare(b[centreField] || "");
         if (centre !== 0) return centre;
@@ -149,7 +162,7 @@ const ExamRegistration = (props) => {
       const pageWidth = doc.internal.pageSize.getWidth();
 
       // Build a clean district label from the actual result rows
-      const districtSet = new Set(rows.map((r) => r.district).filter(Boolean));
+      const districtSet = new Set(ownRows.map((r) => r.district).filter(Boolean));
       const districtName = districtSet.size === 1 ? [...districtSet][0] : "All Districts";
 
       // Build a human-readable title based on the active filter — used for both the PDF
@@ -159,9 +172,9 @@ const ExamRegistration = (props) => {
       // - Area filter:          "<area> Registration <year>"
       // - Exam centre filter:   "<exam centre> Registrations <year>"
       const year = new Date().getFullYear();
-      const areaSet = new Set(rows.map((r) => r.area).filter(Boolean));
+      const areaSet = new Set(ownRows.map((r) => r.area).filter(Boolean));
       const areaName = areaSet.size === 1 ? [...areaSet][0] : null;
-      const centreSet = new Set(rows.map((r) => r[centreField]).filter(Boolean));
+      const centreSet = new Set(ownRows.map((r) => r[centreField]).filter(Boolean));
       const centreName = centreSet.size === 1 ? [...centreSet][0] : null;
 
       let title;
@@ -203,11 +216,11 @@ const ExamRegistration = (props) => {
       let lastExamType = null;
       let sl = 0;
       sortedRows.forEach((r) => {
-        if (hasMultipleAreas && r.area !== lastArea) {
+        if (hasMultipleAreas && areaOf(r) !== lastArea) {
           tableBody.push([
-            { content: r.area || "-", colSpan: 8, styles: { fontStyle: "bold", fillColor: [210, 210, 210], halign: "left" } },
+            { content: areaOf(r) || "-", colSpan: 8, styles: { fontStyle: "bold", fillColor: [210, 210, 210], halign: "left" } },
           ]);
-          lastArea = r.area;
+          lastArea = areaOf(r);
           lastCentre = null;
           lastExamType = null;
         } else if (!hasMultipleAreas && hasMultipleCentres && r[centreField] !== lastCentre) {
@@ -230,7 +243,7 @@ const ExamRegistration = (props) => {
           r.mobile,
           r.area || "-",
           r.status || "-",
-          r[centreField] || "-",
+          centreCell(r),
           r.examType || "-",
         ]);
       });
@@ -628,6 +641,82 @@ const ExamRegistration = (props) => {
       search: false,
       export: true,
     },
+    // Task #7 — writing the exam at a centre in another district. The study
+    // centre above stays the candidate's own; the chosen centre becomes the
+    // exam centre (hall ticket shows both). Same fields as the public form.
+    {
+      type: "select",
+      placeholder: "Writing the exam in another district?",
+      name: "examInOtherDistrict",
+      validation: "",
+      default: "No",
+      tag: false,
+      label: "Writing the exam in another district?",
+      showItem: "",
+      required: false,
+      view: true,
+      add: true,
+      update: true,
+      filter: false,
+      apiType: "CSV",
+      selectApi: "No,Yes",
+      export: false,
+      customClass: "full",
+    },
+    {
+      type: "select",
+      apiType: "API",
+      selectApi: "exam-registration/districts-excluding-own",
+      placeholder: "Exam District",
+      updateOn: "district",
+      name: "crossDistrictExamDistrict",
+      validation: "",
+      showItem: "district",
+      default: "",
+      tag: true,
+      label: "Exam District (Cross-District)",
+      required: true,
+      view: true,
+      add: true,
+      update: true,
+      filter: false,
+      search: false,
+      export: true,
+      customClass: "full",
+      condition: {
+        item: "examInOtherDistrict",
+        if: "Yes",
+        then: "enabled",
+        else: "disabled",
+      },
+    },
+    {
+      type: "select",
+      apiType: "API",
+      selectApi: "center-registration/by-district",
+      placeholder: "Exam Centre (Other District)",
+      updateOn: "crossDistrictExamDistrict",
+      name: "crossDistrictExamCenter",
+      validation: "",
+      showItem: "nameOfCenter",
+      default: "",
+      tag: false,
+      label: "Chosen Exam Centre (Other District)",
+      required: true,
+      view: true,
+      add: true,
+      update: true,
+      filter: false,
+      search: false,
+      export: true,
+      customClass: "full",
+      condition: {
+        item: "examInOtherDistrict",
+        if: "Yes",
+        then: "enabled",
+        else: "disabled",
+      },
+    },
 
     {
       type: "title",
@@ -682,7 +771,7 @@ const ExamRegistration = (props) => {
         showTitle={false}
         formMode={`single`}
         surfaceTheme={"district"}
-        preFilter={isDistrictAdmin && adminDistrictId ? { district: adminDistrictId } : {}}
+        preFilter={isDistrictAdmin && adminDistrictId ? { district: adminDistrictId, ...crossDistrictScope } : {}}
         labels={[
           {
             key: "Male Students",

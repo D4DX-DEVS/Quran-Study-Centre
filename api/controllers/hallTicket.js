@@ -25,6 +25,9 @@ const HALL_TICKET_POPULATE_OPTS = [
   { path: "examCenter", select: "centerName" },
   { path: "outsideExamCenter", select: "centerName" },
   { path: "nameOfExamAppearingNow", select: "examType" },
+  // Task #7 — cross-district candidates show both centres on the ticket.
+  { path: "crossDistrictExamCenter", select: "nameOfCenter centerCode" },
+  { path: "crossDistrictExamDistrict", select: "district" },
 ];
 
 // "QSC Hall Ticket - <regno>" — falls back to the Mongo _id for the rare
