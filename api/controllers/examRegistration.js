@@ -1002,12 +1002,18 @@ exports.getRegisteredStudentsList = async (req, res) => {
 // shot — used by the PDF export, which needs the full report, not just the
 // visible page. `totals` in the response is always the grand total across
 // ALL groups in scope, independent of the page being returned.
+// Pass appeared=true (Result section, Task #8) for the same report counted
+// over candidates who actually wrote the exam — a registration counts once a
+// mark has been entered for it (ExamScore), the same rule the Mark Entry
+// Report uses. The response then also carries `registered`, the deduped
+// registration count in the same scope, for the "appeared of registered" card.
 exports.getConsolidationReport = async (req, res) => {
   try {
     const { level } = req.query;
     const skip = parseInt(req.query.skip) || 0;
     const limit = parseInt(req.query.limit) || 0;
     const lowStudents = req.query.lowStudents === "true" || req.query.lowStudents === true;
+    const appeared = req.query.appeared === "true" || req.query.appeared === true;
     const groupField = ["district", "area", "studyCentre"].includes(level) ? level : "district";
 
     const query = {
@@ -1019,6 +1025,7 @@ exports.getConsolidationReport = async (req, res) => {
     // make the $match look for nonexistent fields and return zero rows.
     delete query.level;
     delete query.lowStudents;
+    delete query.appeared;
     // aggregate() sends $match straight to MongoDB — unlike .find(), it does not
     // auto-cast string ids to ObjectId, so district/area must be cast by hand.
     const castObjectId = (val) =>
@@ -1038,8 +1045,18 @@ exports.getConsolidationReport = async (req, res) => {
     // data-entry artifact) are treated as one centre everywhere, not split.
     const groupNameField = groupField === "area" ? "$areaName" : groupField === "studyCentre" ? "$centerName" : "$districtName";
 
+    // Appeared mode keeps only registrations with an entered mark, BEFORE the
+    // dedupe-by-mobile below, so a phone's scored registration is the one kept.
+    const appearedStages = appeared
+      ? [
+          { $lookup: { from: "examscores", localField: "_id", foreignField: "student", as: "scoreDocs" } },
+          { $match: { "scoreDocs.0": { $exists: true } } },
+        ]
+      : [];
+
     const pipeline = [
       { $match: query },
+      ...appearedStages,
       { $sort: { nameOfApplicant: 1 } },
       {
         $group: {
@@ -1226,8 +1243,17 @@ exports.getConsolidationReport = async (req, res) => {
 
     const [result] = await ExamRegistration.aggregate(pipeline);
 
+    // Appeared mode: registered headcount in the same scope (deduped by mobile
+    // like everywhere else), so the page can show "appeared of registered".
+    let registered;
+    if (appeared) {
+      const [reg] = await ExamRegistration.aggregate([{ $match: query }, { $group: { _id: { $ifNull: ["$mobileNumber", "$_id"] } } }, { $count: "count" }]);
+      registered = reg?.count || 0;
+    }
+
     return res.status(200).json({
       success: true,
+      ...(appeared ? { appeared: true, registered } : {}),
       response: result.data,
       totalCount: result.totalCount[0]?.count || 0,
       totals: result.totals[0] || { total: 0, private: 0, regular: 0, male: 0, female: 0 },

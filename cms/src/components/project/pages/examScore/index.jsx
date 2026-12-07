@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import {
   Search,
   Plus,
@@ -18,6 +19,7 @@ import {
   ChevronRight,
   Filter,
   FileDown,
+  BarChart3,
 } from "lucide-react";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
@@ -58,6 +60,7 @@ const gradeInfo = (score) => {
 };
 
 const ExamScore = (props) => {
+  const navigate = useNavigate();
   useEffect(() => {
     document.title = `Results - QSC Automation`;
   }, []);
@@ -594,6 +597,15 @@ const ExamScore = (props) => {
             >
               <FileDown size={14} />
               {adminDistrictId ? "District Result" : "Download All (ZIP)"}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/result-consolidation-report")}
+              className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md bg-[#294A96] hover:bg-[#223D7B] text-white shadow-sm"
+              title="Consolidation report (District / Area / Exam Centre) of candidates who wrote the exam"
+            >
+              <BarChart3 size={14} />
+              Appeared Consolidation
             </button>
             <button
               type="button"

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Building2, ChevronLeft, ChevronRight, Download, Filter, LayoutGrid, MapPin, RotateCcw, Trophy, Users } from "lucide-react";
+import { Award, Building2, ChevronLeft, ChevronRight, Download, FileText, Filter, LayoutGrid, MapPin, RotateCcw, Trophy, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
 import ExcelJS from "exceljs";
+import styled from "styled-components";
 import Layout from "../../../core/layout";
 import { Container } from "../../../core/layout/styels";
 import { getData } from "../../../../backend/api";
@@ -23,6 +24,70 @@ import { getData } from "../../../../backend/api";
 // group-rows at a time instead of pulling every registration into the browser.
 const PAGE_SIZE = 15;
 
+// Task #8 — the same report in two modes:
+//   "registered" (this page, unchanged): every registered candidate;
+//   "appeared" (Result section, /result-consolidation-report): only candidates
+//   who wrote the exam, i.e. have a mark entered (API: appeared=true).
+const MODE_TEXT = {
+  registered: {
+    title: "Exam Consolidation Report",
+    countHead: "Registered Students",
+    totalCard: "Total Registered Students",
+    most: "Most Registered",
+    topAreaCard: "Top Registration Area",
+    topCenterCard: "Top Registration Exam Center",
+    empty: "No registrations found.",
+    listTitle: "Top List (Registered Students)",
+  },
+  appeared: {
+    title: "Exam Appeared Consolidation Report",
+    countHead: "Appeared Students",
+    totalCard: "Total Appeared Students",
+    most: "Most Appeared",
+    topAreaCard: "Top Area (Appeared)",
+    topCenterCard: "Top Exam Center (Appeared)",
+    empty: "No candidates with entered marks found.",
+    listTitle: "Top List (Appeared Students)",
+  },
+};
+
+// Primary actions on this page (Export, Top List PDF): #294A96 when enabled;
+// the disabled look stays the original faded blue.
+const PRIMARY = "#294A96";
+const PRIMARY_HOVER = "#223D7B";
+const ReportContainer = styled(Container)`
+  button.consolidation-primary:not(:disabled) {
+    background-color: ${PRIMARY};
+    color: #fff;
+  }
+  button.consolidation-primary:not(:disabled):hover {
+    background-color: ${PRIMARY_HOVER};
+  }
+`;
+
+// Ranked totals (Total/Private/Regular/Male/Female) for the Top List PDF,
+// summed from the report's finest-grain rows. `keyOf` picks the identity:
+// district, (district, area) or (district, area, centre) — the same tuple the
+// report itself groups by, so names shared across districts never merge.
+const rankBy = (rows, keyOf, pick) => {
+  const map = new Map();
+  rows.forEach((r) => {
+    const key = keyOf(r);
+    if (!map.has(key)) map.set(key, { ...pick(r), total: 0, private: 0, regular: 0, male: 0, female: 0, areas: new Set(), centres: new Set() });
+    const g = map.get(key);
+    g.total += r.total || 0;
+    g.private += r.private || 0;
+    g.regular += r.regular || 0;
+    g.male += r.male || 0;
+    g.female += r.female || 0;
+    g.areas.add(`${r.district}|${r.area}`);
+    g.centres.add(`${r.district}|${r.area}|${String(r.center || "").trim().toLowerCase()}`);
+  });
+  return [...map.values()].sort(
+    (a, b) => b.total - a.total || String(a.district || "").localeCompare(String(b.district || "")) || String(a.area || "").localeCompare(String(b.area || "")) || String(a.center || "").localeCompare(String(b.center || ""))
+  );
+};
+
 // Summary card shown above the table. Which cards appear depends on filter
 // level — see the `level === ...` guards where these are rendered.
 const SummaryCard = ({ icon: Icon, label, value }) => (
@@ -37,12 +102,16 @@ const SummaryCard = ({ icon: Icon, label, value }) => (
   </div>
 );
 
-const ExamConsolidationReport = (props) => {
+export const ConsolidationReport = ({ mode = "registered", ...props }) => {
   const navigate = useNavigate();
+  const isAppeared = mode === "appeared";
+  const text = MODE_TEXT[isAppeared ? "appeared" : "registered"];
+  const modeQuery = isAppeared ? { appeared: true } : {};
+  const [registered, setRegistered] = useState(0);
 
   useEffect(() => {
-    document.title = `Exam Consolidation Report - QSC Automation`;
-  }, []);
+    document.title = `${text.title} - QSC Automation`;
+  }, [text.title]);
 
   // Any user scoped to a single district gets a locked district filter — no
   // other districts selectable. Same pattern as examCenterAttendance/index.jsx.
@@ -93,10 +162,11 @@ const ExamConsolidationReport = (props) => {
     try {
       const filter = selArea ? { area: selArea } : selDistrict ? { district: selDistrict } : {};
       const r = await getData(
-        { ...filter, level: groupField, lowStudents, skip: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE },
+        { ...filter, ...modeQuery, level: groupField, lowStudents, skip: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE },
         "exam-registration/consolidation-report"
       );
       setGroupedRows(r?.data?.response || []);
+      if (isAppeared) setRegistered(r?.data?.registered || 0);
       setTotalCount(r?.data?.totalCount || 0);
       setTotals(r?.data?.totals || { total: 0, private: 0, regular: 0, male: 0, female: 0 });
       setCounts(r?.data?.counts || { districtCount: 0, areaCount: 0, centerCount: 0 });
@@ -135,7 +205,7 @@ const ExamConsolidationReport = (props) => {
 
   const [exportLoading, setExportLoading] = useState(false);
 
-  const HEAD_ROW = ["District", "Area", "Center Name", "Total Students", "Exam Name", "Registered Students", "Private", "Regular", "Male", "Female"];
+  const HEAD_ROW = ["District", "Area", "Center Name", "Total Students", "Exam Name", text.countHead, "Private", "Regular", "Male", "Female"];
 
   // Group-start detection shared by both PDF and Excel export — rows for the
   // same exam center are adjacent (server sorts by district/area/center/exam).
@@ -160,7 +230,7 @@ const ExamConsolidationReport = (props) => {
     const pageWidth = doc.internal.pageSize.getWidth();
 
     doc.setFontSize(14);
-    doc.text("Exam Consolidation Report", pageWidth / 2, 30, { align: "center" });
+    doc.text(text.title, pageWidth / 2, 30, { align: "center" });
     doc.setFontSize(11);
     doc.text(`${scopeLabel} (${wiseLabel} Wise)  |  Total: ${allTotals.total}  |  Printed: ${today}`, pageWidth / 2, 48, { align: "center" });
 
@@ -209,7 +279,7 @@ const ExamConsolidationReport = (props) => {
       },
     });
 
-    doc.save(`Exam Consolidation Report - ${scopeLabel} - ${today}.pdf`);
+    doc.save(`${text.title} - ${scopeLabel} - ${today}.pdf`);
   };
 
   const buildExcel = async (allGroups, allTotals, today) => {
@@ -227,13 +297,13 @@ const ExamConsolidationReport = (props) => {
       printTitlesRow: "3:3",
     };
     worksheet.headerFooter = {
-      oddHeader: "&C&12Exam Consolidation Report",
+      oddHeader: `&C&12${text.title}`,
       oddFooter: `&L${scopeLabel} (${wiseLabel} Wise) — Printed: ${today}&RPage &P of &N`,
     };
 
     worksheet.mergeCells(1, 1, 1, HEAD_ROW.length);
     const titleRow = worksheet.getRow(1);
-    titleRow.getCell(1).value = "Exam Consolidation Report";
+    titleRow.getCell(1).value = text.title;
     titleRow.getCell(1).font = { bold: true, size: 14 };
     titleRow.getCell(1).alignment = { horizontal: "center" };
 
@@ -312,7 +382,7 @@ const ExamConsolidationReport = (props) => {
     const url = window.URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `Exam Consolidation Report - ${scopeLabel} - ${today}.xlsx`;
+    anchor.download = `${text.title} - ${scopeLabel} - ${today}.xlsx`;
     anchor.click();
     window.URL.revokeObjectURL(url);
   };
@@ -324,7 +394,7 @@ const ExamConsolidationReport = (props) => {
     setExportLoading(true);
     try {
       const filter = selArea ? { area: selArea } : selDistrict ? { district: selDistrict } : {};
-      const r = await getData({ ...filter, level: groupField, lowStudents }, "exam-registration/consolidation-report");
+      const r = await getData({ ...filter, ...modeQuery, level: groupField, lowStudents }, "exam-registration/consolidation-report");
       const allGroups = r?.data?.response || [];
       const allTotals = r?.data?.totals || totals;
       if (!allGroups.length) return;
@@ -343,31 +413,149 @@ const ExamConsolidationReport = (props) => {
     }
   };
 
+  // Task #8 — Top List PDF: districts, areas and exam centres ranked by count
+  // (most first) for the current scope and filters. Sections follow the
+  // summary cards: all three State-wide, areas + centres for a district,
+  // centres only for an area.
+  const [topListLoading, setTopListLoading] = useState(false);
+  const handleTopList = async () => {
+    if (!totalCount || topListLoading) return;
+    setTopListLoading(true);
+    try {
+      const filter = selArea ? { area: selArea } : selDistrict ? { district: selDistrict } : {};
+      const r = await getData({ ...filter, ...modeQuery, level: groupField, lowStudents }, "exam-registration/consolidation-report");
+      const allRows = r?.data?.response || [];
+      const allTotals = r?.data?.totals || totals;
+      if (!allRows.length) return;
+
+      const today = new Date().toLocaleDateString("en-GB");
+      const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const countCols = (g) => [g.total, g.private, g.regular, g.male, g.female];
+      const countHead = [text.countHead, "Private", "Regular", "Male", "Female"];
+
+      const sections = [];
+      if (level === "district") {
+        const ranked = rankBy(allRows, (x) => x.district, (x) => ({ district: x.district }));
+        sections.push({
+          heading: `Top Districts (${ranked.length})`,
+          head: ["Rank", "District", "Areas", "Exam Centres", ...countHead],
+          body: ranked.map((g, i) => [i + 1, g.district, g.areas.size, g.centres.size, ...countCols(g)]),
+          numericFrom: 2,
+        });
+      }
+      if (level !== "center") {
+        const ranked = rankBy(allRows, (x) => `${x.district}|${x.area}`, (x) => ({ district: x.district, area: x.area }));
+        sections.push({
+          heading: `Top Areas (${ranked.length})`,
+          head: ["Rank", "District", "Area", "Exam Centres", ...countHead],
+          body: ranked.map((g, i) => [i + 1, g.district, g.area, g.centres.size, ...countCols(g)]),
+          numericFrom: 3,
+        });
+      }
+      const rankedCentres = rankBy(
+        allRows,
+        (x) => `${x.district}|${x.area}|${String(x.center || "").trim().toLowerCase()}`,
+        (x) => ({ district: x.district, area: x.area, center: x.center })
+      );
+      sections.push({
+        heading: `Top Exam Centres (${rankedCentres.length})`,
+        head: ["Rank", "District", "Area", "Exam Centre", ...countHead],
+        body: rankedCentres.map((g, i) => [i + 1, g.district, g.area, g.center, ...countCols(g)]),
+        numericFrom: 4,
+      });
+
+      doc.setFontSize(14);
+      doc.text(`${text.title} - ${text.listTitle}`, pageWidth / 2, 30, { align: "center" });
+      doc.setFontSize(11);
+      doc.text(
+        `${scopeLabel} (${wiseLabel} Wise)${lowStudents ? "  |  Exam centres with fewer than 5 students" : ""}  |  Total: ${allTotals.total}  |  Printed: ${today}`,
+        pageWidth / 2,
+        48,
+        { align: "center" }
+      );
+
+      let startY = 66;
+      sections.forEach((sec, idx) => {
+        if (idx > 0) {
+          doc.addPage("a4", "landscape");
+          startY = 40;
+        }
+        doc.setFontSize(12);
+        doc.text(sec.heading, 40, startY);
+        const columnStyles = { 0: { halign: "center", cellWidth: 36 } };
+        for (let c = sec.numericFrom; c < sec.head.length; c++) columnStyles[c] = { halign: "center" };
+        doc.autoTable({
+          startY: startY + 8,
+          head: [sec.head],
+          body: sec.body,
+          styles: { fontSize: 9, cellPadding: 4, lineColor: 0, lineWidth: 0.2, textColor: 0, valign: "top" },
+          headStyles: { fillColor: [230, 230, 230], textColor: 0, fontStyle: "bold" },
+          theme: "grid",
+          columnStyles,
+          didDrawPage: (d) => {
+            doc.setFontSize(9);
+            doc.text(`Page ${d.pageNumber}`, pageWidth - 40, doc.internal.pageSize.getHeight() - 12, { align: "right" });
+          },
+        });
+      });
+
+      doc.save(`${text.title} - Top List - ${scopeLabel} - ${today}.pdf`);
+    } catch (e) {
+      props.setMessage?.({
+        type: 1,
+        content: e?.response?.data?.message || e.message || "Failed to build the top list.",
+        proceed: "Okay",
+      });
+    } finally {
+      setTopListLoading(false);
+    }
+  };
+
   return (
-    <Container className="noshadow">
+    <ReportContainer className="noshadow">
       <div className="p-4 w-full flex-1 min-w-0">
         <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
           <div>
-            <h3 className="text-lg font-semibold m-0">Exam Consolidation Report</h3>
+            <h3 className="text-lg font-semibold m-0">{text.title}</h3>
             <p className="text-sm text-gray-500 m-0">{scopeLabel}</p>
           </div>
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => navigate("/exam-consolidation-by-centre")}
-              className="flex items-center gap-1 text-sm px-3 py-2 border border-gray-300 rounded-md text-gray-600 hover:bg-gray-50"
-            >
-              <LayoutGrid className="w-3.5 h-3.5" /> Exam Consolidation
-            </button>
+            {isAppeared ? (
+              <button
+                type="button"
+                onClick={() => navigate("/exam-score")}
+                className="flex items-center gap-1 text-sm px-3 py-2 border border-gray-300 rounded-md text-gray-600 hover:bg-gray-50"
+              >
+                <Award className="w-3.5 h-3.5" /> Back to Results
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate("/exam-consolidation-by-centre")}
+                className="flex items-center gap-1 text-sm px-3 py-2 border border-gray-300 rounded-md text-gray-600 hover:bg-gray-50"
+              >
+                <LayoutGrid className="w-3.5 h-3.5" /> Exam Consolidation
+              </button>
+            )}
             <div className="flex items-center gap-2 text-sm text-gray-600">
               <Users className="w-4 h-4" />
               <span>Total: {totals.total}</span>
             </div>
             <button
               type="button"
+              onClick={handleTopList}
+              disabled={!totalCount || topListLoading}
+              title="PDF list of districts, areas and exam centres ranked by count, for the current filters"
+              className="consolidation-primary flex items-center gap-1 text-sm px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <FileText className="w-3.5 h-3.5" /> {topListLoading ? "Preparing…" : "Top List (PDF)"}
+            </button>
+            <button
+              type="button"
               onClick={handleExport}
               disabled={!totalCount || exportLoading}
-              className="flex items-center gap-1 text-sm px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="consolidation-primary flex items-center gap-1 text-sm px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-3.5 h-3.5" /> {exportLoading ? "Preparing…" : "Export (PDF + Excel)"}
             </button>
@@ -445,29 +633,36 @@ const ExamConsolidationReport = (props) => {
             <SummaryCard icon={MapPin} label="Total Areas" value={counts.areaCount} />
           )}
           <SummaryCard icon={Building2} label="Total Exam Centers" value={counts.centerCount} />
-          <SummaryCard icon={Users} label="Total Registered Students" value={totals.total} />
+          <SummaryCard icon={Users} label={text.totalCard} value={totals.total} />
+          {isAppeared && !lowStudents && (
+            <SummaryCard
+              icon={Award}
+              label="Appeared of Registered"
+              value={registered ? `${totals.total} / ${registered} (${Math.round((totals.total / registered) * 100)}%)` : "-"}
+            />
+          )}
           <SummaryCard
             icon={Trophy}
             label={
               level === "district"
-                ? "Top District (Most Registered)"
+                ? `Top District (${text.most})`
                 : level === "area"
-                ? "Top Area (Most Registered)"
-                : "Top Exam Center (Most Registered)"
+                ? `Top Area (${text.most})`
+                : `Top Exam Center (${text.most})`
             }
             value={top.total ? `${top.name} (${top.total})` : "-"}
           />
           {level === "district" && (
             <SummaryCard
               icon={MapPin}
-              label="Top Registration Area"
+              label={text.topAreaCard}
               value={topArea.total ? `${topArea.name}, ${topArea.district} (${topArea.total})` : "-"}
             />
           )}
           {level !== "center" && (
             <SummaryCard
               icon={Building2}
-              label="Top Registration Exam Center"
+              label={text.topCenterCard}
               value={
                 topCenter.total
                   ? selDistrict
@@ -488,7 +683,7 @@ const ExamConsolidationReport = (props) => {
                 <th className="px-3 py-2 text-left font-semibold border-b border-gray-200">Center Name</th>
                 <th className="px-3 py-2 text-center font-semibold border-b border-gray-200">Total Students</th>
                 <th className="px-3 py-2 text-left font-semibold border-b border-gray-200">Exam Name</th>
-                <th className="px-3 py-2 text-center font-semibold border-b border-gray-200">Registered Students</th>
+                <th className="px-3 py-2 text-center font-semibold border-b border-gray-200">{text.countHead}</th>
                 <th className="px-3 py-2 text-center font-semibold border-b border-gray-200">Private</th>
                 <th className="px-3 py-2 text-center font-semibold border-b border-gray-200">Regular</th>
                 <th className="px-3 py-2 text-center font-semibold border-b border-gray-200">Male</th>
@@ -506,7 +701,7 @@ const ExamConsolidationReport = (props) => {
               {!loading && groupedRows.length === 0 && (
                 <tr>
                   <td colSpan={10} className="px-3 py-6 text-center text-gray-400">
-                    No registrations found.
+                    {text.empty}
                   </td>
                 </tr>
               )}
@@ -599,8 +794,10 @@ const ExamConsolidationReport = (props) => {
           </div>
         )}
       </div>
-    </Container>
+    </ReportContainer>
   );
 };
+
+const ExamConsolidationReport = (props) => <ConsolidationReport mode="registered" {...props} />;
 
 export default Layout(ExamConsolidationReport);
