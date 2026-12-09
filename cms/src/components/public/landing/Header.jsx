@@ -441,10 +441,13 @@ function Header(props) {
             dropdown: [
               { label: "About Us", href: "/about-us" },
               { label: "Leadership", href: "/leadership" },
+              { label: "Coordinator Directory", href: "/coordinators" },
             ],
           }
         : { label: "About Us", href: "/about-us" }
-      : null,
+      : showLeadership
+        ? { label: "Coordinators", href: "/coordinators" }
+        : null,
     showDownloads ? { label: "Downloads", href: "/question-papers" } : null,
     showModelQuestions ? { label: "Model Question & Answer Key", href: "/model-questions" } : null,
     showSyllabus ? { label: "Syllabus", href: "/syllabus" } : null,

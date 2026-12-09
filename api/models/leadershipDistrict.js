@@ -13,6 +13,7 @@ const CoordinatorSchema = new mongoose.Schema(
         message: "Phone number must be 10 digits",
       },
     },
+    photo: { type: String, default: "" },
   },
   { _id: false }
 );

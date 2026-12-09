@@ -101,6 +101,11 @@ const Footer = () => {
               Leadership
             </a>
           )}
+          {landingSettings.leadership !== false && (
+            <a href="/coordinators" className="landing-footer-link">
+              Coordinator Directory
+            </a>
+          )}
           {landingSettings.resultPublished === true && (
             <a href="/result" className="landing-footer-link">
               Result

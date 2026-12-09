@@ -10,6 +10,9 @@ import {
   Users,
   MapPinned,
   Building2,
+  UserX,
+  Undo2,
+  Phone,
 } from "lucide-react";
 import Layout from "../../../core/layout";
 import { Container } from "../../../core/layout/styels";
@@ -18,17 +21,20 @@ import { getData, postData, putData, deleteData } from "../../../../backend/api"
 const CDN = import.meta.env.VITE_APP_CDN || "";
 
 const PHONE_REGEX = /^[0-9]{10}$/;
+const HQ_ADDRESS_MAX = 500;
 
 const STATE_ROLES = [
   { key: "director", label: "Director" },
-  { key: "coordinator1", label: "Coordinator 1" },
-  { key: "coordinator2", label: "Coordinator 2" },
+  { key: "coordinator1", label: "State Coordinator 1" },
+  { key: "coordinator2", label: "State Coordinator 2" },
 ];
 
 const EMPTY_STATE_FORM = STATE_ROLES.reduce((acc, role) => {
-  acc[role.key] = { name: "", position: "", photo: "" };
+  acc[role.key] = { name: "", position: "", photo: "", phone: "" };
   return acc;
 }, {});
+
+const EMPTY_HQ = { name: "", address: "" };
 
 const inputCls =
   "w-full px-3 py-2 text-sm rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#294A96]/20 focus:border-[#294A96]";
@@ -155,6 +161,7 @@ const Leadership = (props) => {
             nameLabel="District Name"
             entityLabel="District"
             withHeadquarters
+            withPhotos
             setMessage={props.setMessage}
             addPrivilege={props.addPrivilege}
             updatePrivilege={props.updatePrivilege}
@@ -185,8 +192,11 @@ const Leadership = (props) => {
 
 const StateLeadershipTab = ({ setMessage }) => {
   const [form, setForm] = useState(EMPTY_STATE_FORM);
+  const [headquarters, setHeadquarters] = useState(EMPTY_HQ);
   const [files, setFiles] = useState({});
   const [removed, setRemoved] = useState({});
+  // Slots marked "Remove person" (term/tenure change); emptied on save.
+  const [cleared, setCleared] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -197,12 +207,14 @@ const StateLeadershipTab = ({ setMessage }) => {
       const row = res?.data?.response || {};
       const next = STATE_ROLES.reduce((acc, role) => {
         const value = row[role.key] || {};
-        acc[role.key] = { name: value.name || "", position: value.position || "", photo: value.photo || "" };
+        acc[role.key] = { name: value.name || "", position: value.position || "", photo: value.photo || "", phone: value.phone || "" };
         return acc;
       }, {});
       setForm(next);
+      setHeadquarters({ name: row.headquarters?.name || "", address: row.headquarters?.address || "" });
       setFiles({});
       setRemoved({});
+      setCleared({});
     } catch (e) {
       setMessage?.({ type: 1, content: "Could not load State Leadership.", proceed: "Okay" });
     } finally {
@@ -220,12 +232,32 @@ const StateLeadershipTab = ({ setMessage }) => {
   };
 
   const save = async () => {
+    for (const role of STATE_ROLES) {
+      const phone = (form[role.key].phone || "").trim();
+      if (!cleared[role.key] && phone && !PHONE_REGEX.test(phone)) {
+        setMessage?.({ type: 1, content: `${role.label} mobile number must be exactly 10 digits.`, proceed: "Okay" });
+        return;
+      }
+    }
+    if (headquarters.address.trim().length > HQ_ADDRESS_MAX) {
+      setMessage?.({ type: 1, content: `Headquarters address must be ${HQ_ADDRESS_MAX} characters or fewer.`, proceed: "Okay" });
+      return;
+    }
+
     setSaving(true);
     try {
-      const payload = {};
+      const payload = {
+        headquartersName: headquarters.name.trim(),
+        headquartersAddress: headquarters.address.trim(),
+      };
       STATE_ROLES.forEach((role) => {
+        if (cleared[role.key]) {
+          payload[`clear${role.key.charAt(0).toUpperCase() + role.key.slice(1)}`] = true;
+          return;
+        }
         payload[`${role.key}Name`] = form[role.key].name;
         payload[`${role.key}Position`] = form[role.key].position;
+        payload[`${role.key}Phone`] = (form[role.key].phone || "").trim();
         if (files[role.key]) {
           payload[`${role.key}Photo`] = files[role.key];
         } else if (removed[role.key]) {
@@ -268,7 +300,36 @@ const StateLeadershipTab = ({ setMessage }) => {
 
       {STATE_ROLES.map((role) => (
         <section key={role.key} className="bg-white rounded-lg border border-slate-200 p-5">
-          <h3 className="text-sm font-semibold text-slate-800 mb-4">{role.label}</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 className="text-sm font-semibold text-slate-800">{role.label}</h3>
+            {cleared[role.key] ? (
+              <button
+                type="button"
+                onClick={() => setCleared((prev) => ({ ...prev, [role.key]: false }))}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded border border-slate-200 text-slate-600 hover:bg-slate-50"
+              >
+                <Undo2 size={13} />
+                Undo remove
+              </button>
+            ) : (
+              (form[role.key].name || form[role.key].phone || form[role.key].photo || form[role.key].position) && (
+                <button
+                  type="button"
+                  onClick={() => setCleared((prev) => ({ ...prev, [role.key]: true }))}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded text-rose-600 hover:bg-rose-50"
+                  title="Remove this person's details (for a term or tenure change)"
+                >
+                  <UserX size={13} />
+                  Remove person
+                </button>
+              )
+            )}
+          </div>
+          {cleared[role.key] ? (
+            <p className="text-sm text-rose-600 bg-rose-50 border border-rose-100 rounded-md px-3 py-2.5">
+              {form[role.key].name ? <strong>{form[role.key].name}</strong> : "This person"}'s photo, name, position and mobile number will be removed when you save. Add the new person's details after saving.
+            </p>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <ImageField
               label="Photo"
@@ -299,10 +360,51 @@ const StateLeadershipTab = ({ setMessage }) => {
                   placeholder={role.label}
                 />
               </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Mobile number</label>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={form[role.key].phone}
+                  onChange={handleField(role.key, "phone")}
+                  className={inputCls}
+                  placeholder="10-digit number"
+                />
+              </div>
             </div>
           </div>
+          )}
         </section>
       ))}
+
+      <section className="bg-white rounded-lg border border-slate-200 p-5">
+        <h3 className="text-sm font-semibold text-slate-800 mb-1">State Headquarters</h3>
+        <p className="text-xs text-slate-500 mb-4">Shown with the State Coordinators in the public Coordinator Directory.</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Office name</label>
+            <input
+              type="text"
+              value={headquarters.name}
+              onChange={(e) => setHeadquarters((prev) => ({ ...prev, name: e.target.value }))}
+              className={inputCls}
+              placeholder="e.g. QSC State Office"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">Address</label>
+            <textarea
+              rows={3}
+              maxLength={HQ_ADDRESS_MAX}
+              value={headquarters.address}
+              onChange={(e) => setHeadquarters((prev) => ({ ...prev, address: e.target.value }))}
+              className={inputCls}
+              placeholder="Building, street, place, PIN"
+            />
+          </div>
+        </div>
+      </section>
     </div>
   );
 };
@@ -372,15 +474,23 @@ const ImageField = ({ label, existingUrl, file, onChange, removed, onRemove }) =
 const EMPTY_COORDINATOR_FORM = {
   id: "",
   name: "",
-  coordinator1: { name: "", phone: "" },
-  coordinator2: { name: "", phone: "" },
+  coordinator1: { name: "", phone: "", photo: "" },
+  coordinator2: { name: "", phone: "", photo: "" },
   headquarters: { name: "", address: "" },
 };
 
-const HQ_ADDRESS_MAX = 500;
+const COORDINATOR_KEYS = ["coordinator1", "coordinator2"];
 
-const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadquarters = false, setMessage, addPrivilege, updatePrivilege, delPrivilege }) => {
+const CoordinatorAvatar = ({ photo, name }) => (
+  <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+    {photo ? <img src={`${CDN}${photo}`} alt={name || "Coordinator"} className="w-full h-full object-cover" /> : <Users size={16} className="text-slate-400" />}
+  </div>
+);
+
+const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadquarters = false, withPhotos = false, setMessage, addPrivilege, updatePrivilege, delPrivilege }) => {
   const [rows, setRows] = useState([]);
+  const [photoFiles, setPhotoFiles] = useState({});
+  const [photoRemoved, setPhotoRemoved] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -404,8 +514,14 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
     load();
   }, [resource]);
 
+  const resetPhotos = () => {
+    setPhotoFiles({});
+    setPhotoRemoved({});
+  };
+
   const openCreateModal = () => {
     setFormValues(EMPTY_COORDINATOR_FORM);
+    resetPhotos();
     setModalMode("create");
   };
 
@@ -413,10 +529,11 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
     setFormValues({
       id: row._id || "",
       name: row[nameField] || "",
-      coordinator1: { name: row.coordinator1?.name || "", phone: row.coordinator1?.phone || "" },
-      coordinator2: { name: row.coordinator2?.name || "", phone: row.coordinator2?.phone || "" },
+      coordinator1: { name: row.coordinator1?.name || "", phone: row.coordinator1?.phone || "", photo: row.coordinator1?.photo || "" },
+      coordinator2: { name: row.coordinator2?.name || "", phone: row.coordinator2?.phone || "", photo: row.coordinator2?.photo || "" },
       headquarters: { name: row.headquarters?.name || "", address: row.headquarters?.address || "" },
     });
+    resetPhotos();
     setModalMode("edit");
   };
 
@@ -424,6 +541,7 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
     if (saving) return;
     setModalMode(null);
     setFormValues(EMPTY_COORDINATOR_FORM);
+    resetPhotos();
   };
 
   const setCoordinatorField = (coordKey, field, value) => {
@@ -462,6 +580,13 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
       if (withHeadquarters) {
         payload.headquarters = { name: formValues.headquarters.name.trim(), address: formValues.headquarters.address.trim() };
       }
+      if (withPhotos) {
+        COORDINATOR_KEYS.forEach((coordKey) => {
+          const flag = `remove${coordKey.charAt(0).toUpperCase() + coordKey.slice(1)}Photo`;
+          if (photoFiles[coordKey]) payload[`${coordKey}Photo`] = photoFiles[coordKey];
+          else if (photoRemoved[coordKey]) payload[flag] = true;
+        });
+      }
 
       const res = modalMode === "edit" ? await putData({ ...payload, id: formValues.id }, resource) : await postData(payload, resource);
 
@@ -469,6 +594,7 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
         setMessage?.({ type: 2, content: `${entityLabel} ${modalMode === "edit" ? "updated" : "added"} successfully.`, proceed: "Okay" });
         setModalMode(null);
         setFormValues(EMPTY_COORDINATOR_FORM);
+        resetPhotos();
         await load();
       } else {
         setMessage?.({ type: 1, content: res?.data?.message || `Failed to save ${entityLabel.toLowerCase()}.`, proceed: "Okay" });
@@ -538,16 +664,16 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
                 </div>
               </div>
               <div className="p-4 flex flex-col gap-3 text-sm">
-                <div>
-                  <div className="text-xs font-medium text-slate-500">Coordinator 1</div>
-                  <div className="text-slate-800">{row.coordinator1?.name || "—"}</div>
-                  <div className="text-slate-500">{row.coordinator1?.phone || "—"}</div>
-                </div>
-                <div>
-                  <div className="text-xs font-medium text-slate-500">Coordinator 2</div>
-                  <div className="text-slate-800">{row.coordinator2?.name || "—"}</div>
-                  <div className="text-slate-500">{row.coordinator2?.phone || "—"}</div>
-                </div>
+                {COORDINATOR_KEYS.map((coordKey, index) => (
+                  <div key={coordKey} className="flex items-start gap-3">
+                    {withPhotos && <CoordinatorAvatar photo={row[coordKey]?.photo} name={row[coordKey]?.name} />}
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium text-slate-500">Coordinator {index + 1}</div>
+                      <div className="text-slate-800">{row[coordKey]?.name || "—"}</div>
+                      <div className="text-slate-500">{row[coordKey]?.phone || "—"}</div>
+                    </div>
+                  </div>
+                ))}
                 {withHeadquarters && (
                   <div className="pt-3 border-t border-slate-100">
                     <div className="text-xs font-medium text-slate-500">Headquarters</div>
@@ -591,6 +717,24 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
               {["coordinator1", "coordinator2"].map((coordKey, index) => (
                 <div key={coordKey} className="grid grid-cols-2 gap-3 p-3 rounded-md bg-slate-50 border border-slate-100">
                   <div className="col-span-2 text-xs font-semibold text-slate-600">Coordinator {index + 1}</div>
+                  {withPhotos && (
+                    <div className="col-span-2">
+                      <ImageField
+                        label="Photo"
+                        existingUrl={formValues[coordKey].photo ? `${CDN}${formValues[coordKey].photo}` : ""}
+                        file={photoFiles[coordKey]}
+                        onChange={(f) => {
+                          setPhotoFiles((prev) => ({ ...prev, [coordKey]: f }));
+                          if (f) setPhotoRemoved((prev) => ({ ...prev, [coordKey]: false }));
+                        }}
+                        removed={!!photoRemoved[coordKey]}
+                        onRemove={() => {
+                          setPhotoRemoved((prev) => ({ ...prev, [coordKey]: true }));
+                          setPhotoFiles((prev) => ({ ...prev, [coordKey]: null }));
+                        }}
+                      />
+                    </div>
+                  )}
                   <div>
                     <label className="block text-[11px] text-slate-500 mb-1">Name</label>
                     <input
@@ -604,6 +748,8 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
                     <label className="block text-[11px] text-slate-500 mb-1">Phone</label>
                     <input
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
                       value={formValues[coordKey].phone}
                       onChange={(e) => setCoordinatorField(coordKey, "phone", e.target.value)}
                       className={inputCls}
