@@ -4,6 +4,7 @@ const { PDFDocument, StandardFonts } = require("pdf-lib");
 const fs = require("fs");
 const { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
 const path = require("path");
+const { findActiveTemplateDoc, drawAffiliationCertificate, centreValues } = require("../utils/affiliationCertificate");
 
 const s3 = new S3Client({
   endpoint: `https://${process.env.DO_SPACES_ENDPOINT}`,
@@ -221,9 +222,6 @@ exports.select = async (req, res) => {
 // the admin page's getData() only passes `message` through, other callers read `customMessage`.
 const sendAffiliationError = (res, status, text) => res.status(status).json({ success: false, message: text, customMessage: text });
 
-// Text drawn on the certificate: a missing value prints as blank instead of crashing pdf-lib.
-const certificateText = (value) => (value === undefined || value === null ? "" : String(value));
-
 exports.downloadAffiliation = async (req, res) => {
   try {
     const { id } = req.query;
@@ -236,28 +234,9 @@ exports.downloadAffiliation = async (req, res) => {
       return sendAffiliationError(res, 404, "Centre not found. Please refresh the list and try again.");
     }
 
-    // Get the certificate template from certificate management
-    const CertificateManagement = require("../models/certificateManagement.js");
-
-    // Prefer a record that has the affiliation certificate template
-    let certificate = await CertificateManagement.findOne({
-      affiliationCertificate: { $exists: true, $ne: null },
-    }).sort({ createdAt: -1 });
-
-    // If not found, try any record (new fields), then fall back to one with affiliationCertificate
-    if (!certificate) {
-      const anyRecord = await CertificateManagement.findOne({
-        $or: [{ stateExamCertificate: { $exists: true } }, { districtExamCertificate: { $exists: true } }, { affiliationCertificate: { $exists: true } }],
-      }).sort({ createdAt: -1 });
-      if (anyRecord?.affiliationCertificate) {
-        certificate = anyRecord;
-      } else {
-        // Explicitly try to get a record that has affiliationCertificate
-        certificate = await CertificateManagement.findOne({
-          affiliationCertificate: { $exists: true, $ne: null },
-        }).sort({ createdAt: -1 });
-      }
-    }
+    // FR-04.2: the active design from Certificate Management (the newest record
+    // that has one — the same record the Certificate Management page replaces).
+    const certificate = await findActiveTemplateDoc();
 
     const TEMPLATE_MISSING = "Affiliation certificate template is missing. Please upload the Affiliation Certificate PDF in Certificate Management and try again.";
     if (!certificate || !certificate.affiliationCertificate) {
@@ -283,76 +262,8 @@ exports.downloadAffiliation = async (req, res) => {
     }
 
     try {
-      // Load and modify the PDF
-      const pdfDoc = await PDFDocument.load(templateBytes);
-      const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-      const pages = pdfDoc.getPages();
-      const firstPage = pages[0];
-
-      const affiliationNo = certificateText(centerRegistration.affiliationNo);
-      const centerName = certificateText(centerRegistration.nameOfCenter);
-      const halqaName = certificateText(centerRegistration.halqaName);
-      const areaName = certificateText(centerRegistration.area?.area);
-      const districtName = certificateText(centerRegistration.district?.district);
-
-      // Draw the affiliation number
-      firstPage.drawText(affiliationNo, {
-        x: 325,
-        y: 445,
-        size: 14,
-        font: boldFont,
-      });
-
-      // Draw the name of the center
-      firstPage.drawText(centerName, {
-        x: 290,
-        y: 403,
-        size: 11,
-        font: boldFont,
-      });
-
-      // Draw the name of the unit
-      firstPage.drawText(halqaName, {
-        x: 210,
-        y: 373,
-        size: 11,
-        font: boldFont,
-      });
-
-      // Draw the name of the area
-      firstPage.drawText(areaName, {
-        x: 210,
-        y: 343,
-        size: 11,
-        font: boldFont,
-      });
-
-      // Draw the name of the district
-      firstPage.drawText(districtName, {
-        x: 210,
-        y: 313,
-        size: 11,
-        font: boldFont,
-      });
-
-      // Get the current date
-      const currentDate = new Date();
-      const formattedDate = currentDate.toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-
-      // Draw the Date
-      firstPage.drawText(formattedDate, {
-        x: 112,
-        y: 161,
-        size: 11,
-        font: boldFont,
-      });
-
-      // Save the modified PDF
-      const modifiedPdfBytes = await pdfDoc.save();
+      // Draw the centre's details on the design (same drawing as the preview).
+      const modifiedPdfBytes = await drawAffiliationCertificate(templateBytes, centreValues(centerRegistration));
       const folder = process.env.DO_SPACES_FOLDER || "";
       const fileName = folder ? `${folder}/affiliation/Affiliation-Certificate-${Date.now()}.pdf` : `affiliation/Affiliation-Certificate-${Date.now()}.pdf`;
 

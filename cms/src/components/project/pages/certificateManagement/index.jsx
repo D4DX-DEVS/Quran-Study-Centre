@@ -1,10 +1,10 @@
 import React, { useEffect, useState, useRef } from "react";
 import Layout from "../../../core/layout";
 import { Container } from "../../../core/layout/styels";
-import { getData, putData } from "../../../../backend/api";
+import { deleteData, getBlobData, getData, putData } from "../../../../backend/api";
 import { GetIcon } from "../../../../icons";
 import { dateFormat } from "../../../core/functions/date";
-import styled from "styled-components";
+import styled, { createGlobalStyle } from "styled-components";
 //src/components/styles/page/index.js
 //if you want to write custom style wirte in above file
 
@@ -277,6 +277,48 @@ const AddButton = styled.button`
   }
 `;
 
+// FR-04.2 — Affiliation Certificate design: PDF only, checked by the server,
+// replaced on the record the certificates are drawn from.
+const AFFILIATION_FIELD = "affiliationCertificate";
+const AFFILIATION_MAX_MB = 10;
+
+// QSC navy for the affiliation design's confirmation button (the shared
+// confirmation dialog renders outside this page, so it is targeted by the
+// class this page passes to it).
+const AffiliationConfirmStyle = createGlobalStyle`
+  .affiliation-design-confirm button.submit:not(:disabled) {
+    background: #294a96;
+    color: #fff;
+  }
+  .affiliation-design-confirm button.submit:not(:disabled):hover {
+    background: #223d7b;
+  }
+`;
+
+const DesignNote = styled.p`
+  font-size: 13px;
+  font-family: "Inter";
+  color: #525866;
+  margin: 0.75rem 0 0 0;
+  line-height: 1.5;
+`;
+
+const MissingNote = styled.span`
+  display: block;
+  color: #b91c1c;
+  font-size: 12px;
+  white-space: normal;
+`;
+
+const FileName = styled.span`
+  display: block;
+  color: #334155;
+  font-size: 12px;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
 const CertificateManagement = (props) => {
   //to update the page title
   useEffect(() => {
@@ -288,11 +330,92 @@ const CertificateManagement = (props) => {
   const [downloading, setDownloading] = useState({});
   const [uploading, setUploading] = useState({});
   const [deleting, setDeleting] = useState({});
+  const [previewing, setPreviewing] = useState(false);
+  // Active affiliation design: { file, name, updatedAt, available } or null.
+  const [affiliationDesign, setAffiliationDesign] = useState(null);
   const fileInputRefs = useRef({});
 
   useEffect(() => {
     fetchCertificate();
+    fetchAffiliationDesign();
   }, []);
+
+  const fetchAffiliationDesign = async () => {
+    const response = await getData({}, "certificate-management/affiliation-template");
+    if (response?.data?.success) setAffiliationDesign(response.data.template || null);
+  };
+
+  const notify = (content) => props.setMessage?.({ type: 1, content, proceed: "Okay" });
+
+  const uploadAffiliationDesign = async (file) => {
+    if (!/\.pdf$/i.test(file.name || "")) {
+      notify("The affiliation certificate design must be a PDF file.");
+      return;
+    }
+    if (file.size > AFFILIATION_MAX_MB * 1024 * 1024) {
+      notify(`The design PDF is too large. Please keep it under ${AFFILIATION_MAX_MB} MB.`);
+      return;
+    }
+    setUploading((prev) => ({ ...prev, [AFFILIATION_FIELD]: true }));
+    try {
+      const response = await putData({ [AFFILIATION_FIELD]: file }, "certificate-management/affiliation-template");
+      if (response?.status === 200 && response.data?.success) {
+        setAffiliationDesign(response.data.template || null);
+        await fetchCertificate();
+        notify(response.data.message || "New affiliation certificate design is active.");
+      } else {
+        notify(response?.data?.customMessage || response?.data?.message || "Could not upload the design. Please try again.");
+      }
+    } finally {
+      setUploading((prev) => ({ ...prev, [AFFILIATION_FIELD]: false }));
+      if (fileInputRefs.current[AFFILIATION_FIELD]) fileInputRefs.current[AFFILIATION_FIELD].value = "";
+    }
+  };
+
+  const removeAffiliationDesign = () => {
+    props.setMessage?.({
+      type: 2,
+      className: "affiliation-design-confirm",
+      content: "Remove the affiliation certificate design? Centres can't download affiliation certificates until a new design is uploaded.",
+      proceed: "Remove",
+      onProceed: async () => {
+        setDeleting((prev) => ({ ...prev, [AFFILIATION_FIELD]: true }));
+        try {
+          const response = await deleteData({}, "certificate-management/affiliation-template");
+          if (response?.status === 200 && response.data?.success) {
+            setAffiliationDesign(null);
+            await fetchCertificate();
+          } else {
+            notify(response?.data?.customMessage || "Could not remove the design. Please try again.");
+          }
+        } finally {
+          setDeleting((prev) => ({ ...prev, [AFFILIATION_FIELD]: false }));
+        }
+        return true;
+      },
+    });
+  };
+
+  const previewAffiliationDesign = async () => {
+    if (previewing) return;
+    // Opened straight away (before the request) so pop-up blockers allow it.
+    const tab = window.open("", "_blank");
+    setPreviewing(true);
+    try {
+      const response = await getBlobData({}, "certificate-management/affiliation-template/preview");
+      if (response?.status === 200 && response.data) {
+        const url = URL.createObjectURL(response.data);
+        if (tab) tab.location.href = url;
+        else window.open(url, "_blank");
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } else {
+        tab?.close();
+        notify(response?.message || "Could not create the sample certificate.");
+      }
+    } finally {
+      setPreviewing(false);
+    }
+  };
 
   const fetchCertificate = async () => {
     try {
@@ -372,7 +495,8 @@ const CertificateManagement = (props) => {
   const handleFileChange = (fieldKey, event) => {
     const file = event.target.files?.[0];
     if (file) {
-      handleUpload(fieldKey, file);
+      if (fieldKey === AFFILIATION_FIELD) uploadAffiliationDesign(file);
+      else handleUpload(fieldKey, file);
     }
   };
 
@@ -424,6 +548,7 @@ const CertificateManagement = (props) => {
 
   return (
     <Container className="noshadow" style={{ display: "block", flexDirection: "column", padding: "2rem" }}>
+      <AffiliationConfirmStyle />
       <HeaderContainer>
         <HeaderContent>
           <PageTitle>Certificate Management</PageTitle>
@@ -442,6 +567,48 @@ const CertificateManagement = (props) => {
           </TableHeader>
           <TableBody>
             {certificateFields.map((field) => {
+              const isAffiliation = field.key === AFFILIATION_FIELD;
+              if (isAffiliation) {
+                const hasDesign = !!affiliationDesign?.file;
+                const isUploading = uploading[field.key] || false;
+                const isDownloading = downloading[field.key] || false;
+                const isDeleting = deleting[field.key] || false;
+                return (
+                  <TableRow key={field.key}>
+                    <TitleCell>{field.label}</TitleCell>
+                    <DateCell>
+                      {hasDesign ? (
+                        <>
+                          PDF {affiliationDesign.updatedAt && dateFormat(affiliationDesign.updatedAt)}
+                          <FileName title={affiliationDesign.name}>{affiliationDesign.name}</FileName>
+                          {!affiliationDesign.available && <MissingNote>File missing in storage — upload the design again</MissingNote>}
+                        </>
+                      ) : (
+                        <span style={{ color: "#94a3b8" }}>Not uploaded</span>
+                      )}
+                    </DateCell>
+                    <ActionCell>
+                      <input type="file" ref={(el) => (fileInputRefs.current[field.key] = el)} style={{ display: "none" }} accept=".pdf,application/pdf" onChange={(e) => handleFileChange(field.key, e)} />
+                      <ActionButton onClick={() => handleFileSelect(field.key)} disabled={isUploading} title={hasDesign ? "Upload New Design (PDF)" : "Upload Design (PDF)"} aria-label={hasDesign ? "Upload new affiliation certificate design" : "Upload affiliation certificate design"}>
+                        {isUploading ? <GetIcon icon="reload" size={16} className="animate-spin" /> : <GetIcon icon="add" size={16} />}
+                      </ActionButton>
+                      {hasDesign && (
+                        <>
+                          <ActionButton onClick={previewAffiliationDesign} disabled={previewing || !affiliationDesign.available} title="Preview a sample certificate" aria-label="Preview a sample affiliation certificate">
+                            {previewing ? <GetIcon icon="reload" size={16} className="animate-spin" /> : <GetIcon icon="result-certificates" size={16} />}
+                          </ActionButton>
+                          <ActionButton onClick={removeAffiliationDesign} disabled={isDeleting} title="Delete Certificate" aria-label="Remove affiliation certificate design">
+                            {isDeleting ? <GetIcon icon="reload" size={16} className="animate-spin" /> : <GetIcon icon="delete" size={16} />}
+                          </ActionButton>
+                          <ActionButton onClick={() => handleDownload(affiliationDesign.file, field.label, field.key)} disabled={isDownloading || !affiliationDesign.available} title="Download Certificate" aria-label="Download affiliation certificate design">
+                            {isDownloading ? <GetIcon icon="reload" size={16} className="animate-spin" /> : <GetIcon icon="open" size={16} />}
+                          </ActionButton>
+                        </>
+                      )}
+                    </ActionCell>
+                  </TableRow>
+                );
+              }
               const fileSource = certificate?.[field.key];
               const hasFile = !!fileSource;
               const fileExtension = hasFile ? getFileExtension(fileSource) : "";
@@ -490,6 +657,10 @@ const CertificateManagement = (props) => {
           </TableBody>
         </Table>
       </TableContainer>
+      <DesignNote>
+        Affiliation Certificate: upload the design as a PDF (up to {AFFILIATION_MAX_MB} MB). The newest design is used for every affiliation certificate downloaded from now on;
+        certificates already downloaded keep their old design. Use Preview to check where the centre details are printed.
+      </DesignNote>
     </Container>
   );
 };

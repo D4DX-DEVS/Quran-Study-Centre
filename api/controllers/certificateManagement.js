@@ -277,3 +277,161 @@ exports.deleteField = async (req, res) => {
     res.status(400).json({ success: false, message: err.toString() });
   }
 };
+
+// ---------------------------------------------------------------------------
+// FR-04.2 — Centre Affiliation Certificate design (upload / replace / preview)
+// ---------------------------------------------------------------------------
+const fs = require("fs");
+const { S3Client, GetObjectCommand, HeadObjectCommand } = require("@aws-sdk/client-s3");
+const {
+  TEMPLATE_FIELD,
+  SAMPLE_VALUES,
+  findActiveTemplateDoc,
+  checkTemplateFile,
+  drawAffiliationCertificate,
+} = require("../utils/affiliationCertificate");
+
+const s3 = new S3Client({
+  endpoint: `https://${process.env.DO_SPACES_ENDPOINT}`,
+  region: "us-east-1",
+  credentials: {
+    accessKeyId: process.env.DO_SPACES_KEY,
+    secretAccessKey: process.env.DO_SPACES_SECRET,
+  },
+});
+
+const sendError = (res, status, text) => res.status(status).json({ success: false, message: text, customMessage: text });
+
+const templateInfo = (doc, available) =>
+  doc && doc[TEMPLATE_FIELD]
+    ? {
+        file: doc[TEMPLATE_FIELD],
+        name: doc.affiliationCertificateName || doc[TEMPLATE_FIELD].split("/").pop(),
+        updatedAt: doc.affiliationCertificateUpdatedAt || doc.updatedAt,
+        available,
+      }
+    : null;
+
+// Upload step (runs before the file is sent to storage): an affiliation design
+// must be a PDF that opens and can be printed on. Anything else is refused and
+// the active design stays as it is.
+exports.checkAffiliationUpload = async (req, res, next) => {
+  const file = req.files?.[TEMPLATE_FIELD]?.[0];
+  if (!file) return next();
+  const result = await checkTemplateFile(file);
+  if (result.error) {
+    Object.values(req.files || {}).forEach((list) =>
+      list.forEach((f) => {
+        try {
+          fs.unlinkSync(f.path);
+        } catch (_) {}
+      })
+    );
+    delete req.body[TEMPLATE_FIELD];
+    return sendError(res, 400, result.error);
+  }
+  req.affiliationTemplate = { ...result, originalName: file.originalname };
+  next();
+};
+
+// @desc      The active affiliation certificate design
+// @route     GET /api/v1/certificate-management/affiliation-template
+// @access    Admin
+exports.getAffiliationTemplate = async (req, res) => {
+  try {
+    const doc = await findActiveTemplateDoc();
+    let available = false;
+    if (doc?.[TEMPLATE_FIELD]) {
+      try {
+        await s3.send(new HeadObjectCommand({ Bucket: process.env.DO_SPACES_BUCKET, Key: doc[TEMPLATE_FIELD] }));
+        available = true;
+      } catch (_) {
+        available = false;
+      }
+    }
+    res.status(200).json({ success: true, template: templateInfo(doc, available) });
+  } catch (err) {
+    console.log(err);
+    errorLog(req, err);
+    sendError(res, 400, "Could not load the affiliation certificate design.");
+  }
+};
+
+// @desc      Upload a new affiliation certificate design (replaces the active one)
+// @route     PUT /api/v1/certificate-management/affiliation-template
+// @access    Admin
+exports.replaceAffiliationTemplate = async (req, res) => {
+  try {
+    const key = req.body[TEMPLATE_FIELD];
+    if (!key || typeof key !== "string") {
+      return sendError(res, 400, "Please choose the certificate design (PDF) to upload.");
+    }
+    // Replace on the record the certificates are drawn from; with no design yet,
+    // use the newest record (or start one).
+    let doc = (await findActiveTemplateDoc()) || (await CertificateManagement.findOne().sort({ createdAt: -1 }));
+    if (!doc) doc = new CertificateManagement();
+    doc[TEMPLATE_FIELD] = key.trim();
+    doc.affiliationCertificateName = req.affiliationTemplate?.originalName || key.split("/").pop();
+    doc.affiliationCertificateUpdatedAt = new Date();
+    await doc.save();
+    res.status(200).json({
+      success: true,
+      message: "New affiliation certificate design is active. Certificates downloaded from now on use it.",
+      template: templateInfo(doc, true),
+    });
+  } catch (err) {
+    console.log(err);
+    errorLog(req, err);
+    sendError(res, 400, "Could not save the new design. Please try again.");
+  }
+};
+
+// @desc      Remove the affiliation certificate design
+// @route     DELETE /api/v1/certificate-management/affiliation-template
+// @access    Admin
+// Removed from every record that has one, so an older design never becomes
+// active by surprise. The stored files are kept.
+exports.removeAffiliationTemplate = async (req, res) => {
+  try {
+    const result = await CertificateManagement.updateMany(
+      { [TEMPLATE_FIELD]: { $exists: true } },
+      { $unset: { [TEMPLATE_FIELD]: 1, affiliationCertificateName: 1, affiliationCertificateUpdatedAt: 1 } }
+    );
+    res.status(200).json({ success: true, message: "Affiliation certificate design removed.", removed: result.modifiedCount });
+  } catch (err) {
+    console.log(err);
+    errorLog(req, err);
+    sendError(res, 400, "Could not remove the design. Please try again.");
+  }
+};
+
+// @desc      Sample affiliation certificate drawn on the active design (not stored)
+// @route     GET /api/v1/certificate-management/affiliation-template/preview
+// @access    Admin
+exports.previewAffiliationTemplate = async (req, res) => {
+  try {
+    const doc = await findActiveTemplateDoc();
+    if (!doc?.[TEMPLATE_FIELD]) {
+      return sendError(res, 404, "No affiliation certificate design is uploaded yet.");
+    }
+    let templateBytes;
+    try {
+      const { Body } = await s3.send(new GetObjectCommand({ Bucket: process.env.DO_SPACES_BUCKET, Key: doc[TEMPLATE_FIELD] }));
+      templateBytes = await Body.transformToByteArray();
+    } catch (s3Error) {
+      if (s3Error?.name === "NoSuchKey" || s3Error?.$metadata?.httpStatusCode === 404) {
+        return sendError(res, 404, "The design file is missing from storage. Please upload the design again.");
+      }
+      return sendError(res, 502, "Could not read the design from storage. Please try again in a moment.");
+    }
+    const pdf = await drawAffiliationCertificate(templateBytes, SAMPLE_VALUES);
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", 'inline; filename="Affiliation-Certificate-Preview.pdf"');
+    res.setHeader("Cache-Control", "no-store");
+    res.status(200).send(Buffer.from(pdf));
+  } catch (err) {
+    console.log(err);
+    errorLog(req, err);
+    sendError(res, 500, "Could not draw the sample certificate on this design.");
+  }
+};

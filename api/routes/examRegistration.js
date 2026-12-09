@@ -1,6 +1,6 @@
 const router = require("express").Router();
 // controllers
-const { addExamRegistration, select, updateExamRegistration, deleteExamRegistration, getExamRegistration, getExamResult, getPublicResult, downloadCertificate, getOutsideExamCenterByDistrict, getAttendanceSheet, getExamRegistrationList, getOutsideExamAttendanceSheet, getDistrictsExcludingOwn, getRegisteredStudentsList, getConsolidationReport, getExamCentreConsolidation } = require("../controllers/examRegistration");
+const { addExamRegistration, select, updateExamRegistration, deleteExamRegistration, getExamRegistration, getExamResult, getPublicResult, downloadCertificate, getOutsideExamCenterByDistrict, getAttendanceSheet, getExamRegistrationList, getOutsideExamAttendanceSheet, getDistrictsExcludingOwn, getRegisteredStudentsList, getConsolidationReport, getExamCentreConsolidation, getExamCentreOptions } = require("../controllers/examRegistration");
 const { selectAndExport, deduplicate } = require("../controllers/formexport");
 // middleware
 const { protect, authorize, optionalProtect, denyRoles } = require("../middleware/auth");
@@ -32,5 +32,7 @@ router.get("/centre-consolidation-report", reqFilter, protect, getExamCentreCons
 router.get("/list", reqFilter, ...staffOnly, getExamRegistrationList);
 router.get("/outside-center-list", reqFilter, ...staffOnly, getOutsideExamAttendanceSheet);
 router.get("/districts-excluding-own", getDistrictsExcludingOwn);
+// FR-04: options for the Registered Students "Exam Centre" filter.
+router.get("/exam-centre-options", ...staffOnly, getExamCentreOptions);
 
 module.exports = router;

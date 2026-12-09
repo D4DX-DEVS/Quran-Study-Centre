@@ -16,6 +16,7 @@ const { resolveExamCenterName, genderRank, modeRank, examSortOrder, compareRegno
 const { regenerateHallTicketForId, markHallTicketPending, deleteHallTicketForRegistration } = require("./hallTicket");
 const { DUPLICATE_MOBILE_MESSAGE, normalizeMobile, isValidMobile, mobileLookupValues, examYearScope, isDuplicateMobileError } = require("../utils/mobileNumber");
 const { applyCrossDistrictChoice, homeOrExamDistrict, isCrossDistrict } = require("../utils/crossDistrict");
+const { checkRegistrationEdit } = require("../utils/registrationEdit");
 
 // True when another registration in `year` already uses this phone (any stored
 // form: 10-digit, 91-prefixed or 0-prefixed). `excludeId` skips the record being edited.
@@ -329,6 +330,20 @@ exports.updateExamRegistration = async (req, res) => {
       console.log("[updateExamRegistration] Switching to examCenter. Cleared outsideExamCenter and examDistrict.");
     }
 
+    // FR-04: check every changed field (name, gender, age, exam, district →
+    // area → study centre, ...) and drop system fields such as the exam year.
+    if (!mongoose.isValidObjectId(req.body.id)) {
+      return res.status(400).json({ success: false, customMessage: "Invalid registration. Please refresh the list and try again." });
+    }
+    const before = await ExamRegistration.findById(req.body.id).lean();
+    if (!before) {
+      return res.status(404).json({ success: false, message: " ExamRegistration not found" });
+    }
+    const editError = await checkRegistrationEdit(req.body, before);
+    if (editError) {
+      return res.status(400).json({ success: false, customMessage: editError });
+    }
+
     // Mobile number: only checked (and rewritten to 10 digits) when it actually changes.
     // Re-sending the same phone in another stored form leaves the record untouched.
     if (req.body.mobileNumber !== undefined) {
@@ -389,6 +404,10 @@ exports.updateExamRegistration = async (req, res) => {
           const settings = await ExamSettings.getCurrent();
           if (!settings.allocationLocked && examRegistration.district) {
             await recomputeAllocation({ district: examRegistration.district });
+            // Moved to another district: the district they left re-balances too.
+            if (before.district && String(before.district) !== String(examRegistration.district)) {
+              await recomputeAllocation({ district: before.district });
+            }
             // Cross-district: the district the candidate now writes in, and the
             // one they left (if any), re-balance with them added / removed.
             for (const examDistrict of [crossDistrict.examDistrict, crossDistrict.previousExamDistrict]) {
@@ -1506,6 +1525,33 @@ exports.getOutsideExamAttendanceSheet = async (req, res) => {
     res.status(400).json({ success: false, message: err.message });
   }
 };
+// @desc      Exam centres (exam-day venues) for the Registered Students "Exam Centre" filter
+// @route     GET /api/v1/exam-registration/exam-centre-options?district=<id>
+// @access    staff
+// FR-04: every centre that is some registration's assigned exam centre, in the
+// chosen district (all districts when none is chosen), as "Centre (Area)".
+exports.getExamCentreOptions = async (req, res) => {
+  try {
+    const CenterRegistration = require("../models/centerRegistration");
+    const district = req.query.district || req.user?.districts?._id || req.user?.districts;
+    const centreIds = await ExamRegistration.distinct("assignedExamCenter", { assignedExamCenter: { $ne: null } });
+    const centres = await CenterRegistration.find({
+      _id: { $in: centreIds },
+      ...(district && mongoose.isValidObjectId(String(district)) ? { district: String(district) } : {}),
+    })
+      .select("nameOfCenter area")
+      .populate("area", "area")
+      .lean();
+    const items = centres
+      .map((c) => ({ id: c._id, value: c.area?.area ? `${c.nameOfCenter} (${c.area.area})` : c.nameOfCenter || "" }))
+      .sort((a, b) => a.value.localeCompare(b.value));
+    res.status(200).json(items);
+  } catch (err) {
+    console.error(err);
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
 // kajsdhwf
 // @desc      Get districts excluding student's own district for examDistrict dropdown
 // @route     GET /api/v1/exam-registration/districts-excluding-own

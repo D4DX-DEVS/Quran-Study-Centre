@@ -120,7 +120,8 @@ const ExamRegistration = (props) => {
       // area/district that was actually filtered on, since that's the field district/area filters
       // apply against. Only a fully unfiltered "All Registrations" export shows the actual
       // assignedExamCenter, since exam-day venue is the relevant info there.
-      const isScoped = Boolean(activeFilter.centerRegistration || activeFilter.area || activeFilter.district);
+      // FR-04: filtered by exam centre, the exam centre itself is what gets printed.
+      const isScoped = !activeFilter.assignedExamCenter && Boolean(activeFilter.centerRegistration || activeFilter.area || activeFilter.district);
       const centreField = isScoped ? "studyCentre" : "examCentre";
       // Task #7 — cross-district candidates show both centres. Candidates
       // registered in another district who write here (District Coordinator
@@ -179,7 +180,10 @@ const ExamRegistration = (props) => {
 
       let title;
       let scopeName;
-      if (activeFilter.centerRegistration && centreName) {
+      if (activeFilter.assignedExamCenter && centreName) {
+        title = `${centreName} Registrations ${year} (Exam Centre Wise)`;
+        scopeName = centreName;
+      } else if (activeFilter.centerRegistration && centreName) {
         title = `${centreName} Registrations ${year} (Center Wise)`;
         scopeName = centreName;
       } else if (activeFilter.area && areaName) {
@@ -443,6 +447,7 @@ const ExamRegistration = (props) => {
       required: true,
       add: true,
       view: true,
+      update: true,
     },
     {
       type: "title",
@@ -622,9 +627,12 @@ const ExamRegistration = (props) => {
       // Exam-day venue printed on the hall ticket (assignedExamCenter — set by
       // the clubbing/allocation algorithm). View-only: allocation owns this
       // field; manual moves go through the exam-allocation override endpoint.
+      // FR-04: also a filter — exam centres of the chosen district (all when
+      // no district is chosen), with a search box inside the dropdown.
       type: "select",
       apiType: "API",
-      selectApi: "center-registration/select",
+      selectApi: "exam-registration/exam-centre-options",
+      updateOn: "district",
       placeholder: "Exam Centre (Hall Ticket)",
       customClass: "full",
       name: "assignedExamCenter",
@@ -637,8 +645,8 @@ const ExamRegistration = (props) => {
       view: true,
       add: false,
       update: false,
-      filter: false,
-      search: false,
+      filter: true,
+      search: true,
       export: true,
     },
     // Task #7 — writing the exam at a centre in another district. The study
