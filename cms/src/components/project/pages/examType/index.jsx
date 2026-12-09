@@ -32,6 +32,11 @@ const ExamTypeContainer = styled(Container)`
   button.bg-primary-base:hover {
     background-color: ${EXAM_PRIMARY_HOVER};
   }
+  /* Details panel: keep the line breaks typed in Description (they were run together). */
+  div.textarea > span:last-child {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
   /* "Edit Details" in the exam details panel (default hover is a brighter blue). */
   button.hover\\:text-blue-600:hover {
     color: ${EXAM_PRIMARY};

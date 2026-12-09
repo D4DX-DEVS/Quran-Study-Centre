@@ -59,7 +59,8 @@ const ExamTypeSchema = new mongoose.Schema(
 
 ExamTypeSchema.pre("save", function (next) {
   if (this.isModified("examShortName") || this.isModified("description") || this.isNew) {
-    const name = (this.examShortName || "").trim();
+    // An older exam without a stored name keeps the name part of its label.
+    const name = (this.examShortName || "").trim() || String(this.examType || "").split(":")[0].trim();
     const description = (this.description || "").trim();
     this.examType = description ? `${name}: ${description}` : name;
   }
