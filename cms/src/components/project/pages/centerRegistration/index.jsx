@@ -8,6 +8,7 @@ import { AddButton } from "../../../core/list/styles";
 import { Button as FormButton } from "../../../core/input/styles";
 import styled from "styled-components";
 import { getData, patchJson, postJson } from "../../../../backend/api";
+import { downloadAffiliationCertificate } from "./affiliationDownload";
 import { Document, Page, Text, View, StyleSheet, pdf, PDFViewer } from "@react-pdf/renderer";
 import { ArrowRight, Building2, Download, MapPinned, Printer, RefreshCcw, Users, X } from "lucide-react";
 import {
@@ -559,7 +560,7 @@ const CenterRegistration = (props) => {
         // Set the data for the clicked item and open the SetupMenu popup
         console.log(data);
         // setUserId(data._id)
-        getApproved(data._id, refreshView);
+        getApproved(data._id, refreshView, data.nameOfCenter);
       },
       icon: "center-registration",
       title: "Download Application Certificate",
@@ -660,18 +661,17 @@ const CenterRegistration = (props) => {
     props.setMessage({ type: 1, icon: "error", title: "Affiliation certificate", content: content || CERTIFICATE_ERROR });
   };
 
-  const getApproved = (id, refreshView) => {
+  const getApproved = (id, refreshView, centreName) => {
     props.setLoaderBox(true);
-    // getData resolves (never rejects); on an error status `data` is the server's message text.
-    getData({ id }, "center-registration/download-affiliation")
-      .then((response) => {
+    // The API sends the PDF itself; it is saved as "Affiliation Certificate - <centre>.pdf".
+    downloadAffiliationCertificate(id, centreName)
+      .then((result) => {
         props.setLoaderBox(false);
-        if (response?.status === 200 && response.data?.url) {
-          props.setMessage({ content: response.data.message });
-          window.open(import.meta.env.VITE_APP_CDN + response.data.url, "_blank");
+        if (result.ok) {
+          props.setMessage({ content: "Affiliation certificate generated successfully" });
           refreshView();
         } else {
-          showCertificateError(typeof response?.data === "string" ? response.data : response?.data?.message);
+          showCertificateError(result.message);
         }
       })
       .catch((error) => {

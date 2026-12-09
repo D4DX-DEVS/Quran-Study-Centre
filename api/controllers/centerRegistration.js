@@ -2,7 +2,7 @@ const { default: mongoose } = require("mongoose");
 const CenterRegistration = require("../models/centerRegistration");
 const { PDFDocument, StandardFonts } = require("pdf-lib");
 const fs = require("fs");
-const { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
+const { S3Client, GetObjectCommand } = require("@aws-sdk/client-s3");
 const path = require("path");
 const { findActiveTemplateDoc, drawAffiliationCertificate, centreValues } = require("../utils/affiliationCertificate");
 
@@ -222,6 +222,14 @@ exports.select = async (req, res) => {
 // the admin page's getData() only passes `message` through, other callers read `customMessage`.
 const sendAffiliationError = (res, status, text) => res.status(status).json({ success: false, message: text, customMessage: text });
 
+// Download file name, e.g. "Affiliation Certificate - QSC MCS.pdf" (plain ASCII
+// fallback plus the exact name for browsers that read filename*).
+const affiliationFileName = (centre) => {
+  const name = String(centre?.nameOfCenter || "").replace(/[\\/:*?"<>|\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+  return name ? `Affiliation Certificate - ${name}.pdf` : "Affiliation Certificate.pdf";
+};
+const contentDisposition = (fileName) => `attachment; filename="${fileName.replace(/[^\x20-\x7E]/g, "_").replace(/"/g, "_")}"; filename*=UTF-8''${encodeURIComponent(fileName).replace(/['()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase())}`;
+
 exports.downloadAffiliation = async (req, res) => {
   try {
     const { id } = req.query;
@@ -264,25 +272,14 @@ exports.downloadAffiliation = async (req, res) => {
     try {
       // Draw the centre's details on the design (same drawing as the preview).
       const modifiedPdfBytes = await drawAffiliationCertificate(templateBytes, centreValues(centerRegistration));
-      const folder = process.env.DO_SPACES_FOLDER || "";
-      const fileName = folder ? `${folder}/affiliation/Affiliation-Certificate-${Date.now()}.pdf` : `affiliation/Affiliation-Certificate-${Date.now()}.pdf`;
 
-      // Upload to DO Spaces
-      const uploadParams = {
-        Bucket: process.env.DO_SPACES_BUCKET,
-        Key: fileName,
-        Body: modifiedPdfBytes,
-        ContentType: "application/pdf",
-      };
-
-      const command = new PutObjectCommand(uploadParams);
-      await s3.send(command);
-
-      return res.status(200).json({
-        success: true,
-        message: "Affiliation certificate generated successfully",
-        url: fileName,
-      });
+      // Sent straight back to the admin page (like the Certificate Management
+      // preview). It is not stored in Spaces: a stored copy was private, so the
+      // CDN link the pages opened answered AccessDenied.
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", contentDisposition(affiliationFileName(centerRegistration)));
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(200).send(Buffer.from(modifiedPdfBytes));
     } catch (generationError) {
       console.error("Affiliation certificate generation error:", generationError);
       // The template's built-in font only covers English letters, so e.g. Malayalam names cannot be printed.
