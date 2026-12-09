@@ -991,9 +991,11 @@ const CoordinatorTab = ({ level, setMessage, addPrivilege, updatePrivilege, delP
           No {entityLabel.toLowerCase()} coordinators match the filters{totalPeople === 0 && districtFilter ? ` in ${districtFilter}` : ""}.
         </div>
       ) : (
-        <div className="grid gap-3 grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 items-start">
+        // Same card widths as a 1 / 2 / 3-column grid, but a row that isn't full
+        // (e.g. a single card) is centered instead of sitting on the left.
+        <div className="flex flex-wrap justify-center items-start gap-3">
           {visibleGroups.map(({ row, all, shown }) => (
-            <div key={row._id} className="min-w-0 bg-white rounded-lg border border-slate-200 overflow-hidden">
+            <div key={row._id} className="w-full md:w-[calc((100%-0.75rem)/2)] 2xl:w-[calc((100%-1.5rem)/3)] min-w-0 bg-white rounded-lg border border-slate-200 overflow-hidden">
               <div className="bg-[#294A96] text-white px-3 py-2 flex items-center justify-between gap-2">
                 <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="text-sm font-semibold [overflow-wrap:anywhere]">{row[nameField]}</span>
