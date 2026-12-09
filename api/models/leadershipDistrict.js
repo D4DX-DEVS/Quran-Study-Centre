@@ -14,6 +14,15 @@ const CoordinatorSchema = new mongoose.Schema(
       },
     },
     photo: { type: String, default: "" },
+    // Optional Male / Female; empty for older entries that have not set it.
+    gender: {
+      type: String,
+      default: "",
+      validate: {
+        validator: (value) => !value || ["Male", "Female"].includes(value),
+        message: "Gender must be Male or Female",
+      },
+    },
   },
   { _id: false }
 );

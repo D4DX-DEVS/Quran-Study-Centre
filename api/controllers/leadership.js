@@ -22,6 +22,7 @@ exports.getState = async (req, res) => {
 
 const STATE_ROLES = ["director", "coordinator1", "coordinator2"];
 const PHONE_REGEX = /^[0-9]{10}$/;
+const GENDERS = ["Male", "Female"];
 const HQ_ADDRESS_MAX = 500;
 const capitalize = (value) => value.charAt(0).toUpperCase() + value.slice(1);
 const isTrue = (value) => value === true || value === "true";
@@ -39,12 +40,13 @@ exports.updateState = async (req, res) => {
       const nameKey = `${role}Name`;
       const positionKey = `${role}Position`;
       const phoneKey = `${role}Phone`;
+      const genderKey = `${role}Gender`;
       const photoKey = `${role}Photo`;
       const removeKey = `remove${capitalize(role)}Photo`;
 
       // "Remove person" (term/tenure change): empty the whole slot.
       if (isTrue(body[`clear${capitalize(role)}`])) {
-        set[role] = { name: "", position: "", photo: "", phone: "" };
+        set[role] = { name: "", position: "", photo: "", phone: "", gender: "" };
         continue;
       }
 
@@ -56,6 +58,13 @@ exports.updateState = async (req, res) => {
           return res.status(400).json({ success: false, message: "Mobile number must be exactly 10 digits." });
         }
         set[`${role}.phone`] = phone;
+      }
+      if (body[genderKey] !== undefined) {
+        const gender = text(body[genderKey]);
+        if (gender && !GENDERS.includes(gender)) {
+          return res.status(400).json({ success: false, message: "Gender must be Male or Female." });
+        }
+        set[`${role}.gender`] = gender;
       }
 
       const shouldRemove = isTrue(body[removeKey]);

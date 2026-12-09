@@ -241,6 +241,24 @@ const CoordHeadquarters = styled.div`
   }
 `;
 
+
+// Small Male / Female tag; nothing is shown for entries without it.
+const GenderChip = styled.span`
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #eef3fc;
+  color: #294a96;
+  font-family: "Manrope", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+`;
+
+const genderChip = (gender) => (gender === "Male" || gender === "Female" ? <GenderChip>{gender}</GenderChip> : null);
+
 const EmptyState = styled.div`
   text-align: center;
   padding: 22px;
@@ -324,7 +342,10 @@ const Leadership = (props) => {
                           {person.photo ? <img src={`${CDN}${person.photo}`} alt={person.name} /> : null}
                         </StatePhoto>
                         <StateName>{person.name}</StateName>
-                        <StatePosition>{person.position}</StatePosition>
+                        <StatePosition>
+                          {person.position}
+                          {genderChip(person.gender)}
+                        </StatePosition>
                       </StateCard>
                     ))}
                   </StateGrid>
@@ -345,11 +366,17 @@ const Leadership = (props) => {
                         <CoordHeader>{district.districtName}</CoordHeader>
                         <CoordBody>
                           <CoordRow>
-                            <div className="coord-name">{district.coordinator1?.name || "—"}</div>
+                            <div className="coord-name">
+                              {district.coordinator1?.name || "—"}
+                              {genderChip(district.coordinator1?.gender)}
+                            </div>
                             <div className="coord-phone">{district.coordinator1?.phone || "—"}</div>
                           </CoordRow>
                           <CoordRow>
-                            <div className="coord-name">{district.coordinator2?.name || "—"}</div>
+                            <div className="coord-name">
+                              {district.coordinator2?.name || "—"}
+                              {genderChip(district.coordinator2?.gender)}
+                            </div>
                             <div className="coord-phone">{district.coordinator2?.phone || "—"}</div>
                           </CoordRow>
                           {(district.headquarters?.name || district.headquarters?.address) && (
@@ -380,11 +407,17 @@ const Leadership = (props) => {
                         <CoordHeader>{area.areaName}</CoordHeader>
                         <CoordBody>
                           <CoordRow>
-                            <div className="coord-name">{area.coordinator1?.name || "—"}</div>
+                            <div className="coord-name">
+                              {area.coordinator1?.name || "—"}
+                              {genderChip(area.coordinator1?.gender)}
+                            </div>
                             <div className="coord-phone">{area.coordinator1?.phone || "—"}</div>
                           </CoordRow>
                           <CoordRow>
-                            <div className="coord-name">{area.coordinator2?.name || "—"}</div>
+                            <div className="coord-name">
+                              {area.coordinator2?.name || "—"}
+                              {genderChip(area.coordinator2?.gender)}
+                            </div>
                             <div className="coord-phone">{area.coordinator2?.phone || "—"}</div>
                           </CoordRow>
                         </CoordBody>

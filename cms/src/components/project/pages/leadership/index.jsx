@@ -30,7 +30,7 @@ const STATE_ROLES = [
 ];
 
 const EMPTY_STATE_FORM = STATE_ROLES.reduce((acc, role) => {
-  acc[role.key] = { name: "", position: "", photo: "", phone: "" };
+  acc[role.key] = { name: "", position: "", photo: "", phone: "", gender: "" };
   return acc;
 }, {});
 
@@ -38,6 +38,41 @@ const EMPTY_HQ = { name: "", address: "" };
 
 const inputCls =
   "w-full px-3 py-2 text-sm rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#294A96]/20 focus:border-[#294A96]";
+
+const GENDER_OPTIONS = ["Male", "Female"];
+
+// Male / Female choice. Clicking the selected option again clears it, so an entry
+// can stay "not set" like older records.
+const GenderField = ({ value, onChange, labelClassName = "block text-xs font-medium text-slate-600 mb-1" }) => (
+  <div>
+    <span className={labelClassName}>Male / Female</span>
+    <div role="radiogroup" aria-label="Male / Female" className="inline-flex rounded-md border border-slate-200 bg-white p-0.5">
+      {GENDER_OPTIONS.map((option) => {
+        const selected = value === option;
+        return (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => onChange(selected ? "" : option)}
+            title={selected ? `Clear (${option} selected)` : option}
+            className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+              selected ? "bg-[#294A96]/10 text-[#294A96] ring-1 ring-[#294A96]" : "text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            {option}
+          </button>
+        );
+      })}
+    </div>
+  </div>
+);
+
+const GenderTag = ({ gender }) =>
+  GENDER_OPTIONS.includes(gender) ? (
+    <span className="ml-1.5 inline-block align-middle px-1.5 py-px text-[10px] font-semibold rounded bg-slate-100 text-slate-600">{gender}</span>
+  ) : null;
 
 const TABS = [
   { key: "state", label: "State Leadership", icon: Users },
@@ -207,7 +242,7 @@ const StateLeadershipTab = ({ setMessage }) => {
       const row = res?.data?.response || {};
       const next = STATE_ROLES.reduce((acc, role) => {
         const value = row[role.key] || {};
-        acc[role.key] = { name: value.name || "", position: value.position || "", photo: value.photo || "", phone: value.phone || "" };
+        acc[role.key] = { name: value.name || "", position: value.position || "", photo: value.photo || "", phone: value.phone || "", gender: value.gender || "" };
         return acc;
       }, {});
       setForm(next);
@@ -258,6 +293,7 @@ const StateLeadershipTab = ({ setMessage }) => {
         payload[`${role.key}Name`] = form[role.key].name;
         payload[`${role.key}Position`] = form[role.key].position;
         payload[`${role.key}Phone`] = (form[role.key].phone || "").trim();
+        payload[`${role.key}Gender`] = form[role.key].gender || "";
         if (files[role.key]) {
           payload[`${role.key}Photo`] = files[role.key];
         } else if (removed[role.key]) {
@@ -312,7 +348,7 @@ const StateLeadershipTab = ({ setMessage }) => {
                 Undo remove
               </button>
             ) : (
-              (form[role.key].name || form[role.key].phone || form[role.key].photo || form[role.key].position) && (
+              (form[role.key].name || form[role.key].phone || form[role.key].photo || form[role.key].position || form[role.key].gender) && (
                 <button
                   type="button"
                   onClick={() => setCleared((prev) => ({ ...prev, [role.key]: true }))}
@@ -327,7 +363,7 @@ const StateLeadershipTab = ({ setMessage }) => {
           </div>
           {cleared[role.key] ? (
             <p className="text-sm text-rose-600 bg-rose-50 border border-rose-100 rounded-md px-3 py-2.5">
-              {form[role.key].name ? <strong>{form[role.key].name}</strong> : "This person"}'s photo, name, position and mobile number will be removed when you save. Add the new person's details after saving.
+              {form[role.key].name ? <strong>{form[role.key].name}</strong> : "This person"}'s photo, name, position, Male / Female and mobile number will be removed when you save. Add the new person's details after saving.
             </p>
           ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -372,6 +408,7 @@ const StateLeadershipTab = ({ setMessage }) => {
                   placeholder="10-digit number"
                 />
               </div>
+              <GenderField value={form[role.key].gender} onChange={handleField(role.key, "gender")} />
             </div>
           </div>
           )}
@@ -474,8 +511,8 @@ const ImageField = ({ label, existingUrl, file, onChange, removed, onRemove }) =
 const EMPTY_COORDINATOR_FORM = {
   id: "",
   name: "",
-  coordinator1: { name: "", phone: "", photo: "" },
-  coordinator2: { name: "", phone: "", photo: "" },
+  coordinator1: { name: "", phone: "", photo: "", gender: "" },
+  coordinator2: { name: "", phone: "", photo: "", gender: "" },
   headquarters: { name: "", address: "" },
 };
 
@@ -529,8 +566,8 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
     setFormValues({
       id: row._id || "",
       name: row[nameField] || "",
-      coordinator1: { name: row.coordinator1?.name || "", phone: row.coordinator1?.phone || "", photo: row.coordinator1?.photo || "" },
-      coordinator2: { name: row.coordinator2?.name || "", phone: row.coordinator2?.phone || "", photo: row.coordinator2?.photo || "" },
+      coordinator1: { name: row.coordinator1?.name || "", phone: row.coordinator1?.phone || "", photo: row.coordinator1?.photo || "", gender: row.coordinator1?.gender || "" },
+      coordinator2: { name: row.coordinator2?.name || "", phone: row.coordinator2?.phone || "", photo: row.coordinator2?.photo || "", gender: row.coordinator2?.gender || "" },
       headquarters: { name: row.headquarters?.name || "", address: row.headquarters?.address || "" },
     });
     resetPhotos();
@@ -574,8 +611,8 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
     try {
       const payload = {
         [nameField]: formValues.name.trim(),
-        coordinator1: { name: formValues.coordinator1.name.trim(), phone: formValues.coordinator1.phone.trim() },
-        coordinator2: { name: formValues.coordinator2.name.trim(), phone: formValues.coordinator2.phone.trim() },
+        coordinator1: { name: formValues.coordinator1.name.trim(), phone: formValues.coordinator1.phone.trim(), gender: formValues.coordinator1.gender || "" },
+        coordinator2: { name: formValues.coordinator2.name.trim(), phone: formValues.coordinator2.phone.trim(), gender: formValues.coordinator2.gender || "" },
       };
       if (withHeadquarters) {
         payload.headquarters = { name: formValues.headquarters.name.trim(), address: formValues.headquarters.address.trim() };
@@ -669,7 +706,10 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
                     {withPhotos && <CoordinatorAvatar photo={row[coordKey]?.photo} name={row[coordKey]?.name} />}
                     <div className="min-w-0">
                       <div className="text-xs font-medium text-slate-500">Coordinator {index + 1}</div>
-                      <div className="text-slate-800">{row[coordKey]?.name || "—"}</div>
+                      <div className="text-slate-800">
+                        {row[coordKey]?.name || "—"}
+                        <GenderTag gender={row[coordKey]?.gender} />
+                      </div>
                       <div className="text-slate-500">{row[coordKey]?.phone || "—"}</div>
                     </div>
                   </div>
@@ -754,6 +794,13 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
                       onChange={(e) => setCoordinatorField(coordKey, "phone", e.target.value)}
                       className={inputCls}
                       placeholder="10-digit number"
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <GenderField
+                      value={formValues[coordKey].gender}
+                      onChange={(value) => setCoordinatorField(coordKey, "gender", value)}
+                      labelClassName="block text-[11px] text-slate-500 mb-1"
                     />
                   </div>
                 </div>

@@ -318,6 +318,24 @@ const DistrictHq = styled(HqText)`
   }
 `;
 
+
+// Small Male / Female tag; nothing is shown for entries without it.
+const GenderChip = styled.span`
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #eef3fc;
+  color: #294a96;
+  font-family: "Manrope", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+`;
+
+const genderChip = (gender) => (gender === "Male" || gender === "Female" ? <GenderChip>{gender}</GenderChip> : null);
+
 const EmptyState = styled.div`
   text-align: center;
   padding: 22px;
@@ -415,7 +433,10 @@ const Coordinators = (props) => {
                       <PersonCard key={index} ref={reveal}>
                         <PersonPhoto photo={person.photo} name={person.name} />
                         <PersonName>{person.name || "—"}</PersonName>
-                        <PersonRole>{person.position || "State Coordinator"}</PersonRole>
+                        <PersonRole>
+                          {person.position || "State Coordinator"}
+                          {genderChip(person.gender)}
+                        </PersonRole>
                         {person.phone && <MobileLink phone={person.phone} />}
                       </PersonCard>
                     ))}
@@ -461,7 +482,10 @@ const Coordinators = (props) => {
                                     <PersonPhoto photo={district[key].photo} name={district[key].name} size={48} inline />
                                     <div style={{ minWidth: 0 }}>
                                       <div className="coord-role">District Coordinator</div>
-                                      <div className="coord-name">{district[key].name || "—"}</div>
+                                      <div className="coord-name">
+                                        {district[key].name || "—"}
+                                        {genderChip(district[key].gender)}
+                                      </div>
                                       {district[key].phone ? <MobileLink phone={district[key].phone} /> : <div className="coord-nophone">Mobile not added</div>}
                                     </div>
                                   </CoordinatorRow>
