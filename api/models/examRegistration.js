@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { MOBILE_YEAR_KEY_FIELD, normalizeMobile, mobileYearKey, registrationYear } = require("../utils/mobileNumber");
 
 const ExamRegistrationSchema = new mongoose.Schema(
   {
@@ -155,9 +156,62 @@ const ExamRegistrationSchema = new mongoose.Schema(
     examYear: {
       type: Number,
     },
+    // FR-03.1 — "<examYear>:<10-digit mobile>", kept in step with mobileNumber by
+    // the hooks below. The unique index on it lets the database itself refuse a
+    // second registration for the same phone in the same exam year (e.g. two
+    // submits at the same moment). Set on new registrations and when a number is
+    // changed; older records are left as they are. Never sent to clients.
+    mobileYearKey: {
+      type: String,
+      select: false,
+    },
   },
   { timestamps: true }
 );
+
+// Keep the key out of every JSON response (a freshly created document still has it in memory).
+ExamRegistrationSchema.set("toJSON", {
+  transform: (doc, ret) => {
+    delete ret[MOBILE_YEAR_KEY_FIELD];
+    return ret;
+  },
+});
+
+ExamRegistrationSchema.index(
+  { mobileYearKey: 1 },
+  { name: "unique_mobile_per_exam_year", unique: true, partialFilterExpression: { mobileYearKey: { $type: "string" } } }
+);
+
+// New registration, or a saved document whose number changed: (re)build the key.
+// Whatever a request sent for the key itself is ignored.
+ExamRegistrationSchema.pre("validate", function (next) {
+  if (this.isNew || this.isModified("mobileNumber") || this.isModified("mobileYearKey")) {
+    const key = mobileYearKey(this.mobileNumber, registrationYear(this));
+    this.mobileYearKey = key || undefined;
+  }
+  next();
+});
+
+// findOneAndUpdate / findByIdAndUpdate / updateOne: a changed number gets a
+// fresh key; an older record re-sent with the same number is left untouched.
+async function syncMobileYearKey() {
+  const update = this.getUpdate();
+  if (!update || Array.isArray(update)) return;
+  delete update[MOBILE_YEAR_KEY_FIELD];
+  if (update.$set) delete update.$set[MOBILE_YEAR_KEY_FIELD];
+  const mobile = update.mobileNumber !== undefined ? update.mobileNumber : update.$set?.mobileNumber;
+  if (mobile === undefined) return this.setUpdate(update);
+
+  const doc = await this.model.findOne(this.getQuery()).select(`+${MOBILE_YEAR_KEY_FIELD} mobileNumber examYear createdAt`).lean();
+  if (!doc || (normalizeMobile(mobile) === normalizeMobile(doc.mobileNumber) && !doc[MOBILE_YEAR_KEY_FIELD])) return this.setUpdate(update);
+
+  const key = mobileYearKey(mobile, registrationYear(doc));
+  if (key) update.$set = { ...(update.$set || {}), [MOBILE_YEAR_KEY_FIELD]: key };
+  else update.$unset = { ...(update.$unset || {}), [MOBILE_YEAR_KEY_FIELD]: 1 };
+  this.setUpdate(update);
+}
+ExamRegistrationSchema.pre("findOneAndUpdate", syncMobileYearKey);
+ExamRegistrationSchema.pre("updateOne", { document: false, query: true }, syncMobileYearKey);
 
 // Add a pre-save middleware to handle the splitting
 ExamRegistrationSchema.pre("save", function (next) {

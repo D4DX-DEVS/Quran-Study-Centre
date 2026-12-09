@@ -14,7 +14,7 @@ const { recomputeAllocation } = require("./examAllocation");
 const { nextNumericRegistrationNumber } = require("../utils/numericRegno");
 const { resolveExamCenterName, genderRank, modeRank, examSortOrder, compareRegno } = require("../utils/studentSort");
 const { regenerateHallTicketForId, markHallTicketPending, deleteHallTicketForRegistration } = require("./hallTicket");
-const { DUPLICATE_MOBILE_MESSAGE, normalizeMobile, isValidMobile, mobileLookupValues, examYearScope } = require("../utils/mobileNumber");
+const { DUPLICATE_MOBILE_MESSAGE, normalizeMobile, isValidMobile, mobileLookupValues, examYearScope, isDuplicateMobileError } = require("../utils/mobileNumber");
 const { applyCrossDistrictChoice, homeOrExamDistrict, isCrossDistrict } = require("../utils/crossDistrict");
 
 // True when another registration in `year` already uses this phone (any stored
@@ -164,6 +164,11 @@ exports.addExamRegistration = async (req, res) => {
     });
   } catch (err) {
     console.error(err);
+    // FR-03.1: the database refused a second registration for this phone in this
+    // exam year (e.g. the form was submitted twice at the same moment).
+    if (isDuplicateMobileError(err)) {
+      return res.status(400).json({ success: false, customMessage: DUPLICATE_MOBILE_MESSAGE });
+    }
     // Handle MongoDB duplicate key error (code 11000)
     if (err.code === 11000) {
       return res.status(400).json({ success: false, message: "Duplicate entry detected: This mobile number, registration number, or name already exists." });
@@ -404,6 +409,9 @@ exports.updateExamRegistration = async (req, res) => {
     res.status(200).json({ success: true, message: "ExamRegistration updated successfully", data: examRegistration });
   } catch (err) {
     console.log(err);
+    if (isDuplicateMobileError(err)) {
+      return res.status(400).json({ success: false, customMessage: DUPLICATE_MOBILE_MESSAGE });
+    }
     res.status(400).json({ success: false, message: err.toString() });
   }
 };

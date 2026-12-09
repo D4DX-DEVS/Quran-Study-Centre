@@ -2,7 +2,8 @@ const HallTickets = require("../models/hallTicket.js");
 const { default: mongoose } = require("mongoose");
 const { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
 const examRegistration = require("../models/examRegistration.js");
-const { mobileLookupValues } = require("../utils/mobileNumber");
+const { mobileLookupValues, registrationYear } = require("../utils/mobileNumber");
+const ExamSettings = require("../models/examSettings.js");
 const { resolveExamCenterName, genderRank, modeRank, examSortOrder, compareRegno } = require("../utils/studentSort");
 // The hall ticket PDF is built with @react-pdf/renderer (see hallTicketDocument.js).
 // It replaced an older pdf-lib renderer that could not shape Malayalam correctly.
@@ -102,14 +103,13 @@ exports.getHallTicket = async (req, res) => {
 
     if (searchkey) {
       // Search across multiple fields in exam registrations
-      const searchRegex = { $regex: searchkey, $options: "i" };
+      // Search text is matched literally (brackets etc. no longer break the
+      // regex), and a number matches the phone in any stored form.
+      const searchRegex = { $regex: escapeRegex(searchkey), $options: "i" };
+      const mobileValues = /^[0-9+\s-]+$/.test(String(searchkey).trim()) ? mobileLookupValues(searchkey) : [];
       const matchingRegistrations = await examRegistration
         .find({
-          $or: [
-            { nameOfApplicant: searchRegex },
-            { regno: searchRegex },
-            { mobileNumber: !isNaN(searchkey) ? Number(searchkey) : undefined },
-          ].filter((c) => !Object.values(c).includes(undefined)),
+          $or: [{ nameOfApplicant: searchRegex }, { regno: searchRegex }, ...(mobileValues.length ? [{ mobileNumber: { $in: mobileValues } }] : [])],
         })
         .select("_id");
 
@@ -238,37 +238,91 @@ exports.regenerateHallTicketForId = async (registrationId, { attempts = HALL_TIC
   return null;
 };
 
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// FR-03.2 — finds exactly whose hall ticket was asked for. The mobile number is
+// always required and must belong to the registration; the registration itself
+// is picked by its id (admin Hall Ticket page, student portal, or a choice the
+// visitor made) or its Registration Number. With the mobile number alone:
+// the one registration for it this exam year; when several people share the
+// number this year, the caller gets the list to choose from instead of
+// silently receiving someone else's ticket. A number with no registration this
+// year falls back to its newest registration, as before.
+const resolveHallTicketRegistration = async ({ mobileNumber, registrationId, regno }) => {
+  const mobileValues = mobileLookupValues(mobileNumber);
+  if (!mobileValues.length) return { status: 400, message: "Mobile number is required" };
+  const byMobile = { mobileNumber: { $in: mobileValues } };
+
+  if (registrationId !== undefined && registrationId !== null && registrationId !== "") {
+    if (!mongoose.isValidObjectId(registrationId)) return { status: 400, message: "Invalid registration." };
+    const user = await examRegistration.findOne({ _id: registrationId, ...byMobile }).populate(HALL_TICKET_POPULATE_OPTS);
+    return user ? { user } : { status: 404, message: "No registration found for these details." };
+  }
+
+  if (typeof regno === "string" && regno.trim()) {
+    const user = await examRegistration
+      .findOne({ regno: new RegExp(`^\\s*${escapeRegex(regno.trim())}\\s*$`, "i"), ...byMobile })
+      .sort({ createdAt: -1, _id: -1 })
+      .populate(HALL_TICKET_POPULATE_OPTS);
+    return user ? { user } : { status: 404, message: "No registration found for this mobile number and Registration Number." };
+  }
+
+  const matches = await examRegistration
+    .find(byMobile)
+    .select("_id regno nameOfApplicant examYear createdAt nameOfExamAppearingNow")
+    .populate("nameOfExamAppearingNow", "examType examShortName")
+    .sort({ createdAt: -1, _id: -1 })
+    .lean();
+  if (!matches.length) return { status: 404, message: "User not found" };
+
+  const { year } = await ExamSettings.getCurrent();
+  const thisYear = matches.filter((reg) => registrationYear(reg) === Number(year));
+  if (thisYear.length > 1) {
+    return {
+      status: 409,
+      code: "MULTIPLE_REGISTRATIONS",
+      message: "More than one student is registered with this mobile number. Please choose whose hall ticket to download.",
+      choices: [...thisYear].reverse().map((reg) => ({
+        id: String(reg._id),
+        regno: reg.regno || "",
+        name: reg.nameOfApplicant || "",
+        exam: reg.nameOfExamAppearingNow?.examShortName || String(reg.nameOfExamAppearingNow?.examType || "").split(":")[0].trim(),
+      })),
+    };
+  }
+  const chosen = thisYear[0] || matches[0];
+  const user = await examRegistration.findById(chosen._id).populate(HALL_TICKET_POPULATE_OPTS);
+  return user ? { user } : { status: 404, message: "User not found" };
+};
+
 // @desc      DOWNLOAD HALL TICKET (single student, on demand)
-// @route     GET /api/v1/hall-ticket/download
+// @route     POST /api/v1/hall-ticket/download
+// @body      mobileNumber (required) + optional registrationId or regno
 // @access    public
 exports.downloadHallTicket = async (req, res) => {
   try {
-    const { mobileNumber } = req.body;
+    const { mobileNumber, registrationId, regno } = req.body || {};
     if (!mobileNumber) {
       return res.status(400).json({ success: false, customMessage: "Mobile number is required" });
     }
 
-    // Match the phone in any stored form and take the newest registration — the same
-    // record the Registered Students search shows (previously an unsorted findOne
-    // returned the oldest, i.e. a different person when a number was shared).
-    const user = await examRegistration
-      .findOne({ mobileNumber: { $in: mobileLookupValues(mobileNumber) } })
-      .sort({ createdAt: -1, _id: -1 })
-      .populate(HALL_TICKET_POPULATE_OPTS);
-
-    if (!user) {
-      return res.status(404).json({
+    const found = await resolveHallTicketRegistration({ mobileNumber, registrationId, regno });
+    if (!found.user) {
+      return res.status(found.status).json({
         success: false,
-        customMessage: "User not found",
+        customMessage: found.message,
+        message: found.message,
+        ...(found.code ? { code: found.code, choices: found.choices } : {}),
       });
     }
 
-    const cdnUrl = await regenerateHallTicketFor(user);
+    const cdnUrl = await regenerateHallTicketFor(found.user);
 
     return res.status(200).json({
       success: true,
       message: "Hall ticket generated successfully",
       url: cdnUrl,
+      registration: { id: String(found.user._id), regno: found.user.regno || "", name: found.user.nameOfApplicant || "" },
     });
   } catch (error) {
     console.error("Hall ticket generation error:", error);

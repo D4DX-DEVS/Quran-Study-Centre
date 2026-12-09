@@ -10,6 +10,7 @@ import styled from "styled-components";
 import logo from "../../../components/project/brand/logo-header.png";
 import { FormContainer, formReg } from "./registrationForm";
 import VerifyRegistration from "./VerifyRegistration";
+import HallTicketChooser from "./HallTicketChooser";
 import MaterialAccessGate from "./MaterialAccessGate";
 import NavDropdown from "./NavDropdown";
 // import { tr } from "date-fns/locale";
@@ -59,6 +60,8 @@ function Header(props) {
   const [mobileDropdownOpen, setMobileDropdownOpen] = useState(null);
   const [openAffiliation, setOpenAffiliation] = useState(false);
   const [openHallTicket, setOpenHallTicket] = useState(false);
+  // FR-03.2: { mobileNumber, choices } when several students share the number.
+  const [hallTicketChoices, setHallTicketChoices] = useState(null);
   const [openVerifyRegistration, setOpenVerifyRegistration] = useState(false);
   const [openMaterialAccess, setOpenMaterialAccess] = useState(false);
   const [showHelpPopup, setShowHelpPopup] = useState(false);
@@ -89,6 +92,7 @@ function Header(props) {
     setOpenMenuSetup(false);
     setOpenAffiliation(false);
     setOpenHallTicket(false);
+    setHallTicketChoices(null);
     setOpenVerifyRegistration(false);
     setOpenMaterialAccess(false);
     setShowHelpPopup(false);
@@ -289,6 +293,7 @@ function Header(props) {
     setOpenMenuSetup(false);
     setOpenAffiliation(false);
     setOpenHallTicket(false);
+    setHallTicketChoices(null);
     setOpenVerifyRegistration(false);
     setOpenMaterialAccess(false);
   };
@@ -297,6 +302,13 @@ function Header(props) {
     props.setLoaderBox(true);
     try {
       const response = await postData({ ...post }, "hall-ticket/download");
+
+      // FR-03.2: several students share this number — let the visitor pick whose ticket.
+      if (response?.data?.code === "MULTIPLE_REGISTRATIONS" && Array.isArray(response.data.choices)) {
+        props.setLoaderBox(false);
+        setHallTicketChoices({ mobileNumber: post.mobileNumber, choices: response.data.choices });
+        return;
+      }
 
       if (response && (response.data?.success || response.success === true)) {
         setOpenHallTicket(false);
@@ -731,6 +743,24 @@ function Header(props) {
           )}
 
         {openHallTicket &&
+          hallTicketChoices &&
+          renderModal(
+            <HallTicketChooser
+              mobileNumber={hallTicketChoices.mobileNumber}
+              choices={hallTicketChoices.choices}
+              onBack={() => setHallTicketChoices(null)}
+              onDownloaded={() => {
+                setHallTicketChoices(null);
+                setOpenHallTicket(false);
+                props.setMessage({ type: 3, content: "Downloaded Successfully", proceed: "Okay" });
+              }}
+              setMessage={props.setMessage}
+              setLoaderBox={props.setLoaderBox}
+            />
+          )}
+
+        {openHallTicket &&
+          !hallTicketChoices &&
           renderModal(
             <FormContainer>
               <AutoForm

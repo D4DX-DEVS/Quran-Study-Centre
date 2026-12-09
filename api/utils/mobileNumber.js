@@ -31,4 +31,35 @@ const examYearScope = (year) => ({
   $or: [{ examYear: year }, { examYear: null, createdAt: { $gte: new Date(Date.UTC(year, 0, 1)), $lt: new Date(Date.UTC(year + 1, 0, 1)) } }],
 });
 
-module.exports = { DUPLICATE_MOBILE_MESSAGE, normalizeMobile, isValidMobile, mobileLookupValues, examYearScope };
+// The exam year a registration belongs to: its examYear, or (older records
+// saved before examYear existed) the year it was created.
+const registrationYear = (doc) => {
+  if (doc?.examYear !== undefined && doc?.examYear !== null) return Number(doc.examYear);
+  return doc?.createdAt ? new Date(doc.createdAt).getUTCFullYear() : null;
+};
+
+// FR-03.1 — key behind the database's unique "one registration per mobile per
+// exam year" index: "<year>:<10-digit mobile>". Null when either part is unusable.
+const mobileYearKey = (mobile, year) => {
+  const normalized = normalizeMobile(mobile);
+  if (!/^[0-9]{10}$/.test(normalized) || !Number.isInteger(Number(year))) return null;
+  return `${Number(year)}:${normalized}`;
+};
+
+const MOBILE_YEAR_KEY_FIELD = "mobileYearKey";
+
+// True for the duplicate-key error that index raises.
+const isDuplicateMobileError = (err) =>
+  err?.code === 11000 && (Boolean(err?.keyPattern?.[MOBILE_YEAR_KEY_FIELD]) || String(err?.message || "").includes(MOBILE_YEAR_KEY_FIELD));
+
+module.exports = {
+  DUPLICATE_MOBILE_MESSAGE,
+  MOBILE_YEAR_KEY_FIELD,
+  normalizeMobile,
+  isValidMobile,
+  mobileLookupValues,
+  examYearScope,
+  registrationYear,
+  mobileYearKey,
+  isDuplicateMobileError,
+};

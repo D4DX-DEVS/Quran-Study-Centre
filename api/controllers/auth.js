@@ -637,6 +637,8 @@ exports.getStudentHome = async (req, res) => {
           hallTicket: {
             available: hallTicketAvailable,
             mobileNumber: String(registration.mobileNumber || req.user?.mobile || ""),
+            // FR-03.2: the download asks for this exact registration's ticket.
+            registrationId: String(registration._id),
           },
           certificate: {
             available: certificateAvailable,

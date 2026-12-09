@@ -207,7 +207,9 @@ const HallTicket = (props) => {
       type: "callback",
       callback: (item, data, refreshView) => {
         console.log(data);
-        getApproved(data?._id, data.nameOfApplicant.mobileNumber, refreshView);
+        // FR-03.2: ask for this row's own registration, not just its phone number
+        // (a shared number used to return the other person's hall ticket).
+        getApproved(data?.nameOfApplicant?._id, data?.nameOfApplicant?.mobileNumber, refreshView);
       },
       icon: "hall-ticket",
       title: "Download Hall Ticket",
@@ -229,14 +231,12 @@ const HallTicket = (props) => {
     },
   ]);
 
-  const getApproved = (id, mobileNumber, refreshView) => {
-    console.log({ id });
+  const getApproved = (registrationId, mobileNumber, refreshView) => {
     props.setLoaderBox(true);
-    postData({ mobileNumber }, "hall-ticket/download")
+    postData({ mobileNumber, ...(registrationId ? { registrationId } : {}) }, "hall-ticket/download")
       .then((response) => {
-        console.log(response.data.url);
         props.setLoaderBox(false);
-        if (response.data) {
+        if (response.data?.success && response.data?.url) {
           props.setMessage({ type: 1, content: response.data.message, icon: "success" });
           window.open(response.data.url, "_blank");
           // The shared list's in-app refresh (refreshView/refreshUpdate) leaves
@@ -247,7 +247,7 @@ const HallTicket = (props) => {
           // normally-preferred in-app refresh.
           window.location.reload();
         } else {
-          console.error("Response data is undefined.");
+          props.setMessage({ content: response.data?.customMessage || response.customMessage || "Error downloading hall ticket", type: "error" });
         }
       })
       .catch((error) => {
