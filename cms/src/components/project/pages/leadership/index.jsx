@@ -9,6 +9,7 @@ import {
   PencilLine,
   Users,
   MapPinned,
+  MapPin,
   Building2,
   UserX,
   Undo2,
@@ -632,26 +633,31 @@ const CoordinatorAvatar = ({ photo, name }) => (
   </div>
 );
 
-// Wide-screen column layouts (static class names so Tailwind keeps them).
-const DISTRICT_ROW_COLS = "lg:grid-cols-[minmax(130px,0.8fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_64px]";
-const AREA_ROW_COLS = "lg:grid-cols-[minmax(130px,0.9fr)_minmax(110px,0.7fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_64px]";
-
-// One coordinator on a single line: [photo] name [tag] · mobile. Faded when the
-// Male / Female filter does not match this person.
-const CoordinatorCell = ({ person, index, withPhotos, faded }) => (
-  <div className={`flex items-center gap-2 min-w-0 ${faded ? "opacity-40" : ""}`}>
-    <span className="lg:hidden w-24 shrink-0 text-[11px] font-medium text-slate-400">Coordinator {index + 1}</span>
-    {withPhotos && <CoordinatorAvatar photo={person?.photo} name={person?.name} />}
+// One coordinator on a single compact line inside a card:
+// [photo or number] name [Male/Female] ........ mobile
+// Faded when the Male / Female filter does not match this person.
+const CoordinatorLine = ({ person, index, withPhotos, faded }) => (
+  <div className={`flex items-center gap-2 min-w-0 px-3 py-2 text-sm ${faded ? "opacity-40" : ""}`}>
+    {withPhotos ? (
+      <CoordinatorAvatar photo={person?.photo} name={person?.name} />
+    ) : (
+      <span
+        className="w-5 h-5 shrink-0 rounded-full bg-slate-100 text-[10px] font-semibold text-slate-500 flex items-center justify-center"
+        title={`Coordinator ${index + 1}`}
+      >
+        {index + 1}
+      </span>
+    )}
     {person?.name || person?.phone ? (
-      <div className="min-w-0 text-sm leading-snug flex flex-wrap items-center gap-x-2">
+      <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <span className="text-slate-800 [overflow-wrap:anywhere]">
           {person.name || "—"}
           <GenderTag gender={person.gender} />
         </span>
-        <span className="text-xs text-slate-500 whitespace-nowrap">{person.phone || "No mobile"}</span>
+        <span className="ml-auto text-xs text-slate-500 whitespace-nowrap">{person.phone || "No mobile"}</span>
       </div>
     ) : (
-      <span className="text-sm text-slate-400">—</span>
+      <span className="text-slate-400">Coordinator {index + 1} not added</span>
     )}
   </div>
 );
@@ -845,8 +851,6 @@ const CoordinatorTab = ({
     }
   };
 
-  const rowCols = withDistrict ? AREA_ROW_COLS : DISTRICT_ROW_COLS;
-
   return (
     <div>
       <ListFilterBar
@@ -880,29 +884,34 @@ const CoordinatorTab = ({
       ) : filteredRows.length === 0 ? (
         <div className="p-6 text-center text-sm text-slate-500 bg-white rounded-lg border border-dashed border-slate-300">No {entityLabel.toLowerCase()} matches the filters.</div>
       ) : (
-        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
-          <div className={`hidden lg:grid ${rowCols} gap-3 px-4 py-2 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-500`}>
-            <div>{entityLabel}</div>
-            {withDistrict && <div>District</div>}
-            <div>Coordinator 1</div>
-            <div>Coordinator 2</div>
-            {withHeadquarters && <div>Headquarters</div>}
-            <div className="text-right">Actions</div>
-          </div>
-          <ul className="divide-y divide-slate-100">
-            {filteredRows.map((row) => (
-              <li key={row._id} className={`grid grid-cols-1 ${rowCols} gap-x-3 gap-y-1.5 items-center px-4 py-2.5 hover:bg-slate-50/70`}>
-                <div className="flex items-center justify-between gap-2 min-w-0">
-                  <span className="text-sm font-semibold text-slate-800 [overflow-wrap:anywhere]">{row[nameField]}</span>
+        <div className="grid gap-3 grid-cols-1 md:grid-cols-2 2xl:grid-cols-3">
+          {filteredRows.map((row) => (
+            <div key={row._id} className="min-w-0 bg-white rounded-lg border border-slate-200 overflow-hidden">
+              <div className="bg-[#294A96] text-white px-3 py-2 flex items-center justify-between gap-2">
+                <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="text-sm font-semibold [overflow-wrap:anywhere]">{row[nameField]}</span>
+                  {withDistrict && (
+                    <span className={`text-[11px] px-1.5 py-px rounded bg-white/15 ${row.districtName ? "" : "text-white/70"}`}>
+                      {row.districtName || "District not set"}
+                    </span>
+                  )}
                 </div>
-                {withDistrict && (
-                  <div className="flex items-center gap-2 min-w-0 text-sm">
-                    <span className="lg:hidden w-24 shrink-0 text-[11px] font-medium text-slate-400">District</span>
-                    {row.districtName ? <span className="text-slate-700 [overflow-wrap:anywhere]">{row.districtName}</span> : <span className="text-slate-400">Not set</span>}
-                  </div>
-                )}
+                <div className="flex items-center gap-1 shrink-0">
+                  {updatePrivilege !== false && (
+                    <button type="button" onClick={() => openEditModal(row)} aria-label={`Edit ${row[nameField]}`} title="Edit" className="p-1 rounded hover:bg-white/20">
+                      <PencilLine size={14} />
+                    </button>
+                  )}
+                  {delPrivilege !== false && (
+                    <button type="button" onClick={() => setDeleteTarget(row)} aria-label={`Delete ${row[nameField]}`} title="Delete" className="p-1 rounded hover:bg-white/20">
+                      <Trash2 size={14} />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="divide-y divide-slate-100">
                 {COORDINATOR_KEYS.map((coordKey, index) => (
-                  <CoordinatorCell
+                  <CoordinatorLine
                     key={coordKey}
                     person={row[coordKey]}
                     index={index}
@@ -911,45 +920,22 @@ const CoordinatorTab = ({
                   />
                 ))}
                 {withHeadquarters && (
-                  <div className="flex items-start gap-2 min-w-0 text-sm">
-                    <span className="lg:hidden w-24 shrink-0 text-[11px] font-medium text-slate-400 pt-0.5">Headquarters</span>
+                  <div className="flex items-start gap-2 px-3 py-2 text-xs min-w-0">
+                    <MapPin size={13} className="mt-px shrink-0 text-[#294A96]" />
                     {row.headquarters?.name || row.headquarters?.address ? (
-                      <div className="min-w-0 leading-snug">
-                        {row.headquarters?.name && <div className="text-slate-800 [overflow-wrap:anywhere]">{row.headquarters.name}</div>}
-                        {row.headquarters?.address && <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{singleLine(row.headquarters.address)}</div>}
-                      </div>
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
+                        {row.headquarters?.name && <span className="font-medium text-slate-700">{row.headquarters.name}</span>}
+                        {row.headquarters?.name && row.headquarters?.address && <span className="text-slate-300"> · </span>}
+                        {row.headquarters?.address && <span className="text-slate-500">{singleLine(row.headquarters.address)}</span>}
+                      </span>
                     ) : (
-                      <span className="text-slate-400">Not added yet</span>
+                      <span className="text-slate-400">Headquarters not added yet</span>
                     )}
                   </div>
                 )}
-                <div className="flex items-center justify-end gap-1">
-                  {updatePrivilege !== false && (
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(row)}
-                      aria-label={`Edit ${row[nameField]}`}
-                      title="Edit"
-                      className="p-1.5 rounded text-slate-500 hover:text-[#294A96] hover:bg-[#294A96]/10"
-                    >
-                      <PencilLine size={15} />
-                    </button>
-                  )}
-                  {delPrivilege !== false && (
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(row)}
-                      aria-label={`Delete ${row[nameField]}`}
-                      title="Delete"
-                      className="p-1.5 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

@@ -7,7 +7,7 @@ import Footer from "../footer/footer";
 import { reveal } from "../scrollReveal";
 import { usePageSeo } from "../../../../utils/seo";
 import { UserRound } from "lucide-react";
-import { FilterBar, RowList, RowHead, Row, RowTitle, Muted, PersonInline, HqInline, NoMatch, genderChip, genderMatches, hasPerson, matchesText, sameDistrict, districtLabels, singleLine } from "./listing";
+import { FilterBar, CardGrid, CoordinatorCard, NoMatch, genderChip, genderMatches, hasPerson, matchesText, sameDistrict, districtLabels } from "./listing";
 
 const CDN = import.meta.env.VITE_APP_CDN || "";
 
@@ -184,8 +184,8 @@ const STATE_ROLES = [
 ];
 
 const COORDINATOR_KEYS = ["coordinator1", "coordinator2"];
-const DISTRICT_COLS = "minmax(130px, 0.8fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.4fr)";
-const AREA_COLS = "minmax(130px, 0.8fr) minmax(110px, 0.6fr) minmax(0, 1.2fr) minmax(0, 1.2fr)";
+// Same header colour the Leadership coordinator cards have always used.
+const HEAD_BG = "linear-gradient(135deg, #1d4ed8, #1e3a8a)";
 
 const Leadership = (props) => {
   usePageSeo({ title: "Leadership - Quran Study Centre Kerala", description: "The state, district and area leadership of Quran Study Centre Kerala (QSC)." });
@@ -239,9 +239,6 @@ const Leadership = (props) => {
   });
   const total = stateCards.length + districts.length + areas.length;
   const shown = shownState.length + shownDistricts.length + shownAreas.length;
-
-  // A coordinator cell: hidden (dash) when the Male / Female filter excludes that person.
-  const cell = (person) => (hasPerson(person) && genderMatches(person, gender) ? <PersonInline person={person} /> : <Muted>—</Muted>);
 
   return (
     <>
@@ -313,29 +310,11 @@ const Leadership = (props) => {
                 ) : shownDistricts.length === 0 ? (
                   <NoMatch>No district coordinators match the filters.</NoMatch>
                 ) : (
-                  <RowList>
-                    <RowHead $cols={DISTRICT_COLS}>
-                      <div>District</div>
-                      <div>Coordinator 1</div>
-                      <div>Coordinator 2</div>
-                      <div>Headquarters</div>
-                    </RowHead>
+                  <CardGrid>
                     {shownDistricts.map((row) => (
-                      <Row key={row._id} $cols={DISTRICT_COLS}>
-                        <RowTitle>{row.districtName}</RowTitle>
-                        {cell(row.coordinator1)}
-                        {cell(row.coordinator2)}
-                        {row.headquarters?.name || row.headquarters?.address ? (
-                          <HqInline>
-                            {row.headquarters?.name && <div className="hq-name">{row.headquarters.name}</div>}
-                            {row.headquarters?.address && <div className="hq-address">{singleLine(row.headquarters.address)}</div>}
-                          </HqInline>
-                        ) : (
-                          <Muted>—</Muted>
-                        )}
-                      </Row>
+                      <CoordinatorCard key={row._id} row={row} title={row.districtName} gender={gender} withHq headBg={HEAD_BG} />
                     ))}
-                  </RowList>
+                  </CardGrid>
                 )}
               </SectionWrap>
 
@@ -349,22 +328,11 @@ const Leadership = (props) => {
                 ) : shownAreas.length === 0 ? (
                   <NoMatch>No area coordinators match the filters.</NoMatch>
                 ) : (
-                  <RowList>
-                    <RowHead $cols={AREA_COLS}>
-                      <div>Area</div>
-                      <div>District</div>
-                      <div>Coordinator 1</div>
-                      <div>Coordinator 2</div>
-                    </RowHead>
+                  <CardGrid>
                     {shownAreas.map((row) => (
-                      <Row key={row._id} $cols={AREA_COLS}>
-                        <RowTitle>{row.areaName}</RowTitle>
-                        {row.districtName ? <span style={{ fontSize: 13, color: "#334155", fontWeight: 600 }}>{row.districtName}</span> : <Muted>—</Muted>}
-                        {cell(row.coordinator1)}
-                        {cell(row.coordinator2)}
-                      </Row>
+                      <CoordinatorCard key={row._id} row={row} title={row.areaName} tag={row.districtName} gender={gender} headBg={HEAD_BG} />
                     ))}
-                  </RowList>
+                  </CardGrid>
                 )}
               </SectionWrap>
             </>

@@ -1,6 +1,6 @@
 import React from "react";
 import styled from "styled-components";
-import { Search, Phone, UserRound, X } from "lucide-react";
+import { Search, Phone, UserRound, X, MapPin } from "lucide-react";
 
 // Shared pieces for the public Leadership page and Coordinator Directory:
 // one compact filter bar (search, Male / Female, District) and horizontal rows,
@@ -180,9 +180,24 @@ export const FilterBar = ({ search, onSearch, gender, onGender, district, onDist
   );
 };
 
-// ---------------------------------------------------------------- rows
+// ---------------------------------------------------------------- compact cards
 
-export const RowList = styled.div`
+// Cards keep the Leadership look (blue header with the name) but each person and
+// the headquarters sit on one tight line, so there is little empty space.
+export const CardGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+
+  @media (max-width: 400px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+export const Card = styled.div`
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   background: #ffffff;
   border-radius: var(--landing-card-radius-sm);
   box-shadow: var(--landing-card-shadow);
@@ -190,61 +205,78 @@ export const RowList = styled.div`
   font-family: "Manrope", sans-serif;
 `;
 
-export const Muted = styled.span`
-  font-size: 13px;
-  color: #94a3b8;
-`;
-
-// $cols: grid template for wide screens; rows stack on narrow screens.
-export const RowHead = styled.div`
-  display: grid;
-  grid-template-columns: ${(p) => p.$cols};
-  gap: 14px;
-  padding: 9px 16px;
-  background: #294a96;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-
-  @media (max-width: 860px) {
-    display: none;
-  }
-`;
-
-export const Row = styled.div`
-  display: grid;
-  grid-template-columns: ${(p) => p.$cols};
-  gap: 14px;
+// $bg lets each page keep its own header colour.
+export const CardHead = styled.div`
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 10px 16px;
-  border-top: 1px solid #e6ecf5;
-
-  @media (max-width: 860px) {
-    grid-template-columns: 1fr;
-    gap: 6px;
-    padding: 12px 14px;
-
-    /* Empty cells only matter as columns; stacked, they would be blank lines. */
-    & > ${Muted} {
-      display: none;
-    }
-  }
-`;
-
-export const RowTitle = styled.div`
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 9px 14px;
+  background: ${(p) => p.$bg || "#294a96"};
+  color: #ffffff;
   font-size: 14px;
   font-weight: 800;
-  color: #0f2743;
-  overflow-wrap: anywhere;
 
-  small {
-    display: block;
-    font-size: 12px;
-    font-weight: 600;
-    color: #6b7d9e;
+  .head-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
+  .head-tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    white-space: nowrap;
+  }
+`;
+
+export const CardLine = styled.div`
+  padding: 8px 14px;
+  border-top: 1px solid #eef2f7;
+
+  &:first-child {
+    border-top: 0;
+  }
+`;
+
+export const CardHq = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid #eef2f7;
+  margin-top: auto;
+  font-size: 12.5px;
+  line-height: 1.45;
+  min-width: 0;
+
+  svg {
+    color: #294a96;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .hq-name {
+    font-weight: 700;
+    color: #0f2743;
+  }
+  .hq-sep {
+    color: #cbd5e1;
+  }
+  .hq-address {
+    color: #5b6b85;
+  }
+  > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+`;
+
+export const CardNote = styled.div`
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #94a3b8;
 `;
 
 const Inline = styled.div`
@@ -279,6 +311,12 @@ const Inline = styled.div`
     column-gap: 8px;
     row-gap: 2px;
     min-width: 0;
+  }
+  &.spread .person-text {
+    flex: 1;
+  }
+  &.spread .person-phone {
+    margin-left: auto;
   }
 `;
 
@@ -325,10 +363,10 @@ export const PhoneLink = ({ phone, className = "person-phone" }) => (
 );
 
 // One person on a single line: [photo] name [tag] mobile
-export const PersonInline = ({ person, withPhoto = false }) => {
-  if (!hasPerson(person)) return <Muted>—</Muted>;
+export const PersonInline = ({ person, withPhoto = false, spread = false }) => {
+  if (!hasPerson(person)) return null;
   return (
-    <Inline>
+    <Inline className={spread ? "spread" : undefined}>
       {withPhoto && (
         <Avatar>{person.photo ? <img src={`${CDN}${person.photo}`} alt={person.name || "Coordinator"} loading="lazy" /> : <UserRound size={16} />}</Avatar>
       )}
@@ -341,22 +379,6 @@ export const PersonInline = ({ person, withPhoto = false }) => {
   );
 };
 
-export const HqInline = styled.div`
-  min-width: 0;
-  font-size: 13px;
-  line-height: 1.45;
-
-  .hq-name {
-    font-weight: 700;
-    color: #0f2743;
-    overflow-wrap: anywhere;
-  }
-  .hq-address {
-    color: #5b6b85;
-    overflow-wrap: anywhere;
-  }
-`;
-
 export const NoMatch = styled.div`
   text-align: center;
   padding: 18px;
@@ -367,3 +389,41 @@ export const NoMatch = styled.div`
   border-radius: var(--landing-card-radius-sm);
   border: 1px dashed #d4ddeb;
 `;
+
+const COORDINATOR_KEYS = ["coordinator1", "coordinator2"];
+
+// A district or area card: header with the name (and an optional tag), one line
+// per coordinator matching the Male / Female filter, and the headquarters line.
+export const CoordinatorCard = ({ row, title, tag, gender = "", withPhoto = false, withHq = false, headBg }) => {
+  const people = COORDINATOR_KEYS.map((key) => row[key]).filter((person) => hasPerson(person) && genderMatches(person, gender));
+  const hq = row.headquarters || {};
+  return (
+    <Card>
+      <CardHead $bg={headBg}>
+        <span className="head-name">{title}</span>
+        {tag && <span className="head-tag">{tag}</span>}
+      </CardHead>
+      {people.length > 0 ? (
+        <div>
+          {people.map((person, index) => (
+            <CardLine key={index}>
+              <PersonInline person={person} withPhoto={withPhoto} spread />
+            </CardLine>
+          ))}
+        </div>
+      ) : (
+        <CardNote>Coordinator details will be published soon.</CardNote>
+      )}
+      {withHq && (hq.name || hq.address) && (
+        <CardHq>
+          <MapPin size={14} />
+          <span>
+            {hq.name && <span className="hq-name">{hq.name}</span>}
+            {hq.name && hq.address && <span className="hq-sep"> · </span>}
+            {hq.address && <span className="hq-address">{singleLine(hq.address)}</span>}
+          </span>
+        </CardHq>
+      )}
+    </Card>
+  );
+};

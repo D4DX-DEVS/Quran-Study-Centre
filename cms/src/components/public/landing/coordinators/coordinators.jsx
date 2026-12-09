@@ -7,7 +7,7 @@ import Header from "../Header";
 import Footer from "../footer/footer";
 import { reveal } from "../scrollReveal";
 import { usePageSeo } from "../../../../utils/seo";
-import { FilterBar, RowList, RowHead, Row, RowTitle, Muted, PersonInline, HqInline, NoMatch, PhoneLink, genderChip, genderMatches, hasPerson, matchesText, sameDistrict, districtLabels, singleLine } from "../leadership/listing";
+import { FilterBar, CardGrid, CoordinatorCard, NoMatch, PhoneLink, genderChip, genderMatches, hasPerson, matchesText, sameDistrict, districtLabels, singleLine } from "../leadership/listing";
 
 // Public Coordinator Directory: the State Coordinators and every District's
 // coordinators with their mobile numbers and the district headquarters address.
@@ -217,7 +217,6 @@ const EmptyState = styled.div`
 `;
 
 const COORDINATOR_KEYS = ["coordinator1", "coordinator2"];
-const DISTRICT_COLS = "minmax(130px, 0.7fr) minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1.4fr)";
 
 const hasHq = (hq) => !!(hq && (hq.name || hq.address));
 
@@ -261,8 +260,6 @@ const Coordinators = (props) => {
     if (gender && peopleIn(row).length === 0) return false;
     return matchesText(search, [row.districtName, row.headquarters?.name, row.headquarters?.address, ...COORDINATOR_KEYS.flatMap((key) => [row[key]?.name, row[key]?.phone])]);
   });
-
-  const cell = (person) => (hasPerson(person) && genderMatches(person, gender) ? <PersonInline person={person} withPhoto /> : <Muted>—</Muted>);
 
   return (
     <>
@@ -343,29 +340,11 @@ const Coordinators = (props) => {
                 ) : shownDistricts.length === 0 ? (
                   <NoMatch>No district coordinators match the filters.</NoMatch>
                 ) : (
-                  <RowList>
-                    <RowHead $cols={DISTRICT_COLS}>
-                      <div>District</div>
-                      <div>Coordinator 1</div>
-                      <div>Coordinator 2</div>
-                      <div>District Headquarters</div>
-                    </RowHead>
+                  <CardGrid>
                     {shownDistricts.map((row) => (
-                      <Row key={row._id} $cols={DISTRICT_COLS}>
-                        <RowTitle>{row.districtName}</RowTitle>
-                        {cell(row.coordinator1)}
-                        {cell(row.coordinator2)}
-                        {hasHq(row.headquarters) ? (
-                          <HqInline>
-                            {row.headquarters.name && <div className="hq-name">{row.headquarters.name}</div>}
-                            {row.headquarters.address && <div className="hq-address">{singleLine(row.headquarters.address)}</div>}
-                          </HqInline>
-                        ) : (
-                          <Muted>—</Muted>
-                        )}
-                      </Row>
+                      <CoordinatorCard key={row._id} row={row} title={row.districtName} gender={gender} withPhoto withHq />
                     ))}
-                  </RowList>
+                  </CardGrid>
                 )}
               </SectionWrap>
             </>
