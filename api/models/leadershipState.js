@@ -1,8 +1,7 @@
 const mongoose = require("mongoose");
 
-const LeaderSchema = new mongoose.Schema(
-  {
-    name: { type: String, default: "" },
+const leaderFields = {
+  name: { type: String, default: "" },
     position: { type: String, default: "" },
     photo: { type: String, default: "" },
     // Optional Male / Female; empty for older entries that have not set it.
@@ -24,9 +23,12 @@ const LeaderSchema = new mongoose.Schema(
         message: "Phone number must be 10 digits",
       },
     },
-  },
-  { _id: false }
-);
+};
+
+// Fixed slots (Director, State Coordinator 1 and 2) kept for existing records.
+const LeaderSchema = new mongoose.Schema(leaderFields, { _id: false });
+// Leaders added with "Add Leader"; the list grows as people are added.
+const StateMemberSchema = new mongoose.Schema(leaderFields);
 
 // State headquarters (office) shown with the State Coordinators in the Coordinator Directory.
 const HeadquartersSchema = new mongoose.Schema(
@@ -43,6 +45,7 @@ const LeadershipStateSchema = new mongoose.Schema(
     coordinator1: { type: LeaderSchema, default: () => ({}) },
     coordinator2: { type: LeaderSchema, default: () => ({}) },
     headquarters: { type: HeadquartersSchema, default: () => ({}) },
+    leaders: { type: [StateMemberSchema], default: undefined },
   },
   { timestamps: true }
 );

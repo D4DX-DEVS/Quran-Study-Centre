@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Save,
-  RefreshCw,
   ImagePlus,
   Trash2,
   Upload,
@@ -11,9 +10,6 @@ import {
   MapPinned,
   MapPin,
   Building2,
-  UserX,
-  Undo2,
-  Phone,
   Search,
   X,
 } from "lucide-react";
@@ -31,11 +27,6 @@ const STATE_ROLES = [
   { key: "coordinator1", label: "State Coordinator 1" },
   { key: "coordinator2", label: "State Coordinator 2" },
 ];
-
-const EMPTY_STATE_FORM = STATE_ROLES.reduce((acc, role) => {
-  acc[role.key] = { name: "", position: "", photo: "", phone: "", gender: "" };
-  return acc;
-}, {});
 
 const EMPTY_HQ = { name: "", address: "" };
 
@@ -97,8 +88,8 @@ const singleLine = (text) => (text || "").replace(/\s*\n+\s*/g, ", ");
 
 // Filter bar in the same layout as the other listing pages (search, selects,
 // "Showing X of Y"); the tab's primary action sits at its right end.
-const ListFilterBar = ({ search, onSearch, placeholder, gender, onGender, district, onDistrict, districts = [], shown, total, children }) => {
-  const active = !!(search || gender || district);
+const ListFilterBar = ({ search, onSearch, placeholder, gender, onGender, district, onDistrict, districts = [], area, onArea, areas = [], shown, total, children }) => {
+  const active = !!(search || gender || district || area);
   return (
     <div className="bg-white rounded-lg border border-slate-200 p-3 mb-3 flex flex-wrap items-center gap-2.5">
       <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
@@ -122,10 +113,20 @@ const ListFilterBar = ({ search, onSearch, placeholder, gender, onGender, distri
       </select>
       {onDistrict && (
         <select value={district} onChange={(e) => onDistrict(e.target.value)} aria-label="Filter by district" className={`${filterSelectCls} sm:max-w-[190px]`}>
-          <option value="">All districts</option>
+          <option value="">All Districts</option>
           {districts.map((d) => (
             <option key={d} value={d}>
               {d}
+            </option>
+          ))}
+        </select>
+      )}
+      {onArea && (
+        <select value={area} onChange={(e) => onArea(e.target.value)} aria-label="Filter by area" className={`${filterSelectCls} sm:max-w-[190px]`}>
+          <option value="">All areas</option>
+          {areas.map((a) => (
+            <option key={a} value={a}>
+              {a}
             </option>
           ))}
         </select>
@@ -137,6 +138,7 @@ const ListFilterBar = ({ search, onSearch, placeholder, gender, onGender, distri
             onSearch("");
             onGender("");
             onDistrict?.("");
+            onArea?.("");
           }}
           className="inline-flex items-center gap-1 px-2.5 py-2 text-sm rounded-md border border-slate-200 text-slate-600 bg-white hover:bg-slate-50"
         >
@@ -267,30 +269,13 @@ const Leadership = (props) => {
           })}
         </div>
 
-        {tab === "state" && <StateLeadershipTab setMessage={props.setMessage} />}
-        {tab === "districts" && (
-          <CoordinatorTab
-            key="districts"
-            resource="leadership/districts"
-            nameField="districtName"
-            nameLabel="District Name"
-            entityLabel="District"
-            withHeadquarters
-            withPhotos
-            setMessage={props.setMessage}
-            addPrivilege={props.addPrivilege}
-            updatePrivilege={props.updatePrivilege}
-            delPrivilege={props.delPrivilege}
-          />
+        {tab === "state" && (
+          <StateLeadershipTab setMessage={props.setMessage} addPrivilege={props.addPrivilege} updatePrivilege={props.updatePrivilege} delPrivilege={props.delPrivilege} />
         )}
-        {tab === "areas" && (
+        {(tab === "districts" || tab === "areas") && (
           <CoordinatorTab
-            key="areas"
-            resource="leadership/areas"
-            nameField="areaName"
-            nameLabel="Area Name"
-            entityLabel="Area"
-            withDistrict
+            key={tab}
+            level={tab === "districts" ? "district" : "area"}
             setMessage={props.setMessage}
             addPrivilege={props.addPrivilege}
             updatePrivilege={props.updatePrivilege}
@@ -303,36 +288,191 @@ const Leadership = (props) => {
 };
 
 // =========================================================
+// PEOPLE (shared by the three tabs)
+// =========================================================
+
+const EMPTY_PERSON = { name: "", position: "", phone: "", gender: "", photo: "" };
+const hasPerson = (person) => !!(person && (person.name || person.phone || person.photo));
+const personOf = (value = {}) => ({
+  name: value.name || "",
+  position: value.position || "",
+  phone: value.phone || "",
+  gender: value.gender || "",
+  photo: value.photo || "",
+});
+const sameText = (a, b) => (a || "").trim().toLowerCase() === (b || "").trim().toLowerCase();
+
+const primaryBtnCls = "inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-[#294A96] text-white hover:bg-[#223D7B] disabled:opacity-50 shadow-sm";
+const iconBtnCls = "p-1.5 rounded text-slate-500 hover:text-[#294A96] hover:bg-slate-100";
+const iconDangerCls = "p-1.5 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50";
+
+// Name is required for a new person; an older entry saved with only a mobile
+// number can still be edited without one.
+const personError = (values, isNew) => {
+  if (!values.name.trim() && (isNew || !values.phone.trim())) return "Name is required.";
+  if (values.phone.trim() && !PHONE_REGEX.test(values.phone.trim())) return "Mobile number must be exactly 10 digits.";
+  return "";
+};
+
+const personPayload = (values, photoFile, photoRemoved) => {
+  const payload = { name: values.name.trim(), position: values.position.trim(), phone: values.phone.trim(), gender: values.gender || "" };
+  if (photoFile) payload.photo = photoFile;
+  else if (photoRemoved) payload.removePhoto = true;
+  return payload;
+};
+
+const CoordinatorAvatar = ({ photo, name }) => (
+  <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+    {photo ? <img src={`${CDN}${photo}`} alt={name || "Photo"} className="w-full h-full object-cover" /> : <Users size={14} className="text-slate-400" />}
+  </div>
+);
+
+// One person on a single compact line: photo, name [Male/Female], designation,
+// mobile at the right, then Edit / Delete.
+const PersonLine = ({ person, fallbackPosition, onEdit, onDelete }) => {
+  const label = person.name || person.phone || "this person";
+  const position = person.position || fallbackPosition;
+  return (
+    <li className="flex items-center gap-3 px-3 py-2 min-w-0">
+      <CoordinatorAvatar photo={person.photo} name={person.name} />
+      <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
+        <span className="text-slate-800 font-medium [overflow-wrap:anywhere]">
+          {person.name || "—"}
+          <GenderTag gender={person.gender} />
+        </span>
+        {position && <span className="text-xs text-slate-500 [overflow-wrap:anywhere]">{position}</span>}
+        <span className="sm:ml-auto text-xs text-slate-500 whitespace-nowrap">{person.phone || "No mobile"}</span>
+      </div>
+      {(onEdit || onDelete) && (
+        <div className="flex items-center shrink-0">
+          {onEdit && (
+            <button type="button" onClick={onEdit} aria-label={`Edit ${label}`} title="Edit" className={iconBtnCls}>
+              <PencilLine size={14} />
+            </button>
+          )}
+          {onDelete && (
+            <button type="button" onClick={onDelete} aria-label={`Delete ${label}`} title="Delete" className={iconDangerCls}>
+              <Trash2 size={14} />
+            </button>
+          )}
+        </div>
+      )}
+    </li>
+  );
+};
+
+const ModalShell = ({ onClose, children }) => (
+  <div className="fixed inset-0 bg-slate-900/45 flex items-start justify-center z-[2000] p-4 overflow-y-auto" onClick={onClose}>
+    {children}
+  </div>
+);
+
+// Add / Edit form for one person. `children` holds the District / Area pickers;
+// the person's details show once `ready` (the district / area is chosen).
+const PersonFormModal = ({ title, form, setForm, saving, onSubmit, onClose, ready = true, waitingText, positionPlaceholder = "e.g. Coordinator", children }) => {
+  const setValue = (field) => (e) => {
+    const value = e?.target ? e.target.value : e;
+    setForm((prev) => ({ ...prev, values: { ...prev.values, [field]: value } }));
+  };
+  return (
+    <ModalShell onClose={onClose}>
+      <form onClick={(e) => e.stopPropagation()} onSubmit={onSubmit} className="w-full max-w-xl bg-white rounded-xl border border-slate-200 p-5 mt-10">
+        <h3 className="text-lg font-semibold text-slate-800 mb-4">{title}</h3>
+        <div className="space-y-4">
+          {children}
+          {ready ? (
+            <>
+              <ImageField
+                compact
+                label="Photo"
+                existingUrl={form.values.photo ? `${CDN}${form.values.photo}` : ""}
+                file={form.photoFile}
+                onChange={(f) => setForm((prev) => ({ ...prev, photoFile: f, photoRemoved: f ? false : prev.photoRemoved }))}
+                removed={!!form.photoRemoved}
+                onRemove={() => setForm((prev) => ({ ...prev, photoRemoved: true, photoFile: null }))}
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Name {form.mode === "create" && <span className="text-rose-500">*</span>}
+                  </label>
+                  <input type="text" value={form.values.name} onChange={setValue("name")} className={inputCls} placeholder="Full name" maxLength={200} aria-label="Name" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Designation / Position</label>
+                  <input type="text" value={form.values.position} onChange={setValue("position")} className={inputCls} placeholder={positionPlaceholder} maxLength={200} aria-label="Designation / Position" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Mobile number</label>
+                  <input type="tel" inputMode="numeric" maxLength={10} value={form.values.phone} onChange={setValue("phone")} className={inputCls} placeholder="10-digit number" aria-label="Mobile number" />
+                </div>
+                <GenderField value={form.values.gender} onChange={setValue("gender")} />
+              </div>
+            </>
+          ) : (
+            <p className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-300 rounded-md px-3 py-4 text-center">{waitingText}</p>
+          )}
+        </div>
+        <div className="flex justify-end gap-2 mt-5">
+          <button type="button" onClick={onClose} className="px-4 py-2 text-sm rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit" disabled={saving || !ready} className="px-4 py-2 text-sm rounded-md bg-[#294A96] text-white hover:bg-[#223D7B] disabled:opacity-50">
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+};
+
+const ConfirmDeleteModal = ({ title, busy, onCancel, onConfirm, children }) => (
+  <ModalShell onClose={() => !busy && onCancel()}>
+    <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-white rounded-xl border border-slate-200 p-5 mt-10">
+      <h3 className="text-lg font-semibold text-slate-800 mb-2">{title}</h3>
+      <p className="text-sm text-slate-500 mb-4">{children}</p>
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onCancel} className="px-4 py-2 text-sm rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50">
+          Cancel
+        </button>
+        <button type="button" onClick={onConfirm} disabled={busy} className="px-4 py-2 text-sm rounded-md bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50">
+          {busy ? "Deleting…" : "Delete"}
+        </button>
+      </div>
+    </div>
+  </ModalShell>
+);
+
+const newPersonForm = (extra = {}) => ({ mode: "create", values: { ...EMPTY_PERSON }, photoFile: null, photoRemoved: false, ...extra });
+const editPersonForm = (person, extra = {}) => ({ mode: "edit", id: person.id, values: personOf(person), photoFile: null, photoRemoved: false, ...extra });
+
+// =========================================================
 // STATE LEADERSHIP TAB
 // =========================================================
 
-const StateLeadershipTab = ({ setMessage }) => {
-  const [form, setForm] = useState(EMPTY_STATE_FORM);
+const StateLeadershipTab = ({ setMessage, addPrivilege, updatePrivilege, delPrivilege }) => {
+  const [people, setPeople] = useState([]);
   const [headquarters, setHeadquarters] = useState(EMPTY_HQ);
-  const [files, setFiles] = useState({});
-  const [removed, setRemoved] = useState({});
-  // Slots marked "Remove person" (term/tenure change); emptied on save.
-  const [cleared, setCleared] = useState({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [genderFilter, setGenderFilter] = useState("");
+  const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [hqSaving, setHqSaving] = useState(false);
 
   const load = async () => {
     setLoading(true);
     try {
       const res = await getData({}, "leadership/state");
       const row = res?.data?.response || {};
-      const next = STATE_ROLES.reduce((acc, role) => {
-        const value = row[role.key] || {};
-        acc[role.key] = { name: value.name || "", position: value.position || "", photo: value.photo || "", phone: value.phone || "", gender: value.gender || "" };
-        return acc;
-      }, {});
-      setForm(next);
+      // Older records keep their fixed slots (Director, State Coordinator 1 / 2);
+      // leaders added with "Add Leader" follow in the order they were added.
+      const slots = STATE_ROLES.filter((role) => hasPerson(row[role.key])).map((role) => ({ ...personOf(row[role.key]), id: role.key, slotLabel: role.label }));
+      const added = (row.leaders || []).filter(hasPerson).map((leader) => ({ ...personOf(leader), id: leader._id }));
+      setPeople([...slots, ...added]);
       setHeadquarters({ name: row.headquarters?.name || "", address: row.headquarters?.address || "" });
-      setFiles({});
-      setRemoved({});
-      setCleared({});
     } catch (e) {
       setMessage?.({ type: 1, content: "Could not load State Leadership.", proceed: "Okay" });
     } finally {
@@ -344,58 +484,68 @@ const StateLeadershipTab = ({ setMessage }) => {
     load();
   }, []);
 
-  const handleField = (roleKey, field) => (e) => {
-    const value = e?.target ? e.target.value : e;
-    setForm((f) => ({ ...f, [roleKey]: { ...f[roleKey], [field]: value } }));
+  const closeForm = () => !saving && setForm(null);
+
+  const submitForm = async (event) => {
+    event.preventDefault();
+    const error = personError(form.values, form.mode === "create");
+    if (error) {
+      setMessage?.({ type: 1, content: error, proceed: "Okay" });
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = personPayload(form.values, form.photoFile, form.photoRemoved);
+      const res = form.mode === "edit" ? await putData({ ...payload, id: form.id }, "leadership/state/leaders") : await postData(payload, "leadership/state/leaders");
+      if (res?.data?.success) {
+        setMessage?.({ type: 2, content: form.mode === "edit" ? "Leader updated." : "Leader added.", proceed: "Okay" });
+        setForm(null);
+        await load();
+      } else {
+        setMessage?.({ type: 1, content: res?.data?.message || "Could not save the leader.", proceed: "Okay" });
+      }
+    } catch (e) {
+      setMessage?.({ type: 1, content: e?.response?.data?.message || "Could not save the leader.", proceed: "Okay" });
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const save = async () => {
-    for (const role of STATE_ROLES) {
-      const phone = (form[role.key].phone || "").trim();
-      if (!cleared[role.key] && phone && !PHONE_REGEX.test(phone)) {
-        setMessage?.({ type: 1, content: `${role.label} mobile number must be exactly 10 digits.`, proceed: "Okay" });
-        return;
+  const submitDelete = async () => {
+    setDeleting(true);
+    try {
+      const res = await deleteData({ id: deleteTarget.id }, "leadership/state/leaders");
+      if (res?.data?.success) {
+        setMessage?.({ type: 2, content: "Leader deleted.", proceed: "Okay" });
+        setDeleteTarget(null);
+        await load();
+      } else {
+        setMessage?.({ type: 1, content: res?.data?.message || "Could not delete the leader.", proceed: "Okay" });
       }
+    } catch (e) {
+      setMessage?.({ type: 1, content: "Could not delete the leader.", proceed: "Okay" });
+    } finally {
+      setDeleting(false);
     }
+  };
+
+  const saveHeadquarters = async () => {
     if (headquarters.address.trim().length > HQ_ADDRESS_MAX) {
       setMessage?.({ type: 1, content: `Headquarters address must be ${HQ_ADDRESS_MAX} characters or fewer.`, proceed: "Okay" });
       return;
     }
-
-    setSaving(true);
+    setHqSaving(true);
     try {
-      const payload = {
-        headquartersName: headquarters.name.trim(),
-        headquartersAddress: headquarters.address.trim(),
-      };
-      STATE_ROLES.forEach((role) => {
-        if (cleared[role.key]) {
-          payload[`clear${role.key.charAt(0).toUpperCase() + role.key.slice(1)}`] = true;
-          return;
-        }
-        payload[`${role.key}Name`] = form[role.key].name;
-        payload[`${role.key}Position`] = form[role.key].position;
-        payload[`${role.key}Phone`] = (form[role.key].phone || "").trim();
-        payload[`${role.key}Gender`] = form[role.key].gender || "";
-        if (files[role.key]) {
-          payload[`${role.key}Photo`] = files[role.key];
-        } else if (removed[role.key]) {
-          const flag = `remove${role.key.charAt(0).toUpperCase() + role.key.slice(1)}Photo`;
-          payload[flag] = true;
-        }
-      });
-
-      const res = await putData(payload, "leadership/state");
+      const res = await putData({ headquartersName: headquarters.name.trim(), headquartersAddress: headquarters.address.trim() }, "leadership/state");
       if (res?.data?.success) {
-        setMessage?.({ type: 2, content: "State Leadership updated.", proceed: "Okay" });
-        await load();
+        setMessage?.({ type: 2, content: "State Headquarters updated.", proceed: "Okay" });
       } else {
-        setMessage?.({ type: 1, content: res?.data?.message || "Could not save State Leadership.", proceed: "Okay" });
+        setMessage?.({ type: 1, content: res?.data?.message || "Could not save the headquarters.", proceed: "Okay" });
       }
     } catch (e) {
-      setMessage?.({ type: 1, content: e?.response?.data?.message || e.message, proceed: "Okay" });
+      setMessage?.({ type: 1, content: "Could not save the headquarters.", proceed: "Okay" });
     } finally {
-      setSaving(false);
+      setHqSaving(false);
     }
   };
 
@@ -403,126 +553,65 @@ const StateLeadershipTab = ({ setMessage }) => {
     return <div className="p-10 text-center text-sm text-slate-500 bg-white rounded-lg border border-slate-200">Loading content…</div>;
   }
 
-  // Filters only hide sections; hidden sections keep their edits and still save.
-  const roleVisible = (role) => {
-    const person = form[role.key];
-    if (genderFilter && person.gender !== genderFilter) return false;
-    return matchesText(search, [role.label, person.name, person.position, person.phone]);
-  };
-  const visibleCount = STATE_ROLES.filter(roleVisible).length;
+  const visible = people.filter(
+    (person) => (!genderFilter || person.gender === genderFilter) && matchesText(search, [person.name, person.position, person.slotLabel, person.phone])
+  );
 
   return (
     <div className="space-y-3">
       <ListFilterBar
         search={search}
         onSearch={setSearch}
-        placeholder="Search by name, position or mobile"
+        placeholder="Search by name, designation or mobile"
         gender={genderFilter}
         onGender={setGenderFilter}
-        shown={visibleCount}
-        total={STATE_ROLES.length}
+        shown={visible.length}
+        total={people.length}
       >
-        <button
-          type="button"
-          onClick={save}
-          disabled={saving}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-[#294A96] text-white hover:bg-[#223D7B] disabled:opacity-50 shadow-sm"
-        >
-          <Save size={14} />
-          {saving ? "Saving…" : "Save changes"}
-        </button>
+        {addPrivilege !== false && (
+          <button type="button" onClick={() => setForm(newPersonForm())} className={primaryBtnCls}>
+            <Plus size={14} />
+            Add Leader
+          </button>
+        )}
       </ListFilterBar>
 
-      {visibleCount === 0 && (
-        <div className="p-6 text-center text-sm text-slate-500 bg-white rounded-lg border border-dashed border-slate-300">No one matches the filters.</div>
-      )}
-
-      {STATE_ROLES.map((role) => (
-        <section key={role.key} className={`bg-white rounded-lg border border-slate-200 px-4 py-3 ${roleVisible(role) ? "" : "hidden"}`}>
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <h3 className="text-sm font-semibold text-slate-800">{role.label}</h3>
-            {cleared[role.key] ? (
-              <button
-                type="button"
-                onClick={() => setCleared((prev) => ({ ...prev, [role.key]: false }))}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded border border-slate-200 text-slate-600 hover:bg-slate-50"
-              >
-                <Undo2 size={13} />
-                Undo remove
-              </button>
-            ) : (
-              (form[role.key].name || form[role.key].phone || form[role.key].photo || form[role.key].position || form[role.key].gender) && (
-                <button
-                  type="button"
-                  onClick={() => setCleared((prev) => ({ ...prev, [role.key]: true }))}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded text-rose-600 hover:bg-rose-50"
-                  title="Remove this person's details (for a term or tenure change)"
-                >
-                  <UserX size={13} />
-                  Remove person
-                </button>
-              )
-            )}
-          </div>
-          {cleared[role.key] ? (
-            <p className="text-sm text-rose-600 bg-rose-50 border border-rose-100 rounded-md px-3 py-2.5">
-              {form[role.key].name ? <strong>{form[role.key].name}</strong> : "This person"}'s photo, name, position, Male / Female and mobile number will be removed when you save. Add the new person's details after saving.
-            </p>
-          ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-[auto_minmax(0,1fr)] gap-4 items-center">
-            <ImageField
-              compact
-              label="Photo"
-              existingUrl={form[role.key].photo ? `${CDN}${form[role.key].photo}` : ""}
-              file={files[role.key]}
-              onChange={(f) => {
-                setFiles((prev) => ({ ...prev, [role.key]: f }));
-                if (f) setRemoved((prev) => ({ ...prev, [role.key]: false }));
-              }}
-              removed={!!removed[role.key]}
-              onRemove={() => {
-                setRemoved((prev) => ({ ...prev, [role.key]: true }));
-                setFiles((prev) => ({ ...prev, [role.key]: null }));
-              }}
-            />
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end">
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Name</label>
-                <input type="text" value={form[role.key].name} onChange={handleField(role.key, "name")} className={inputCls} placeholder="Full name" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Position</label>
-                <input
-                  type="text"
-                  value={form[role.key].position}
-                  onChange={handleField(role.key, "position")}
-                  className={inputCls}
-                  placeholder={role.label}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Mobile number</label>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  value={form[role.key].phone}
-                  onChange={handleField(role.key, "phone")}
-                  className={inputCls}
-                  placeholder="10-digit number"
-                />
-              </div>
-              <GenderField value={form[role.key].gender} onChange={handleField(role.key, "gender")} />
-            </div>
-          </div>
-          )}
-        </section>
-      ))}
+      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <div className="bg-[#294A96] text-white px-3 py-2 flex items-center justify-between gap-2">
+          <span className="text-sm font-semibold">State Leadership</span>
+          <span className="text-[11px] text-white/75">
+            {people.length} {people.length === 1 ? "leader" : "leaders"}
+          </span>
+        </div>
+        {people.length === 0 ? (
+          <p className="px-3 py-6 text-center text-sm text-slate-500">No leaders added yet. Use Add Leader to add the first one.</p>
+        ) : visible.length === 0 ? (
+          <p className="px-3 py-6 text-center text-sm text-slate-500">No one matches the filters.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {visible.map((person) => (
+              <PersonLine
+                key={person.id}
+                person={person}
+                fallbackPosition={person.slotLabel}
+                onEdit={updatePrivilege !== false ? () => setForm(editPersonForm(person, { slotLabel: person.slotLabel })) : null}
+                onDelete={delPrivilege !== false ? () => setDeleteTarget(person) : null}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
 
       <section className="bg-white rounded-lg border border-slate-200 px-4 py-3">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-2">
-          <h3 className="text-sm font-semibold text-slate-800">State Headquarters</h3>
-          <p className="text-xs text-slate-500">Shown with the State Coordinators in the public Coordinator Directory.</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h3 className="text-sm font-semibold text-slate-800">State Headquarters</h3>
+            <p className="text-xs text-slate-500">Shown with the State Coordinators in the public Coordinator Directory.</p>
+          </div>
+          <button type="button" onClick={saveHeadquarters} disabled={hqSaving} className={primaryBtnCls}>
+            <Save size={14} />
+            {hqSaving ? "Saving…" : "Save headquarters"}
+          </button>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3">
           <div>
@@ -548,6 +637,24 @@ const StateLeadershipTab = ({ setMessage }) => {
           </div>
         </div>
       </section>
+
+      {form && (
+        <PersonFormModal
+          title={form.mode === "edit" ? "Edit Leader" : "Add Leader"}
+          form={form}
+          setForm={setForm}
+          saving={saving}
+          onSubmit={submitForm}
+          onClose={closeForm}
+          positionPlaceholder={form.slotLabel || "e.g. State Coordinator"}
+        />
+      )}
+
+      {deleteTarget && (
+        <ConfirmDeleteModal title="Delete Leader" busy={deleting} onCancel={() => setDeleteTarget(null)} onConfirm={submitDelete}>
+          Delete <strong>{deleteTarget.name || deleteTarget.phone || "this leader"}</strong> from State Leadership? This cannot be undone.
+        </ConfirmDeleteModal>
+      )}
     </div>
   );
 };
@@ -616,78 +723,37 @@ const ImageField = ({ label, existingUrl, file, onChange, removed, onRemove, com
 // DISTRICT / AREA COORDINATOR TAB (shared)
 // =========================================================
 
-const EMPTY_COORDINATOR_FORM = {
-  id: "",
-  name: "",
-  coordinator1: { name: "", phone: "", photo: "", gender: "" },
-  coordinator2: { name: "", phone: "", photo: "", gender: "" },
-  headquarters: { name: "", address: "" },
-  district: "",
-};
-
 const COORDINATOR_KEYS = ["coordinator1", "coordinator2"];
 
-const CoordinatorAvatar = ({ photo, name }) => (
-  <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
-    {photo ? <img src={`${CDN}${photo}`} alt={name || "Coordinator"} className="w-full h-full object-cover" /> : <Users size={14} className="text-slate-400" />}
-  </div>
-);
+const LEVELS = {
+  district: { resource: "leadership/districts", peopleResource: "leadership/districts/people", nameField: "districtName", entityLabel: "District", withHeadquarters: true },
+  area: { resource: "leadership/areas", peopleResource: "leadership/areas/people", nameField: "areaName", entityLabel: "Area", withArea: true },
+};
 
-// One coordinator on a single compact line inside a card:
-// [photo or number] name [Male/Female] ........ mobile
-// Faded when the Male / Female filter does not match this person.
-const CoordinatorLine = ({ person, index, withPhotos, faded }) => (
-  <div className={`flex items-center gap-2 min-w-0 px-3 py-2 text-sm ${faded ? "opacity-40" : ""}`}>
-    {withPhotos ? (
-      <CoordinatorAvatar photo={person?.photo} name={person?.name} />
-    ) : (
-      <span
-        className="w-5 h-5 shrink-0 rounded-full bg-slate-100 text-[10px] font-semibold text-slate-500 flex items-center justify-center"
-        title={`Coordinator ${index + 1}`}
-      >
-        {index + 1}
-      </span>
-    )}
-    {person?.name || person?.phone ? (
-      <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <span className="text-slate-800 [overflow-wrap:anywhere]">
-          {person.name || "—"}
-          <GenderTag gender={person.gender} />
-        </span>
-        <span className="ml-auto text-xs text-slate-500 whitespace-nowrap">{person.phone || "No mobile"}</span>
-      </div>
-    ) : (
-      <span className="text-slate-400">Coordinator {index + 1} not added</span>
-    )}
-  </div>
-);
+// Everyone on a district / area record: the fixed Coordinator 1 / 2 of older
+// records first, then coordinators added with "+" in the order they were added.
+const peopleOf = (row) => [
+  ...COORDINATOR_KEYS.filter((key) => hasPerson(row[key])).map((key) => ({ ...personOf(row[key]), id: key })),
+  ...(row.members || []).filter(hasPerson).map((member) => ({ ...personOf(member), id: member._id })),
+];
 
-const CoordinatorTab = ({
-  resource,
-  nameField,
-  nameLabel,
-  entityLabel,
-  withHeadquarters = false,
-  withPhotos = false,
-  withDistrict = false,
-  setMessage,
-  addPrivilege,
-  updatePrivilege,
-  delPrivilege,
-}) => {
+const OTHER_AREA = "__other__";
+
+const CoordinatorTab = ({ level, setMessage, addPrivilege, updatePrivilege, delPrivilege }) => {
+  const { resource, peopleResource, nameField, entityLabel, withHeadquarters, withArea } = LEVELS[level];
   const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [genderFilter, setGenderFilter] = useState("");
   const [districtFilter, setDistrictFilter] = useState("");
+  const [areaFilter, setAreaFilter] = useState("");
   const [districtChoices, setDistrictChoices] = useState([]);
-  const [photoFiles, setPhotoFiles] = useState({});
-  const [photoRemoved, setPhotoRemoved] = useState({});
-  const [loading, setLoading] = useState(true);
+  const [areaChoices, setAreaChoices] = useState({});
+  const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [modalMode, setModalMode] = useState(null);
-  const [formValues, setFormValues] = useState(EMPTY_COORDINATOR_FORM);
+  const [groupForm, setGroupForm] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -705,174 +771,211 @@ const CoordinatorTab = ({
     load();
   }, [resource]);
 
-  // Areas pick their district from the district list used across the site.
+  // Districts (and areas within a district) come from the lists used across the site.
   useEffect(() => {
-    if (!withDistrict) return;
     let cancelled = false;
     getData({}, "district/select")
       .then((res) => {
         if (cancelled) return;
         const list = Array.isArray(res?.data) ? res.data : res?.data?.response || [];
-        setDistrictChoices(list.map((d) => d.value).filter(Boolean));
+        setDistrictChoices(list.filter((d) => d?.value).map((d) => ({ id: d.id, value: d.value })));
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [withDistrict]);
+  }, []);
 
-  // District records are named by their district; areas carry an optional one.
-  const districtOf = (row) => row.districtName || "";
-  const districtOptions = useMemo(() => districtLabels(rows.map(districtOf)), [rows]);
-  const filteredRows = rows.filter((row) => {
-    if (districtFilter && !sameDistrict(districtOf(row), districtFilter)) return false;
-    if (genderFilter && !COORDINATOR_KEYS.some((key) => row[key]?.gender === genderFilter)) return false;
-    return matchesText(search, [
-      row[nameField],
-      districtOf(row),
-      row.headquarters?.name,
-      row.headquarters?.address,
-      ...COORDINATOR_KEYS.flatMap((key) => [row[key]?.name, row[key]?.phone]),
-    ]);
-  });
+  const districtIdOf = (name) => districtChoices.find((d) => sameDistrict(d.value, name))?.id;
+  const officialDistrict = (name) => districtChoices.find((d) => sameDistrict(d.value, name))?.value || name || "";
 
-  const resetPhotos = () => {
-    setPhotoFiles({});
-    setPhotoRemoved({});
+  const loadAreas = async (districtName) => {
+    const id = districtIdOf(districtName);
+    if (!withArea || !id || areaChoices[id]) return;
+    try {
+      const res = await getData({ district: id }, "area/get-area-by-district");
+      const list = Array.isArray(res?.data) ? res.data : [];
+      setAreaChoices((prev) => ({ ...prev, [id]: list.map((a) => a.value).filter(Boolean) }));
+    } catch (e) {
+      setAreaChoices((prev) => ({ ...prev, [id]: [] }));
+    }
   };
 
-  const openCreateModal = () => {
-    setFormValues(EMPTY_COORDINATOR_FORM);
-    resetPhotos();
-    setModalMode("create");
+  useEffect(() => {
+    if (form?.district) loadAreas(form.district);
+  }, [form?.district, districtChoices]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Areas offered for a district: the site's area list plus areas already used here.
+  const areasFor = (districtName) => {
+    const id = districtIdOf(districtName);
+    const used = rows.filter((row) => sameDistrict(row.districtName, districtName)).map((row) => row.areaName);
+    return districtLabels([...((id && areaChoices[id]) || []), ...used]);
   };
 
-  const openEditModal = (row) => {
-    setFormValues({
-      id: row._id || "",
-      name: row[nameField] || "",
-      coordinator1: { name: row.coordinator1?.name || "", phone: row.coordinator1?.phone || "", photo: row.coordinator1?.photo || "", gender: row.coordinator1?.gender || "" },
-      coordinator2: { name: row.coordinator2?.name || "", phone: row.coordinator2?.phone || "", photo: row.coordinator2?.photo || "", gender: row.coordinator2?.gender || "" },
-      headquarters: { name: row.headquarters?.name || "", address: row.headquarters?.address || "" },
-      district: row.districtName || "",
+  // ---------------------------------------------------------------- filters
+  const districtOptions = useMemo(() => districtLabels([...districtChoices.map((d) => d.value), ...rows.map((row) => row.districtName)]), [districtChoices, rows]);
+  const areaOptions = useMemo(
+    () => (withArea ? districtLabels(rows.filter((row) => !districtFilter || sameDistrict(row.districtName, districtFilter)).map((row) => row.areaName)) : []),
+    [rows, districtFilter, withArea]
+  );
+
+  const groups = rows
+    .filter((row) => (!districtFilter || sameDistrict(row.districtName, districtFilter)) && (!areaFilter || sameText(row.areaName, areaFilter)))
+    .map((row) => {
+      const all = peopleOf(row);
+      const groupText = [row[nameField], row.districtName, row.headquarters?.name, row.headquarters?.address];
+      const shown = all.filter((person) => (!genderFilter || person.gender === genderFilter) && matchesText(search, [person.name, person.position, person.phone, ...groupText]));
+      const showEmpty = all.length === 0 && !genderFilter && matchesText(search, groupText);
+      return { row, all, shown, visible: shown.length > 0 || showEmpty };
     });
-    resetPhotos();
-    setModalMode("edit");
+  const visibleGroups = groups.filter((group) => group.visible);
+  const totalPeople = groups.reduce((sum, group) => sum + group.all.length, 0);
+  const allPeople = rows.reduce((sum, row) => sum + peopleOf(row).length, 0);
+  const shownPeople = visibleGroups.reduce((sum, group) => sum + group.shown.length, 0);
+
+  const onDistrictFilter = (value) => {
+    setDistrictFilter(value);
+    setAreaFilter("");
   };
 
-  const closeModal = () => {
-    if (saving) return;
-    setModalMode(null);
-    setFormValues(EMPTY_COORDINATOR_FORM);
-    resetPhotos();
+  // ---------------------------------------------------------------- person form
+  const openAdd = (row) => {
+    const district = row ? officialDistrict(row.districtName) : districtFilter ? officialDistrict(districtFilter) : "";
+    setForm(newPersonForm({ district, area: row ? row.areaName : "", areaText: "" }));
   };
 
-  const setCoordinatorField = (coordKey, field, value) => {
-    setFormValues((prev) => ({ ...prev, [coordKey]: { ...prev[coordKey], [field]: value } }));
+  const openEdit = (row, person) => {
+    setForm(editPersonForm(person, { parentId: row._id, district: officialDistrict(row.districtName), area: row.areaName || "", areaText: "" }));
   };
 
-  const validate = () => {
-    if (!formValues.name.trim()) return `${nameLabel} is required.`;
-    for (const coordKey of ["coordinator1", "coordinator2"]) {
-      const phone = formValues[coordKey].phone.trim();
-      if (phone && !PHONE_REGEX.test(phone)) {
-        return `${coordKey === "coordinator1" ? "Coordinator 1" : "Coordinator 2"} phone number must be exactly 10 digits.`;
-      }
-    }
-    if (withHeadquarters && formValues.headquarters.address.trim().length > HQ_ADDRESS_MAX) {
-      return `Headquarters address must be ${HQ_ADDRESS_MAX} characters or fewer.`;
-    }
-    return "";
-  };
+  const closeForm = () => !saving && setForm(null);
+
+  const formArea = form ? (form.area === OTHER_AREA ? form.areaText.trim() : form.area) : "";
+  // A legacy area without a district is edited in place (its details only).
+  const keepsGroup = form?.mode === "edit" && withArea && !form.district;
+  const formReady = !!form && (keepsGroup || (!!form.district && (!withArea || !!formArea)));
 
   const submitForm = async (event) => {
     event.preventDefault();
-    const error = validate();
+    if (!formReady) return;
+    const error = personError(form.values, form.mode === "create");
     if (error) {
       setMessage?.({ type: 1, content: error, proceed: "Okay" });
       return;
     }
-
     setSaving(true);
     try {
-      const payload = {
-        [nameField]: formValues.name.trim(),
-        coordinator1: { name: formValues.coordinator1.name.trim(), phone: formValues.coordinator1.phone.trim(), gender: formValues.coordinator1.gender || "" },
-        coordinator2: { name: formValues.coordinator2.name.trim(), phone: formValues.coordinator2.phone.trim(), gender: formValues.coordinator2.gender || "" },
-      };
-      if (withHeadquarters) {
-        payload.headquarters = { name: formValues.headquarters.name.trim(), address: formValues.headquarters.address.trim() };
+      const payload = personPayload(form.values, form.photoFile, form.photoRemoved);
+      if (!keepsGroup) {
+        payload.districtName = form.district;
+        if (withArea) payload.areaName = formArea;
       }
-      if (withDistrict) {
-        payload.districtName = (formValues.district || "").trim();
-      }
-      if (withPhotos) {
-        COORDINATOR_KEYS.forEach((coordKey) => {
-          const flag = `remove${coordKey.charAt(0).toUpperCase() + coordKey.slice(1)}Photo`;
-          if (photoFiles[coordKey]) payload[`${coordKey}Photo`] = photoFiles[coordKey];
-          else if (photoRemoved[coordKey]) payload[flag] = true;
-        });
-      }
-
-      const res = modalMode === "edit" ? await putData({ ...payload, id: formValues.id }, resource) : await postData(payload, resource);
-
+      const res = form.mode === "edit" ? await putData({ ...payload, parentId: form.parentId, id: form.id }, peopleResource) : await postData(payload, peopleResource);
       if (res?.data?.success) {
-        setMessage?.({ type: 2, content: `${entityLabel} ${modalMode === "edit" ? "updated" : "added"} successfully.`, proceed: "Okay" });
-        setModalMode(null);
-        setFormValues(EMPTY_COORDINATOR_FORM);
-        resetPhotos();
+        setMessage?.({ type: 2, content: form.mode === "edit" ? "Coordinator updated." : "Coordinator added.", proceed: "Okay" });
+        setForm(null);
         await load();
       } else {
-        setMessage?.({ type: 1, content: res?.data?.message || `Failed to save ${entityLabel.toLowerCase()}.`, proceed: "Okay" });
+        setMessage?.({ type: 1, content: res?.data?.message || "Could not save the coordinator.", proceed: "Okay" });
       }
     } catch (e) {
-      setMessage?.({ type: 1, content: `Failed to save ${entityLabel.toLowerCase()}.`, proceed: "Okay" });
+      setMessage?.({ type: 1, content: e?.response?.data?.message || "Could not save the coordinator.", proceed: "Okay" });
     } finally {
       setSaving(false);
     }
   };
 
+  // ---------------------------------------------------------------- district / area details
+  const openGroupEdit = (row) =>
+    setGroupForm({
+      id: row._id,
+      name: row[nameField] || "",
+      district: officialDistrict(row.districtName),
+      hqName: row.headquarters?.name || "",
+      hqAddress: row.headquarters?.address || "",
+    });
+
+  const submitGroup = async (event) => {
+    event.preventDefault();
+    const name = (withArea ? groupForm.name : groupForm.district).trim();
+    if (!name) {
+      setMessage?.({ type: 1, content: `${withArea ? "Area" : "District"} name is required.`, proceed: "Okay" });
+      return;
+    }
+    if (withHeadquarters && groupForm.hqAddress.trim().length > HQ_ADDRESS_MAX) {
+      setMessage?.({ type: 1, content: `Headquarters address must be ${HQ_ADDRESS_MAX} characters or fewer.`, proceed: "Okay" });
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = withArea
+        ? { id: groupForm.id, areaName: name, districtName: groupForm.district.trim() }
+        : { id: groupForm.id, districtName: name, headquarters: { name: groupForm.hqName.trim(), address: groupForm.hqAddress.trim() } };
+      const res = await putData(payload, resource);
+      if (res?.data?.success) {
+        setMessage?.({ type: 2, content: `${entityLabel} updated.`, proceed: "Okay" });
+        setGroupForm(null);
+        await load();
+      } else {
+        setMessage?.({ type: 1, content: res?.data?.message || `Could not save the ${entityLabel.toLowerCase()}.`, proceed: "Okay" });
+      }
+    } catch (e) {
+      setMessage?.({ type: 1, content: `Could not save the ${entityLabel.toLowerCase()}.`, proceed: "Okay" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---------------------------------------------------------------- delete (one person, or a whole district / area)
   const submitDelete = async () => {
-    if (!deleteTarget) return;
     setDeleting(true);
     try {
-      const res = await deleteData({ id: deleteTarget._id }, resource);
+      const res =
+        deleteTarget.kind === "person"
+          ? await deleteData({ parentId: deleteTarget.row._id, id: deleteTarget.person.id }, peopleResource)
+          : await deleteData({ id: deleteTarget.row._id }, resource);
       if (res?.data?.success) {
-        setMessage?.({ type: 2, content: `${entityLabel} deleted successfully.`, proceed: "Okay" });
+        setMessage?.({ type: 2, content: deleteTarget.kind === "person" ? "Coordinator deleted." : `${entityLabel} deleted.`, proceed: "Okay" });
         setDeleteTarget(null);
         await load();
       } else {
-        setMessage?.({ type: 1, content: res?.data?.message || `Failed to delete ${entityLabel.toLowerCase()}.`, proceed: "Okay" });
+        setMessage?.({ type: 1, content: res?.data?.message || "Could not delete.", proceed: "Okay" });
       }
     } catch (e) {
-      setMessage?.({ type: 1, content: `Failed to delete ${entityLabel.toLowerCase()}.`, proceed: "Okay" });
+      setMessage?.({ type: 1, content: "Could not delete.", proceed: "Okay" });
     } finally {
       setDeleting(false);
     }
   };
+
+  const districtSelectOptions = (current) => {
+    const values = districtChoices.map((d) => d.value);
+    return current && !values.some((v) => sameDistrict(v, current)) ? [current, ...values] : values;
+  };
+
+  const areaSelectOptions = form ? areasFor(form.district) : [];
 
   return (
     <div>
       <ListFilterBar
         search={search}
         onSearch={setSearch}
-        placeholder={withDistrict ? "Search by area, district, coordinator or mobile" : "Search by district, coordinator, mobile or headquarters"}
+        placeholder={withArea ? "Search by area, district, name or mobile" : "Search by district, name, mobile or headquarters"}
         gender={genderFilter}
         onGender={setGenderFilter}
         district={districtFilter}
-        onDistrict={setDistrictFilter}
+        onDistrict={onDistrictFilter}
         districts={districtOptions}
-        shown={filteredRows.length}
-        total={rows.length}
+        area={withArea ? areaFilter : undefined}
+        onArea={withArea ? setAreaFilter : undefined}
+        areas={areaOptions}
+        shown={shownPeople}
+        total={allPeople}
       >
         {addPrivilege !== false && (
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-[#294A96] text-white hover:bg-[#223D7B] shadow-sm"
-          >
+          <button type="button" onClick={() => openAdd(null)} className={primaryBtnCls}>
             <Plus size={14} />
-            Add {entityLabel}
+            Add Coordinator
           </button>
         )}
       </ListFilterBar>
@@ -880,180 +983,195 @@ const CoordinatorTab = ({
       {loading ? (
         <div className="p-10 text-center text-sm text-slate-500 bg-white rounded-lg border border-slate-200">Loading…</div>
       ) : rows.length === 0 ? (
-        <div className="p-10 text-center text-sm text-slate-500 bg-white rounded-lg border border-dashed border-slate-300">No {entityLabel.toLowerCase()} coordinators added yet.</div>
-      ) : filteredRows.length === 0 ? (
-        <div className="p-6 text-center text-sm text-slate-500 bg-white rounded-lg border border-dashed border-slate-300">No {entityLabel.toLowerCase()} matches the filters.</div>
+        <div className="p-10 text-center text-sm text-slate-500 bg-white rounded-lg border border-dashed border-slate-300">
+          No {entityLabel.toLowerCase()} coordinators added yet. Use Add Coordinator to add the first one.
+        </div>
+      ) : visibleGroups.length === 0 ? (
+        <div className="p-6 text-center text-sm text-slate-500 bg-white rounded-lg border border-dashed border-slate-300">
+          No {entityLabel.toLowerCase()} coordinators match the filters{totalPeople === 0 && districtFilter ? ` in ${districtFilter}` : ""}.
+        </div>
       ) : (
-        <div className="grid gap-3 grid-cols-1 md:grid-cols-2 2xl:grid-cols-3">
-          {filteredRows.map((row) => (
+        <div className="grid gap-3 grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 items-start">
+          {visibleGroups.map(({ row, all, shown }) => (
             <div key={row._id} className="min-w-0 bg-white rounded-lg border border-slate-200 overflow-hidden">
               <div className="bg-[#294A96] text-white px-3 py-2 flex items-center justify-between gap-2">
                 <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="text-sm font-semibold [overflow-wrap:anywhere]">{row[nameField]}</span>
-                  {withDistrict && (
-                    <span className={`text-[11px] px-1.5 py-px rounded bg-white/15 ${row.districtName ? "" : "text-white/70"}`}>
-                      {row.districtName || "District not set"}
-                    </span>
+                  {withArea && (
+                    <span className={`text-[11px] px-1.5 py-px rounded bg-white/15 ${row.districtName ? "" : "text-white/70"}`}>{row.districtName || "District not set"}</span>
                   )}
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-0.5 shrink-0">
+                  {addPrivilege !== false && (
+                    <button type="button" onClick={() => openAdd(row)} aria-label={`Add coordinator to ${row[nameField]}`} title="Add coordinator" className="p-1 rounded hover:bg-white/20">
+                      <Plus size={15} />
+                    </button>
+                  )}
                   {updatePrivilege !== false && (
-                    <button type="button" onClick={() => openEditModal(row)} aria-label={`Edit ${row[nameField]}`} title="Edit" className="p-1 rounded hover:bg-white/20">
+                    <button type="button" onClick={() => openGroupEdit(row)} aria-label={`Edit ${row[nameField]} details`} title={`Edit ${entityLabel.toLowerCase()} details`} className="p-1 rounded hover:bg-white/20">
                       <PencilLine size={14} />
                     </button>
                   )}
                   {delPrivilege !== false && (
-                    <button type="button" onClick={() => setDeleteTarget(row)} aria-label={`Delete ${row[nameField]}`} title="Delete" className="p-1 rounded hover:bg-white/20">
+                    <button type="button" onClick={() => setDeleteTarget({ kind: "group", row, count: all.length })} aria-label={`Delete ${row[nameField]}`} title={`Delete ${entityLabel.toLowerCase()}`} className="p-1 rounded hover:bg-white/20">
                       <Trash2 size={14} />
                     </button>
                   )}
                 </div>
               </div>
-              <div className="divide-y divide-slate-100">
-                {COORDINATOR_KEYS.map((coordKey, index) => (
-                  <CoordinatorLine
-                    key={coordKey}
-                    person={row[coordKey]}
-                    index={index}
-                    withPhotos={withPhotos}
-                    faded={!!genderFilter && row[coordKey]?.gender !== genderFilter}
-                  />
-                ))}
-                {withHeadquarters && (
-                  <div className="flex items-start gap-2 px-3 py-2 text-xs min-w-0">
-                    <MapPin size={13} className="mt-px shrink-0 text-[#294A96]" />
-                    {row.headquarters?.name || row.headquarters?.address ? (
-                      <span className="min-w-0 [overflow-wrap:anywhere]">
-                        {row.headquarters?.name && <span className="font-medium text-slate-700">{row.headquarters.name}</span>}
-                        {row.headquarters?.name && row.headquarters?.address && <span className="text-slate-300"> · </span>}
-                        {row.headquarters?.address && <span className="text-slate-500">{singleLine(row.headquarters.address)}</span>}
-                      </span>
-                    ) : (
-                      <span className="text-slate-400">Headquarters not added yet</span>
-                    )}
-                  </div>
-                )}
-              </div>
+              {all.length === 0 ? (
+                <p className="px-3 py-2.5 text-sm text-slate-400">No coordinators added yet.</p>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {shown.map((person) => (
+                    <PersonLine
+                      key={person.id}
+                      person={person}
+                      onEdit={updatePrivilege !== false ? () => openEdit(row, person) : null}
+                      onDelete={delPrivilege !== false ? () => setDeleteTarget({ kind: "person", row, person }) : null}
+                    />
+                  ))}
+                </ul>
+              )}
+              {withHeadquarters && (
+                <div className="flex items-start gap-2 px-3 py-2 text-xs min-w-0 border-t border-slate-100">
+                  <MapPin size={13} className="mt-px shrink-0 text-[#294A96]" />
+                  {row.headquarters?.name || row.headquarters?.address ? (
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                      {row.headquarters?.name && <span className="font-medium text-slate-700">{row.headquarters.name}</span>}
+                      {row.headquarters?.name && row.headquarters?.address && <span className="text-slate-300"> · </span>}
+                      {row.headquarters?.address && <span className="text-slate-500">{singleLine(row.headquarters.address)}</span>}
+                    </span>
+                  ) : (
+                    <span className="text-slate-400">Headquarters not added yet</span>
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>
       )}
 
-      {modalMode && (
-        <div className="fixed inset-0 bg-slate-900/45 flex items-start justify-center z-[2000] p-4 overflow-y-auto" onClick={closeModal}>
-          <form
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={submitForm}
-            className={`w-full ${withHeadquarters ? "max-w-2xl" : "max-w-md"} bg-white rounded-xl border border-slate-200 p-5 mt-10`}
-          >
-            <h3 className="text-lg font-semibold text-slate-800 mb-4">{modalMode === "edit" ? `Edit ${entityLabel}` : `Add ${entityLabel}`}</h3>
-
-            <div className="space-y-4">
+      {form && (
+        <PersonFormModal
+          title={form.mode === "edit" ? `Edit ${entityLabel} Coordinator` : `Add ${entityLabel} Coordinator`}
+          form={form}
+          setForm={setForm}
+          saving={saving}
+          onSubmit={submitForm}
+          onClose={closeForm}
+          ready={formReady}
+          waitingText={withArea ? "Select the district and area first, then fill in the coordinator's details." : "Select the district first, then fill in the coordinator's details."}
+          positionPlaceholder={`e.g. ${entityLabel} Coordinator`}
+        >
+          {keepsGroup ? (
+            <p className="text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-md px-3 py-2">
+              This area has no district yet; set it with the area's Edit details (pencil) button.
+            </p>
+          ) : (
+            <div className={`grid grid-cols-1 ${withArea ? "sm:grid-cols-2" : ""} gap-3 p-3 rounded-md bg-slate-50 border border-slate-100`}>
               <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">{nameLabel}</label>
-                <input
-                  type="text"
-                  value={formValues.name}
-                  onChange={(e) => setFormValues((prev) => ({ ...prev, name: e.target.value }))}
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  District <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  value={form.district}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setForm((prev) => ({ ...prev, district: value, area: "", areaText: "" }));
+                  }}
                   className={inputCls}
-                  required
-                />
+                  aria-label="District"
+                >
+                  <option value="">Select district</option>
+                  {districtSelectOptions(form.district).map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
               </div>
-
-              {withDistrict && (
+              {withArea && (
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">District</label>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Area <span className="text-rose-500">*</span>
+                  </label>
                   <select
-                    value={formValues.district}
-                    onChange={(e) => setFormValues((prev) => ({ ...prev, district: e.target.value }))}
-                    className={inputCls}
-                    aria-label="District"
+                    value={form.area}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setForm((prev) => ({ ...prev, area: value }));
+                    }}
+                    disabled={!form.district}
+                    className={`${inputCls} disabled:bg-slate-100 disabled:text-slate-400`}
+                    aria-label="Area"
                   >
-                    <option value="">Not set</option>
-                    {formValues.district && !districtChoices.some((d) => sameDistrict(d, formValues.district)) && (
-                      <option value={formValues.district}>{formValues.district}</option>
-                    )}
-                    {districtChoices.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
+                    <option value="">{form.district ? "Select area" : "Select a district first"}</option>
+                    {form.area && form.area !== OTHER_AREA && !areaSelectOptions.includes(form.area) && <option value={form.area}>{form.area}</option>}
+                    {areaSelectOptions.map((a) => (
+                      <option key={a} value={a}>
+                        {a}
                       </option>
                     ))}
+                    {form.district && <option value={OTHER_AREA}>Other (type the area name)</option>}
                   </select>
-                </div>
-              )}
-
-              {["coordinator1", "coordinator2"].map((coordKey, index) => (
-                <div key={coordKey} className="grid grid-cols-2 gap-3 p-3 rounded-md bg-slate-50 border border-slate-100">
-                  <div className="col-span-2 text-xs font-semibold text-slate-600">Coordinator {index + 1}</div>
-                  {withPhotos && (
-                    <div className="col-span-2">
-                      <ImageField
-                        label="Photo"
-                        existingUrl={formValues[coordKey].photo ? `${CDN}${formValues[coordKey].photo}` : ""}
-                        file={photoFiles[coordKey]}
-                        onChange={(f) => {
-                          setPhotoFiles((prev) => ({ ...prev, [coordKey]: f }));
-                          if (f) setPhotoRemoved((prev) => ({ ...prev, [coordKey]: false }));
-                        }}
-                        removed={!!photoRemoved[coordKey]}
-                        onRemove={() => {
-                          setPhotoRemoved((prev) => ({ ...prev, [coordKey]: true }));
-                          setPhotoFiles((prev) => ({ ...prev, [coordKey]: null }));
-                        }}
-                      />
-                    </div>
-                  )}
-                  <div>
-                    <label className="block text-[11px] text-slate-500 mb-1">Name</label>
+                  {form.area === OTHER_AREA && (
                     <input
                       type="text"
-                      value={formValues[coordKey].name}
-                      onChange={(e) => setCoordinatorField(coordKey, "name", e.target.value)}
-                      className={inputCls}
+                      value={form.areaText}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setForm((prev) => ({ ...prev, areaText: value }));
+                      }}
+                      className={`${inputCls} mt-2`}
+                      placeholder="Area name"
+                      aria-label="Area name"
+                      maxLength={200}
                     />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] text-slate-500 mb-1">Phone</label>
-                    <input
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={10}
-                      value={formValues[coordKey].phone}
-                      onChange={(e) => setCoordinatorField(coordKey, "phone", e.target.value)}
-                      className={inputCls}
-                      placeholder="10-digit number"
-                    />
-                  </div>
-                  <div className="col-span-2">
-                    <GenderField
-                      value={formValues[coordKey].gender}
-                      onChange={(value) => setCoordinatorField(coordKey, "gender", value)}
-                      labelClassName="block text-[11px] text-slate-500 mb-1"
-                    />
-                  </div>
+                  )}
                 </div>
-              ))}
+              )}
+            </div>
+          )}
+        </PersonFormModal>
+      )}
 
+      {groupForm && (
+        <ModalShell onClose={() => !saving && setGroupForm(null)}>
+          <form onClick={(e) => e.stopPropagation()} onSubmit={submitGroup} className="w-full max-w-md bg-white rounded-xl border border-slate-200 p-5 mt-10">
+            <h3 className="text-lg font-semibold text-slate-800 mb-4">Edit {entityLabel} details</h3>
+            <div className="space-y-3">
+              {withArea && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Area Name</label>
+                  <input type="text" value={groupForm.name} onChange={(e) => setGroupForm((prev) => ({ ...prev, name: e.target.value }))} className={inputCls} aria-label="Area Name" required />
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">District</label>
+                <select value={groupForm.district} onChange={(e) => setGroupForm((prev) => ({ ...prev, district: e.target.value }))} className={inputCls} aria-label="District">
+                  <option value="">{withArea ? "Not set" : "Select district"}</option>
+                  {districtSelectOptions(groupForm.district).map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
               {withHeadquarters && (
                 <div className="grid grid-cols-1 gap-3 p-3 rounded-md bg-slate-50 border border-slate-100">
                   <div className="text-xs font-semibold text-slate-600">District Headquarters</div>
                   <div>
                     <label className="block text-[11px] text-slate-500 mb-1">Office name</label>
-                    <input
-                      type="text"
-                      value={formValues.headquarters.name}
-                      onChange={(e) => setFormValues((prev) => ({ ...prev, headquarters: { ...prev.headquarters, name: e.target.value } }))}
-                      className={inputCls}
-                      placeholder="e.g. QSC District Office"
-                    />
+                    <input type="text" value={groupForm.hqName} onChange={(e) => setGroupForm((prev) => ({ ...prev, hqName: e.target.value }))} className={inputCls} placeholder="e.g. QSC District Office" />
                   </div>
                   <div>
                     <label className="block text-[11px] text-slate-500 mb-1">Address</label>
                     <textarea
                       rows={3}
                       maxLength={HQ_ADDRESS_MAX}
-                      value={formValues.headquarters.address}
-                      onChange={(e) => setFormValues((prev) => ({ ...prev, headquarters: { ...prev.headquarters, address: e.target.value } }))}
+                      value={groupForm.hqAddress}
+                      onChange={(e) => setGroupForm((prev) => ({ ...prev, hqAddress: e.target.value }))}
                       className={inputCls}
                       placeholder="Building, street, place, PIN"
                     />
@@ -1061,9 +1179,8 @@ const CoordinatorTab = ({
                 </div>
               )}
             </div>
-
             <div className="flex justify-end gap-2 mt-5">
-              <button type="button" onClick={closeModal} className="px-4 py-2 text-sm rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50">
+              <button type="button" onClick={() => setGroupForm(null)} className="px-4 py-2 text-sm rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50">
                 Cancel
               </button>
               <button type="submit" disabled={saving} className="px-4 py-2 text-sm rounded-md bg-[#294A96] text-white hover:bg-[#223D7B] disabled:opacity-50">
@@ -1071,31 +1188,28 @@ const CoordinatorTab = ({
               </button>
             </div>
           </form>
-        </div>
+        </ModalShell>
       )}
 
       {deleteTarget && (
-        <div className="fixed inset-0 bg-slate-900/45 flex items-start justify-center z-[2000] p-4 overflow-y-auto" onClick={() => !deleting && setDeleteTarget(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-white rounded-xl border border-slate-200 p-5 mt-10">
-            <h3 className="text-lg font-semibold text-slate-800 mb-2">Delete {entityLabel}</h3>
-            <p className="text-sm text-slate-500 mb-4">
-              Are you sure you want to delete <strong>{deleteTarget[nameField]}</strong>? This cannot be undone.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setDeleteTarget(null)} className="px-4 py-2 text-sm rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50">
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={submitDelete}
-                disabled={deleting}
-                className="px-4 py-2 text-sm rounded-md bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50"
-              >
-                {deleting ? "Deleting…" : "Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDeleteModal
+          title={deleteTarget.kind === "person" ? "Delete Coordinator" : `Delete ${entityLabel}`}
+          busy={deleting}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={submitDelete}
+        >
+          {deleteTarget.kind === "person" ? (
+            <>
+              Delete <strong>{deleteTarget.person.name || deleteTarget.person.phone || "this coordinator"}</strong> from {deleteTarget.row[nameField]}? This cannot be undone.
+            </>
+          ) : (
+            <>
+              Delete <strong>{deleteTarget.row[nameField]}</strong>
+              {deleteTarget.count > 0 ? ` and its ${deleteTarget.count} coordinator${deleteTarget.count === 1 ? "" : "s"}` : ""}
+              {withHeadquarters ? " (including its headquarters)" : ""}? This cannot be undone.
+            </>
+          )}
+        </ConfirmDeleteModal>
       )}
     </div>
   );

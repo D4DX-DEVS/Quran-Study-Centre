@@ -7,7 +7,7 @@ import Footer from "../footer/footer";
 import { reveal } from "../scrollReveal";
 import { usePageSeo } from "../../../../utils/seo";
 import { UserRound } from "lucide-react";
-import { FilterBar, CardGrid, CoordinatorCard, NoMatch, genderChip, genderMatches, hasPerson, matchesText, sameDistrict, districtLabels } from "./listing";
+import { FilterBar, CardGrid, CoordinatorCard, NoMatch, genderChip, genderMatches, hasPerson, peopleOf, stateLeadersOf, matchesText, sameDistrict, districtLabels } from "./listing";
 
 const CDN = import.meta.env.VITE_APP_CDN || "";
 
@@ -177,13 +177,6 @@ const EmptyState = styled.div`
   border: 1px dashed #d4ddeb;
 `;
 
-const STATE_ROLES = [
-  { key: "director", fallback: "Director" },
-  { key: "coordinator1", fallback: "Coordinator" },
-  { key: "coordinator2", fallback: "Coordinator" },
-];
-
-const COORDINATOR_KEYS = ["coordinator1", "coordinator2"];
 // Same header colour the Leadership coordinator cards have always used.
 const HEAD_BG = "linear-gradient(135deg, #1d4ed8, #1e3a8a)";
 
@@ -219,23 +212,23 @@ const Leadership = (props) => {
     };
   }, []);
 
-  const stateCards = STATE_ROLES.map((role) => stateLeadership[role.key]).filter((person) => person && (person.name || person.photo));
+  const stateCards = stateLeadersOf(stateLeadership).filter((person) => person.name || person.photo);
   const districtOptions = useMemo(() => districtLabels([...districts.map((d) => d.districtName), ...areas.map((a) => a.districtName)]), [districts, areas]);
 
   // Coordinators shown in a row: those matching the Male / Female filter.
-  const peopleIn = (row) => COORDINATOR_KEYS.map((key) => row[key]).filter((person) => hasPerson(person) && genderMatches(person, gender));
+  const peopleIn = (row) => peopleOf(row).filter((person) => genderMatches(person, gender));
 
   // State leaders serve every district, so the District filter does not hide them.
   const shownState = stateCards.filter((person) => genderMatches(person, gender) && matchesText(search, [person.name, person.position, person.phone]));
   const shownDistricts = districts.filter((row) => {
     if (district && !sameDistrict(row.districtName, district)) return false;
     if (gender && peopleIn(row).length === 0) return false;
-    return matchesText(search, [row.districtName, row.headquarters?.name, row.headquarters?.address, ...COORDINATOR_KEYS.flatMap((key) => [row[key]?.name, row[key]?.phone])]);
+    return matchesText(search, [row.districtName, row.headquarters?.name, row.headquarters?.address, ...peopleOf(row).flatMap((person) => [person.name, person.phone, person.position])]);
   });
   const shownAreas = areas.filter((row) => {
     if (district && !sameDistrict(row.districtName, district)) return false;
     if (gender && peopleIn(row).length === 0) return false;
-    return matchesText(search, [row.areaName, row.districtName, ...COORDINATOR_KEYS.flatMap((key) => [row[key]?.name, row[key]?.phone])]);
+    return matchesText(search, [row.areaName, row.districtName, ...peopleOf(row).flatMap((person) => [person.name, person.phone, person.position])]);
   });
   const total = stateCards.length + districts.length + areas.length;
   const shown = shownState.length + shownDistricts.length + shownAreas.length;

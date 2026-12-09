@@ -31,6 +31,11 @@ export const hasPerson = (person) => !!(person && (person.name || person.phone |
 
 // Entries without Male / Female only show under "All genders".
 export const genderMatches = (person, gender) => !gender || person?.gender === gender;
+// Everyone on a district / area record: the fixed Coordinator 1 / 2 of older
+// records, then coordinators added one at a time.
+export const peopleOf = (row = {}) => [row.coordinator1, row.coordinator2, ...(row.members || [])].filter(hasPerson);
+// State leaders: the fixed slots of older records, then leaders added one at a time.
+export const stateLeadersOf = (state = {}, slots = ["director", "coordinator1", "coordinator2"]) => [...slots.map((key) => state[key]), ...(state.leaders || [])].filter(hasPerson);
 
 export const singleLine = (text) => (text || "").replace(/\s*\n+\s*/g, ", ");
 
@@ -291,6 +296,10 @@ const Inline = styled.div`
     color: #0f2743;
     overflow-wrap: anywhere;
   }
+  .person-position {
+    font-size: 12px;
+    color: #5b6b85;
+  }
   .person-phone {
     display: inline-flex;
     align-items: center;
@@ -373,6 +382,7 @@ export const PersonInline = ({ person, withPhoto = false, spread = false }) => {
       <span className="person-text">
         <span className="person-name">{person.name || "—"}</span>
         {genderChip(person.gender)}
+        {person.position && <span className="person-position">{person.position}</span>}
         {person.phone && <PhoneLink phone={person.phone} />}
       </span>
     </Inline>
@@ -390,12 +400,10 @@ export const NoMatch = styled.div`
   border: 1px dashed #d4ddeb;
 `;
 
-const COORDINATOR_KEYS = ["coordinator1", "coordinator2"];
-
 // A district or area card: header with the name (and an optional tag), one line
 // per coordinator matching the Male / Female filter, and the headquarters line.
 export const CoordinatorCard = ({ row, title, tag, gender = "", withPhoto = false, withHq = false, headBg }) => {
-  const people = COORDINATOR_KEYS.map((key) => row[key]).filter((person) => hasPerson(person) && genderMatches(person, gender));
+  const people = peopleOf(row).filter((person) => genderMatches(person, gender));
   const hq = row.headquarters || {};
   return (
     <Card>

@@ -1,5 +1,25 @@
 const router = require("express").Router();
-const { getState, updateState, addDistrict, getDistricts, updateDistrict, deleteDistrict, addArea, getAreas, updateArea, deleteArea } = require("../controllers/leadership");
+const {
+  getState,
+  updateState,
+  addDistrict,
+  getDistricts,
+  updateDistrict,
+  deleteDistrict,
+  addArea,
+  getAreas,
+  updateArea,
+  deleteArea,
+  addStateLeader,
+  updateStateLeader,
+  deleteStateLeader,
+  addDistrictPerson,
+  updateDistrictPerson,
+  deleteDistrictPerson,
+  addAreaPerson,
+  updateAreaPerson,
+  deleteAreaPerson,
+} = require("../controllers/leadership");
 
 // middleware
 const { protect } = require("../middleware/auth");
@@ -32,6 +52,13 @@ const keepUploadedImages = (fields) => (req, res, next) => {
 
 const statePhotoUpload = [getUploadMiddleware("uploads/leadership", STATE_PHOTO_FIELDS), keepUploadedImages(STATE_PHOTO_FIELDS), getS3Middleware(STATE_PHOTO_FIELDS)];
 const districtPhotoUpload = [getUploadMiddleware("uploads/leadership", DISTRICT_PHOTO_FIELDS), keepUploadedImages(DISTRICT_PHOTO_FIELDS), getS3Middleware(DISTRICT_PHOTO_FIELDS)];
+// One person's photo. "old_photo" is dropped so a request can never ask storage to
+// delete some other file.
+const dropOldPhotoKey = (req, res, next) => {
+  delete req.body.old_photo;
+  next();
+};
+const personPhotoUpload = [getUploadMiddleware("uploads/leadership", ["photo"]), dropOldPhotoKey, keepUploadedImages(["photo"]), getS3Middleware(["photo"])];
 
 router
   .route("/state")
@@ -44,6 +71,11 @@ router
   .get(getDistricts)
   .put(protect, ...districtPhotoUpload, updateDistrict)
   .delete(protect, deleteDistrict);
+
+// One leader / coordinator at a time (Add / Edit / Delete).
+router.route("/state/leaders").post(protect, ...personPhotoUpload, addStateLeader).put(protect, ...personPhotoUpload, updateStateLeader).delete(protect, deleteStateLeader);
+router.route("/districts/people").post(protect, ...personPhotoUpload, addDistrictPerson).put(protect, ...personPhotoUpload, updateDistrictPerson).delete(protect, deleteDistrictPerson);
+router.route("/areas/people").post(protect, ...personPhotoUpload, addAreaPerson).put(protect, ...personPhotoUpload, updateAreaPerson).delete(protect, deleteAreaPerson);
 
 router.route("/areas").post(protect, addArea).get(getAreas).put(protect, updateArea).delete(protect, deleteArea);
 

@@ -7,7 +7,7 @@ import Header from "../Header";
 import Footer from "../footer/footer";
 import { reveal } from "../scrollReveal";
 import { usePageSeo } from "../../../../utils/seo";
-import { FilterBar, CardGrid, CoordinatorCard, NoMatch, PhoneLink, genderChip, genderMatches, hasPerson, matchesText, sameDistrict, districtLabels, singleLine } from "../leadership/listing";
+import { FilterBar, CardGrid, CoordinatorCard, NoMatch, PhoneLink, genderChip, genderMatches, hasPerson, peopleOf, stateLeadersOf, matchesText, sameDistrict, districtLabels, singleLine } from "../leadership/listing";
 
 // Public Coordinator Directory: the State Coordinators and every District's
 // coordinators with their mobile numbers and the district headquarters address.
@@ -216,8 +216,6 @@ const EmptyState = styled.div`
   border: 1px dashed #d4ddeb;
 `;
 
-const COORDINATOR_KEYS = ["coordinator1", "coordinator2"];
-
 const hasHq = (hq) => !!(hq && (hq.name || hq.address));
 
 const Coordinators = (props) => {
@@ -247,18 +245,19 @@ const Coordinators = (props) => {
     };
   }, []);
 
-  const stateCoordinators = COORDINATOR_KEYS.map((key) => stateLeadership[key]).filter(hasPerson);
+  // State Coordinators 1 / 2 of older records, then leaders added with Add Leader.
+  const stateCoordinators = stateLeadersOf(stateLeadership, ["coordinator1", "coordinator2"]);
   const stateHq = stateLeadership.headquarters;
   const districtOptions = useMemo(() => districtLabels(districts.map((d) => d.districtName)), [districts]);
 
-  const peopleIn = (row) => COORDINATOR_KEYS.map((key) => row[key]).filter((person) => hasPerson(person) && genderMatches(person, gender));
+  const peopleIn = (row) => peopleOf(row).filter((person) => genderMatches(person, gender));
 
   // State Coordinators serve every district, so the District filter does not hide them.
   const shownState = stateCoordinators.filter((person) => genderMatches(person, gender) && matchesText(search, [person.name, person.position, person.phone]));
   const shownDistricts = districts.filter((row) => {
     if (district && !sameDistrict(row.districtName, district)) return false;
     if (gender && peopleIn(row).length === 0) return false;
-    return matchesText(search, [row.districtName, row.headquarters?.name, row.headquarters?.address, ...COORDINATOR_KEYS.flatMap((key) => [row[key]?.name, row[key]?.phone])]);
+    return matchesText(search, [row.districtName, row.headquarters?.name, row.headquarters?.address, ...peopleOf(row).flatMap((person) => [person.name, person.phone, person.position])]);
   });
 
   return (
