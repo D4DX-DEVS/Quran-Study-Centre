@@ -369,7 +369,7 @@ const ModalShell = ({ onClose, children }) => (
 
 // Add / Edit form for one person. `children` holds the District / Area pickers;
 // the person's details show once `ready` (the district / area is chosen).
-const PersonFormModal = ({ title, form, setForm, saving, onSubmit, onClose, ready = true, waitingText, positionPlaceholder = "e.g. Coordinator", children }) => {
+const PersonFormModal = ({ title, form, setForm, saving, onSubmit, onClose, ready = true, waitingText, positionPlaceholder = "e.g. Coordinator", children, after = null }) => {
   const setValue = (field) => (e) => {
     const value = e?.target ? e.target.value : e;
     setForm((prev) => ({ ...prev, values: { ...prev.values, [field]: value } }));
@@ -408,6 +408,7 @@ const PersonFormModal = ({ title, form, setForm, saving, onSubmit, onClose, read
                 </div>
                 <GenderField value={form.values.gender} onChange={setValue("gender")} />
               </div>
+              {after}
             </>
           ) : (
             <p className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-300 rounded-md px-3 py-4 text-center">{waitingText}</p>
@@ -839,9 +840,20 @@ const CoordinatorTab = ({ level, setMessage, addPrivilege, updatePrivilege, delP
   };
 
   // ---------------------------------------------------------------- person form
+  // Saved headquarters of a district (the record a new coordinator is added to).
+  const hqOf = (districtName) => {
+    const row = districtName
+      ? rows.filter((r) => sameDistrict(r.districtName, districtName)).sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")))[0]
+      : null;
+    return { name: row?.headquarters?.name || "", address: row?.headquarters?.address || "" };
+  };
+  // Create form: headquarters start from the district's saved ones (`hqBase`), and
+  // only fields that were changed are sent, so a saved headquarters is never wiped.
+  const hqFields = (district) => (withHeadquarters ? { hq: hqOf(district), hqBase: hqOf(district) } : {});
+
   const openAdd = (row) => {
     const district = row ? officialDistrict(row.districtName) : districtFilter ? officialDistrict(districtFilter) : "";
-    setForm(newPersonForm({ district, area: row ? row.areaName : "", areaText: "" }));
+    setForm(newPersonForm({ district, area: row ? row.areaName : "", areaText: "", ...hqFields(district) }));
   };
 
   const openEdit = (row, person) => {
@@ -863,12 +875,21 @@ const CoordinatorTab = ({ level, setMessage, addPrivilege, updatePrivilege, delP
       setMessage?.({ type: 1, content: error, proceed: "Okay" });
       return;
     }
+    const withHq = form.mode === "create" && !!form.hq;
+    if (withHq && form.hq.address.trim().length > HQ_ADDRESS_MAX) {
+      setMessage?.({ type: 1, content: `Headquarters address must be ${HQ_ADDRESS_MAX} characters or fewer.`, proceed: "Okay" });
+      return;
+    }
     setSaving(true);
     try {
       const payload = personPayload(form.values, form.photoFile, form.photoRemoved);
       if (!keepsGroup) {
         payload.districtName = form.district;
         if (withArea) payload.areaName = formArea;
+      }
+      if (withHq) {
+        if (form.hq.name.trim() !== form.hqBase.name) payload.headquartersName = form.hq.name.trim();
+        if (form.hq.address.trim() !== form.hqBase.address) payload.headquartersAddress = form.hq.address.trim();
       }
       const res = form.mode === "edit" ? await putData({ ...payload, parentId: form.parentId, id: form.id }, peopleResource) : await postData(payload, peopleResource);
       if (res?.data?.success) {
@@ -1065,6 +1086,44 @@ const CoordinatorTab = ({ level, setMessage, addPrivilege, updatePrivilege, delP
           ready={formReady}
           waitingText={withArea ? "Select the district and area first, then fill in the coordinator's details." : "Select the district first, then fill in the coordinator's details."}
           positionPlaceholder={`e.g. ${entityLabel} Coordinator`}
+          after={
+            form.mode === "create" && form.hq ? (
+              <div className="grid grid-cols-1 gap-3 p-3 rounded-md bg-slate-50 border border-slate-100">
+                <div className="text-xs font-semibold text-slate-600">
+                  District Headquarters <span className="font-normal text-slate-400">(optional)</span>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-500 mb-1">Office name</label>
+                  <input
+                    type="text"
+                    value={form.hq.name}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setForm((prev) => ({ ...prev, hq: { ...prev.hq, name: value } }));
+                    }}
+                    className={inputCls}
+                    placeholder="e.g. QSC District Office"
+                    aria-label="Headquarters office name"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-500 mb-1">Address</label>
+                  <textarea
+                    rows={3}
+                    maxLength={HQ_ADDRESS_MAX}
+                    value={form.hq.address}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setForm((prev) => ({ ...prev, hq: { ...prev.hq, address: value } }));
+                    }}
+                    className={inputCls}
+                    placeholder="Building, street, place, PIN"
+                    aria-label="Headquarters address"
+                  />
+                </div>
+              </div>
+            ) : null
+          }
         >
           {keepsGroup ? (
             <p className="text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-md px-3 py-2">
@@ -1080,7 +1139,7 @@ const CoordinatorTab = ({ level, setMessage, addPrivilege, updatePrivilege, delP
                   value={form.district}
                   onChange={(e) => {
                     const value = e.target.value;
-                    setForm((prev) => ({ ...prev, district: value, area: "", areaText: "" }));
+                    setForm((prev) => ({ ...prev, district: value, area: "", areaText: "", ...(prev.mode === "create" ? hqFields(value) : {}) }));
                   }}
                   className={inputCls}
                   aria-label="District"

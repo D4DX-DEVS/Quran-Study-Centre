@@ -414,6 +414,16 @@ const GROUPS = {
     filter: (key) => ({ districtName: sameText(key.districtName) }),
     same: (doc, key) => sameText(key.districtName).test(doc.districtName || ""),
     keep: (doc) => !!(doc.headquarters?.name || doc.headquarters?.address),
+    // Optional headquarters sent with a new coordinator; only the fields sent are set.
+    readExtra: (body) => {
+      const headquarters = {};
+      if (body.headquartersName !== undefined) headquarters.name = text(body.headquartersName);
+      if (body.headquartersAddress !== undefined) {
+        headquarters.address = text(body.headquartersAddress);
+        if (headquarters.address.length > HQ_ADDRESS_MAX) return { error: `Headquarters address must be ${HQ_ADDRESS_MAX} characters or fewer.` };
+      }
+      return { extra: Object.keys(headquarters).length ? { headquarters } : {} };
+    },
   },
   area: {
     Model: LeadershipArea,
@@ -423,6 +433,7 @@ const GROUPS = {
     filter: (key) => ({ districtName: sameText(key.districtName), areaName: sameText(key.areaName) }),
     same: (doc, key) => sameText(key.districtName).test(doc.districtName || "") && sameText(key.areaName).test(doc.areaName || ""),
     keep: () => false,
+    readExtra: () => ({ extra: {} }),
   },
 };
 
@@ -432,13 +443,17 @@ const findPerson = (doc, id) => {
 };
 
 // Adds a person to the matching record, creating the record when there is none.
-const pushPerson = async (group, key, person) => {
+// `extra` (e.g. { headquarters: { name, address } }) is set on the record too.
+const pushPerson = async (group, key, person, extra = {}) => {
   const { Model } = group;
   const existing = await Model.findOne(group.filter(key)).sort({ createdAt: 1 });
   if (existing) {
-    return Model.findByIdAndUpdate(existing._id, { $push: { members: { ...EMPTY_PERSON, ...person } } }, { new: true, runValidators: true });
+    const set = Object.entries(extra).reduce((all, [field, value]) => ({ ...all, ...prefixed(field, value) }), {});
+    const update = { $push: { members: { ...EMPTY_PERSON, ...person } } };
+    if (Object.keys(set).length) update.$set = set;
+    return Model.findByIdAndUpdate(existing._id, update, { new: true, runValidators: true });
   }
-  return Model.create({ ...key, members: [{ ...EMPTY_PERSON, ...person }] });
+  return Model.create({ ...key, ...extra, members: [{ ...EMPTY_PERSON, ...person }] });
 };
 
 // Takes a person off a record; a record left with nobody (and no headquarters)
@@ -459,7 +474,9 @@ const peopleHandlers = (group) => ({
       if (missing) return fail(res, 400, missing);
       const { error, person } = readPerson(req.body, { isNew: true });
       if (error) return fail(res, 400, error);
-      const response = await pushPerson(group, key, person);
+      const { error: extraError, extra } = group.readExtra(req.body);
+      if (extraError) return fail(res, 400, extraError);
+      const response = await pushPerson(group, key, person, extra);
       res.status(200).json({ success: true, message: "Coordinator added successfully", response });
     } catch (err) {
       console.log(err);
