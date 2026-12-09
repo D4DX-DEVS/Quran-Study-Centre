@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
 import withLayout from "../../layout";
 import { getData } from "../../../../backend/api";
@@ -6,6 +6,8 @@ import Header from "../Header";
 import Footer from "../footer/footer";
 import { reveal } from "../scrollReveal";
 import { usePageSeo } from "../../../../utils/seo";
+import { UserRound } from "lucide-react";
+import { FilterBar, RowList, RowHead, Row, RowTitle, Muted, PersonInline, HqInline, NoMatch, genderChip, genderMatches, hasPerson, matchesText, sameDistrict, districtLabels, singleLine } from "./listing";
 
 const CDN = import.meta.env.VITE_APP_CDN || "";
 
@@ -66,12 +68,12 @@ const HeroDescription = styled.p`
 `;
 
 const SectionWrap = styled.section`
-  margin: 0 auto 36px;
+  margin: 0 auto 28px;
 `;
 
 const SectionHead = styled.div`
   text-align: center;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 `;
 
 const SectionEyebrow = styled.span`
@@ -82,7 +84,7 @@ const SectionEyebrow = styled.span`
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #1d4ed8;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 `;
 
 const SectionTitle = styled.h2`
@@ -98,45 +100,44 @@ const SectionTitle = styled.h2`
     width: 56px;
     height: 3px;
     background: linear-gradient(90deg, #1d4ed8, #3b6ff0);
-    margin: 10px auto 0;
+    margin: 8px auto 0;
     border-radius: 4px;
   }
 `;
 
 const StateGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--landing-grid-gap);
-
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
-  }
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
 `;
 
+// Compact horizontal card: photo on the left, details on the right.
 const StateCard = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 14px;
   background: #ffffff;
-  border-radius: var(--landing-card-radius);
+  border-radius: var(--landing-card-radius-sm);
   box-shadow: var(--landing-card-shadow);
-  padding: 24px 20px;
-  text-align: center;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  padding: 14px 16px;
+  transition: box-shadow 0.2s ease;
 
   &:hover {
-    transform: translateY(-2px);
     box-shadow: var(--landing-card-shadow-hover);
   }
 `;
 
 const StatePhoto = styled.div`
-  width: 84px;
-  height: 84px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  margin: 0 auto 14px;
   overflow: hidden;
   background: #eef3fc;
+  color: #94a3b8;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 
   img {
     width: 100%;
@@ -147,121 +148,27 @@ const StatePhoto = styled.div`
 
 const StateName = styled.div`
   font-family: "Fraunces", serif;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   color: #0f2743;
-  margin-bottom: 4px;
+  overflow-wrap: anywhere;
 `;
 
 const StatePosition = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   font-family: "Manrope", sans-serif;
   font-size: 13px;
   font-weight: 700;
   color: #1d4ed8;
+  margin-top: 2px;
 `;
-
-const CoordGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 14px;
-
-  @media (max-width: 1100px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  @media (max-width: 700px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  @media (max-width: 460px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
-const CoordCard = styled.div`
-  background: #ffffff;
-  border-radius: var(--landing-card-radius-sm);
-  overflow: hidden;
-  box-shadow: var(--landing-card-shadow);
-`;
-
-const CoordHeader = styled.div`
-  background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
-  color: #ffffff;
-  font-family: "Manrope", sans-serif;
-  font-size: 14px;
-  font-weight: 800;
-  padding: 12px 14px;
-`;
-
-const CoordBody = styled.div`
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-`;
-
-const CoordRow = styled.div`
-  font-family: "Manrope", sans-serif;
-
-  .coord-name {
-    font-size: 13px;
-    font-weight: 700;
-    color: #0f2743;
-  }
-  .coord-phone {
-    font-size: 12px;
-    color: #6b7d9e;
-    margin-top: 2px;
-  }
-`;
-
-const CoordHeadquarters = styled.div`
-  font-family: "Manrope", sans-serif;
-  border-top: 1px solid #e6ecf5;
-  padding-top: 10px;
-
-  .hq-label {
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #1d4ed8;
-    margin-bottom: 4px;
-  }
-  .hq-name {
-    font-size: 13px;
-    font-weight: 700;
-    color: #0f2743;
-  }
-  .hq-address {
-    font-size: 12px;
-    line-height: 1.5;
-    color: #6b7d9e;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-  }
-`;
-
-
-// Small Male / Female tag; nothing is shown for entries without it.
-const GenderChip = styled.span`
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: #eef3fc;
-  color: #294a96;
-  font-family: "Manrope", sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  vertical-align: middle;
-`;
-
-const genderChip = (gender) => (gender === "Male" || gender === "Female" ? <GenderChip>{gender}</GenderChip> : null);
 
 const EmptyState = styled.div`
   text-align: center;
-  padding: 22px;
+  padding: 18px;
   color: #6b7d9e;
   font-family: "Manrope", sans-serif;
   font-size: 14px;
@@ -276,12 +183,19 @@ const STATE_ROLES = [
   { key: "coordinator2", fallback: "Coordinator" },
 ];
 
+const COORDINATOR_KEYS = ["coordinator1", "coordinator2"];
+const DISTRICT_COLS = "minmax(130px, 0.8fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.4fr)";
+const AREA_COLS = "minmax(130px, 0.8fr) minmax(110px, 0.6fr) minmax(0, 1.2fr) minmax(0, 1.2fr)";
+
 const Leadership = (props) => {
   usePageSeo({ title: "Leadership - Quran Study Centre Kerala", description: "The state, district and area leadership of Quran Study Centre Kerala (QSC)." });
   const [stateLeadership, setStateLeadership] = useState({});
   const [districts, setDistricts] = useState([]);
   const [areas, setAreas] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [gender, setGender] = useState("");
+  const [district, setDistrict] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -306,6 +220,28 @@ const Leadership = (props) => {
   }, []);
 
   const stateCards = STATE_ROLES.map((role) => stateLeadership[role.key]).filter((person) => person && (person.name || person.photo));
+  const districtOptions = useMemo(() => districtLabels([...districts.map((d) => d.districtName), ...areas.map((a) => a.districtName)]), [districts, areas]);
+
+  // Coordinators shown in a row: those matching the Male / Female filter.
+  const peopleIn = (row) => COORDINATOR_KEYS.map((key) => row[key]).filter((person) => hasPerson(person) && genderMatches(person, gender));
+
+  // State leaders serve every district, so the District filter does not hide them.
+  const shownState = stateCards.filter((person) => genderMatches(person, gender) && matchesText(search, [person.name, person.position, person.phone]));
+  const shownDistricts = districts.filter((row) => {
+    if (district && !sameDistrict(row.districtName, district)) return false;
+    if (gender && peopleIn(row).length === 0) return false;
+    return matchesText(search, [row.districtName, row.headquarters?.name, row.headquarters?.address, ...COORDINATOR_KEYS.flatMap((key) => [row[key]?.name, row[key]?.phone])]);
+  });
+  const shownAreas = areas.filter((row) => {
+    if (district && !sameDistrict(row.districtName, district)) return false;
+    if (gender && peopleIn(row).length === 0) return false;
+    return matchesText(search, [row.areaName, row.districtName, ...COORDINATOR_KEYS.flatMap((key) => [row[key]?.name, row[key]?.phone])]);
+  });
+  const total = stateCards.length + districts.length + areas.length;
+  const shown = shownState.length + shownDistricts.length + shownAreas.length;
+
+  // A coordinator cell: hidden (dash) when the Male / Female filter excludes that person.
+  const cell = (person) => (hasPerson(person) && genderMatches(person, gender) ? <PersonInline person={person} /> : <Muted>—</Muted>);
 
   return (
     <>
@@ -327,6 +263,19 @@ const Leadership = (props) => {
             <EmptyState>Loading leadership details…</EmptyState>
           ) : (
             <>
+              <FilterBar
+                search={search}
+                onSearch={setSearch}
+                gender={gender}
+                onGender={setGender}
+                district={district}
+                onDistrict={setDistrict}
+                districts={districtOptions}
+                shown={shown}
+                total={total}
+                placeholder="Search by name, district, area or mobile"
+              />
+
               <SectionWrap>
                 <SectionHead ref={reveal}>
                   <SectionEyebrow>State Leaders</SectionEyebrow>
@@ -334,18 +283,20 @@ const Leadership = (props) => {
                 </SectionHead>
                 {stateCards.length === 0 ? (
                   <EmptyState>State leadership details will be published soon.</EmptyState>
+                ) : shownState.length === 0 ? (
+                  <NoMatch>No state leaders match the filters.</NoMatch>
                 ) : (
                   <StateGrid>
-                    {stateCards.map((person, index) => (
-                      <StateCard key={index} ref={reveal}>
-                        <StatePhoto>
-                          {person.photo ? <img src={`${CDN}${person.photo}`} alt={person.name} /> : null}
-                        </StatePhoto>
-                        <StateName>{person.name}</StateName>
-                        <StatePosition>
-                          {person.position}
-                          {genderChip(person.gender)}
-                        </StatePosition>
+                    {shownState.map((person, index) => (
+                      <StateCard key={index}>
+                        <StatePhoto>{person.photo ? <img src={`${CDN}${person.photo}`} alt={person.name} /> : <UserRound size={26} />}</StatePhoto>
+                        <div style={{ minWidth: 0 }}>
+                          <StateName>{person.name}</StateName>
+                          <StatePosition>
+                            {person.position}
+                            {genderChip(person.gender)}
+                          </StatePosition>
+                        </div>
                       </StateCard>
                     ))}
                   </StateGrid>
@@ -359,37 +310,32 @@ const Leadership = (props) => {
                 </SectionHead>
                 {districts.length === 0 ? (
                   <EmptyState>No district coordinators added yet.</EmptyState>
+                ) : shownDistricts.length === 0 ? (
+                  <NoMatch>No district coordinators match the filters.</NoMatch>
                 ) : (
-                  <CoordGrid ref={reveal}>
-                    {districts.map((district) => (
-                      <CoordCard key={district._id}>
-                        <CoordHeader>{district.districtName}</CoordHeader>
-                        <CoordBody>
-                          <CoordRow>
-                            <div className="coord-name">
-                              {district.coordinator1?.name || "—"}
-                              {genderChip(district.coordinator1?.gender)}
-                            </div>
-                            <div className="coord-phone">{district.coordinator1?.phone || "—"}</div>
-                          </CoordRow>
-                          <CoordRow>
-                            <div className="coord-name">
-                              {district.coordinator2?.name || "—"}
-                              {genderChip(district.coordinator2?.gender)}
-                            </div>
-                            <div className="coord-phone">{district.coordinator2?.phone || "—"}</div>
-                          </CoordRow>
-                          {(district.headquarters?.name || district.headquarters?.address) && (
-                            <CoordHeadquarters>
-                              <div className="hq-label">Headquarters</div>
-                              {district.headquarters?.name && <div className="hq-name">{district.headquarters.name}</div>}
-                              {district.headquarters?.address && <div className="hq-address">{district.headquarters.address}</div>}
-                            </CoordHeadquarters>
-                          )}
-                        </CoordBody>
-                      </CoordCard>
+                  <RowList>
+                    <RowHead $cols={DISTRICT_COLS}>
+                      <div>District</div>
+                      <div>Coordinator 1</div>
+                      <div>Coordinator 2</div>
+                      <div>Headquarters</div>
+                    </RowHead>
+                    {shownDistricts.map((row) => (
+                      <Row key={row._id} $cols={DISTRICT_COLS}>
+                        <RowTitle>{row.districtName}</RowTitle>
+                        {cell(row.coordinator1)}
+                        {cell(row.coordinator2)}
+                        {row.headquarters?.name || row.headquarters?.address ? (
+                          <HqInline>
+                            {row.headquarters?.name && <div className="hq-name">{row.headquarters.name}</div>}
+                            {row.headquarters?.address && <div className="hq-address">{singleLine(row.headquarters.address)}</div>}
+                          </HqInline>
+                        ) : (
+                          <Muted>—</Muted>
+                        )}
+                      </Row>
                     ))}
-                  </CoordGrid>
+                  </RowList>
                 )}
               </SectionWrap>
 
@@ -400,30 +346,25 @@ const Leadership = (props) => {
                 </SectionHead>
                 {areas.length === 0 ? (
                   <EmptyState>No area coordinators added yet.</EmptyState>
+                ) : shownAreas.length === 0 ? (
+                  <NoMatch>No area coordinators match the filters.</NoMatch>
                 ) : (
-                  <CoordGrid ref={reveal}>
-                    {areas.map((area) => (
-                      <CoordCard key={area._id}>
-                        <CoordHeader>{area.areaName}</CoordHeader>
-                        <CoordBody>
-                          <CoordRow>
-                            <div className="coord-name">
-                              {area.coordinator1?.name || "—"}
-                              {genderChip(area.coordinator1?.gender)}
-                            </div>
-                            <div className="coord-phone">{area.coordinator1?.phone || "—"}</div>
-                          </CoordRow>
-                          <CoordRow>
-                            <div className="coord-name">
-                              {area.coordinator2?.name || "—"}
-                              {genderChip(area.coordinator2?.gender)}
-                            </div>
-                            <div className="coord-phone">{area.coordinator2?.phone || "—"}</div>
-                          </CoordRow>
-                        </CoordBody>
-                      </CoordCard>
+                  <RowList>
+                    <RowHead $cols={AREA_COLS}>
+                      <div>Area</div>
+                      <div>District</div>
+                      <div>Coordinator 1</div>
+                      <div>Coordinator 2</div>
+                    </RowHead>
+                    {shownAreas.map((row) => (
+                      <Row key={row._id} $cols={AREA_COLS}>
+                        <RowTitle>{row.areaName}</RowTitle>
+                        {row.districtName ? <span style={{ fontSize: 13, color: "#334155", fontWeight: 600 }}>{row.districtName}</span> : <Muted>—</Muted>}
+                        {cell(row.coordinator1)}
+                        {cell(row.coordinator2)}
+                      </Row>
                     ))}
-                  </CoordGrid>
+                  </RowList>
                 )}
               </SectionWrap>
             </>

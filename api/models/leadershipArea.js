@@ -29,6 +29,8 @@ const CoordinatorSchema = new mongoose.Schema(
 const LeadershipAreaSchema = new mongoose.Schema(
   {
     areaName: { type: String, required: true, trim: true },
+    // Optional district the area belongs to (used by the District filter); empty for older areas.
+    districtName: { type: String, default: "", trim: true },
     coordinator1: { type: CoordinatorSchema, default: () => ({}) },
     coordinator2: { type: CoordinatorSchema, default: () => ({}) },
   },

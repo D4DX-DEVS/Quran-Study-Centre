@@ -13,6 +13,8 @@ import {
   UserX,
   Undo2,
   Phone,
+  Search,
+  X,
 } from "lucide-react";
 import Layout from "../../../core/layout";
 import { Container } from "../../../core/layout/styels";
@@ -73,6 +75,83 @@ const GenderTag = ({ gender }) =>
   GENDER_OPTIONS.includes(gender) ? (
     <span className="ml-1.5 inline-block align-middle px-1.5 py-px text-[10px] font-semibold rounded bg-slate-100 text-slate-600">{gender}</span>
   ) : null;
+
+const filterSelectCls =
+  "w-full sm:w-auto px-3 py-2 text-sm rounded-md border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#294A96]/20 focus:border-[#294A96]";
+
+const matchesText = (needle, values) => {
+  const n = (needle || "").trim().toLowerCase();
+  return !n || values.some((v) => (v || "").toString().toLowerCase().includes(n));
+};
+const sameDistrict = (a, b) => (a || "").trim().toUpperCase() === (b || "").trim().toUpperCase();
+const districtLabels = (labels) => {
+  const seen = new Map();
+  labels.forEach((label) => {
+    const text = (label || "").trim();
+    if (text && !seen.has(text.toUpperCase())) seen.set(text.toUpperCase(), text);
+  });
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
+};
+const singleLine = (text) => (text || "").replace(/\s*\n+\s*/g, ", ");
+
+// Filter bar in the same layout as the other listing pages (search, selects,
+// "Showing X of Y"); the tab's primary action sits at its right end.
+const ListFilterBar = ({ search, onSearch, placeholder, gender, onGender, district, onDistrict, districts = [], shown, total, children }) => {
+  const active = !!(search || gender || district);
+  return (
+    <div className="bg-white rounded-lg border border-slate-200 p-3 mb-3 flex flex-wrap items-center gap-2.5">
+      <div className="relative w-full sm:flex-1 sm:min-w-[220px]">
+        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => onSearch(e.target.value)}
+          placeholder={placeholder}
+          aria-label="Search"
+          className="w-full pl-9 pr-3 py-2 text-sm rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#294A96]/20 focus:border-[#294A96]"
+        />
+      </div>
+      <select value={gender} onChange={(e) => onGender(e.target.value)} aria-label="Filter by Male / Female" className={`${filterSelectCls} sm:max-w-[140px]`}>
+        <option value="">All genders</option>
+        {GENDER_OPTIONS.map((g) => (
+          <option key={g} value={g}>
+            {g}
+          </option>
+        ))}
+      </select>
+      {onDistrict && (
+        <select value={district} onChange={(e) => onDistrict(e.target.value)} aria-label="Filter by district" className={`${filterSelectCls} sm:max-w-[190px]`}>
+          <option value="">All districts</option>
+          {districts.map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </select>
+      )}
+      {active && (
+        <button
+          type="button"
+          onClick={() => {
+            onSearch("");
+            onGender("");
+            onDistrict?.("");
+          }}
+          className="inline-flex items-center gap-1 px-2.5 py-2 text-sm rounded-md border border-slate-200 text-slate-600 bg-white hover:bg-slate-50"
+        >
+          <X size={13} />
+          Clear
+        </button>
+      )}
+      <div className="w-full sm:w-auto sm:ml-auto flex items-center justify-between gap-3">
+        <span className="text-xs text-slate-500 whitespace-nowrap">
+          Showing <span className="font-semibold text-slate-700">{shown}</span> of <span className="font-semibold text-slate-700">{total}</span>
+        </span>
+        {children}
+      </div>
+    </div>
+  );
+};
 
 const TABS = [
   { key: "state", label: "State Leadership", icon: Users },
@@ -210,6 +289,7 @@ const Leadership = (props) => {
             nameField="areaName"
             nameLabel="Area Name"
             entityLabel="Area"
+            withDistrict
             setMessage={props.setMessage}
             addPrivilege={props.addPrivilege}
             updatePrivilege={props.updatePrivilege}
@@ -233,6 +313,8 @@ const StateLeadershipTab = ({ setMessage }) => {
   // Slots marked "Remove person" (term/tenure change); emptied on save.
   const [cleared, setCleared] = useState({});
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [genderFilter, setGenderFilter] = useState("");
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
@@ -320,9 +402,25 @@ const StateLeadershipTab = ({ setMessage }) => {
     return <div className="p-10 text-center text-sm text-slate-500 bg-white rounded-lg border border-slate-200">Loading content…</div>;
   }
 
+  // Filters only hide sections; hidden sections keep their edits and still save.
+  const roleVisible = (role) => {
+    const person = form[role.key];
+    if (genderFilter && person.gender !== genderFilter) return false;
+    return matchesText(search, [role.label, person.name, person.position, person.phone]);
+  };
+  const visibleCount = STATE_ROLES.filter(roleVisible).length;
+
   return (
-    <div className="space-y-6">
-      <div className="flex justify-end">
+    <div className="space-y-3">
+      <ListFilterBar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Search by name, position or mobile"
+        gender={genderFilter}
+        onGender={setGenderFilter}
+        shown={visibleCount}
+        total={STATE_ROLES.length}
+      >
         <button
           type="button"
           onClick={save}
@@ -332,11 +430,15 @@ const StateLeadershipTab = ({ setMessage }) => {
           <Save size={14} />
           {saving ? "Saving…" : "Save changes"}
         </button>
-      </div>
+      </ListFilterBar>
+
+      {visibleCount === 0 && (
+        <div className="p-6 text-center text-sm text-slate-500 bg-white rounded-lg border border-dashed border-slate-300">No one matches the filters.</div>
+      )}
 
       {STATE_ROLES.map((role) => (
-        <section key={role.key} className="bg-white rounded-lg border border-slate-200 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <section key={role.key} className={`bg-white rounded-lg border border-slate-200 px-4 py-3 ${roleVisible(role) ? "" : "hidden"}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <h3 className="text-sm font-semibold text-slate-800">{role.label}</h3>
             {cleared[role.key] ? (
               <button
@@ -366,8 +468,9 @@ const StateLeadershipTab = ({ setMessage }) => {
               {form[role.key].name ? <strong>{form[role.key].name}</strong> : "This person"}'s photo, name, position, Male / Female and mobile number will be removed when you save. Add the new person's details after saving.
             </p>
           ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-[auto_minmax(0,1fr)] gap-4 items-center">
             <ImageField
+              compact
               label="Photo"
               existingUrl={form[role.key].photo ? `${CDN}${form[role.key].photo}` : ""}
               file={files[role.key]}
@@ -381,7 +484,7 @@ const StateLeadershipTab = ({ setMessage }) => {
                 setFiles((prev) => ({ ...prev, [role.key]: null }));
               }}
             />
-            <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end">
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">Name</label>
                 <input type="text" value={form[role.key].name} onChange={handleField(role.key, "name")} className={inputCls} placeholder="Full name" />
@@ -415,10 +518,12 @@ const StateLeadershipTab = ({ setMessage }) => {
         </section>
       ))}
 
-      <section className="bg-white rounded-lg border border-slate-200 p-5">
-        <h3 className="text-sm font-semibold text-slate-800 mb-1">State Headquarters</h3>
-        <p className="text-xs text-slate-500 mb-4">Shown with the State Coordinators in the public Coordinator Directory.</p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <section className="bg-white rounded-lg border border-slate-200 px-4 py-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-2">
+          <h3 className="text-sm font-semibold text-slate-800">State Headquarters</h3>
+          <p className="text-xs text-slate-500">Shown with the State Coordinators in the public Coordinator Directory.</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">Office name</label>
             <input
@@ -432,7 +537,7 @@ const StateLeadershipTab = ({ setMessage }) => {
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">Address</label>
             <textarea
-              rows={3}
+              rows={2}
               maxLength={HQ_ADDRESS_MAX}
               value={headquarters.address}
               onChange={(e) => setHeadquarters((prev) => ({ ...prev, address: e.target.value }))}
@@ -446,7 +551,7 @@ const StateLeadershipTab = ({ setMessage }) => {
   );
 };
 
-const ImageField = ({ label, existingUrl, file, onChange, removed, onRemove }) => {
+const ImageField = ({ label, existingUrl, file, onChange, removed, onRemove, compact = false }) => {
   const inputRef = useRef(null);
   const previewUrl = useMemo(() => {
     if (file) return URL.createObjectURL(file);
@@ -467,7 +572,9 @@ const ImageField = ({ label, existingUrl, file, onChange, removed, onRemove }) =
         <span>{label}</span>
       </label>
       <div className="flex items-stretch gap-3">
-        <div className="w-24 h-24 rounded-full bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
+        <div
+          className={`${compact ? "w-16 h-16" : "w-24 h-24"} rounded-full bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center overflow-hidden shrink-0`}
+        >
           {previewUrl ? <img src={previewUrl} alt={label} className="w-full h-full object-cover" /> : <span className="text-[11px] text-slate-400">No photo</span>}
         </div>
         <div className="flex-1 flex flex-col justify-center min-w-0 gap-2">
@@ -514,18 +621,59 @@ const EMPTY_COORDINATOR_FORM = {
   coordinator1: { name: "", phone: "", photo: "", gender: "" },
   coordinator2: { name: "", phone: "", photo: "", gender: "" },
   headquarters: { name: "", address: "" },
+  district: "",
 };
 
 const COORDINATOR_KEYS = ["coordinator1", "coordinator2"];
 
 const CoordinatorAvatar = ({ photo, name }) => (
-  <div className="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
-    {photo ? <img src={`${CDN}${photo}`} alt={name || "Coordinator"} className="w-full h-full object-cover" /> : <Users size={16} className="text-slate-400" />}
+  <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+    {photo ? <img src={`${CDN}${photo}`} alt={name || "Coordinator"} className="w-full h-full object-cover" /> : <Users size={14} className="text-slate-400" />}
   </div>
 );
 
-const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadquarters = false, withPhotos = false, setMessage, addPrivilege, updatePrivilege, delPrivilege }) => {
+// Wide-screen column layouts (static class names so Tailwind keeps them).
+const DISTRICT_ROW_COLS = "lg:grid-cols-[minmax(130px,0.8fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1.4fr)_64px]";
+const AREA_ROW_COLS = "lg:grid-cols-[minmax(130px,0.9fr)_minmax(110px,0.7fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_64px]";
+
+// One coordinator on a single line: [photo] name [tag] · mobile. Faded when the
+// Male / Female filter does not match this person.
+const CoordinatorCell = ({ person, index, withPhotos, faded }) => (
+  <div className={`flex items-center gap-2 min-w-0 ${faded ? "opacity-40" : ""}`}>
+    <span className="lg:hidden w-24 shrink-0 text-[11px] font-medium text-slate-400">Coordinator {index + 1}</span>
+    {withPhotos && <CoordinatorAvatar photo={person?.photo} name={person?.name} />}
+    {person?.name || person?.phone ? (
+      <div className="min-w-0 text-sm leading-snug flex flex-wrap items-center gap-x-2">
+        <span className="text-slate-800 [overflow-wrap:anywhere]">
+          {person.name || "—"}
+          <GenderTag gender={person.gender} />
+        </span>
+        <span className="text-xs text-slate-500 whitespace-nowrap">{person.phone || "No mobile"}</span>
+      </div>
+    ) : (
+      <span className="text-sm text-slate-400">—</span>
+    )}
+  </div>
+);
+
+const CoordinatorTab = ({
+  resource,
+  nameField,
+  nameLabel,
+  entityLabel,
+  withHeadquarters = false,
+  withPhotos = false,
+  withDistrict = false,
+  setMessage,
+  addPrivilege,
+  updatePrivilege,
+  delPrivilege,
+}) => {
   const [rows, setRows] = useState([]);
+  const [search, setSearch] = useState("");
+  const [genderFilter, setGenderFilter] = useState("");
+  const [districtFilter, setDistrictFilter] = useState("");
+  const [districtChoices, setDistrictChoices] = useState([]);
   const [photoFiles, setPhotoFiles] = useState({});
   const [photoRemoved, setPhotoRemoved] = useState({});
   const [loading, setLoading] = useState(true);
@@ -551,6 +699,37 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
     load();
   }, [resource]);
 
+  // Areas pick their district from the district list used across the site.
+  useEffect(() => {
+    if (!withDistrict) return;
+    let cancelled = false;
+    getData({}, "district/select")
+      .then((res) => {
+        if (cancelled) return;
+        const list = Array.isArray(res?.data) ? res.data : res?.data?.response || [];
+        setDistrictChoices(list.map((d) => d.value).filter(Boolean));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [withDistrict]);
+
+  // District records are named by their district; areas carry an optional one.
+  const districtOf = (row) => row.districtName || "";
+  const districtOptions = useMemo(() => districtLabels(rows.map(districtOf)), [rows]);
+  const filteredRows = rows.filter((row) => {
+    if (districtFilter && !sameDistrict(districtOf(row), districtFilter)) return false;
+    if (genderFilter && !COORDINATOR_KEYS.some((key) => row[key]?.gender === genderFilter)) return false;
+    return matchesText(search, [
+      row[nameField],
+      districtOf(row),
+      row.headquarters?.name,
+      row.headquarters?.address,
+      ...COORDINATOR_KEYS.flatMap((key) => [row[key]?.name, row[key]?.phone]),
+    ]);
+  });
+
   const resetPhotos = () => {
     setPhotoFiles({});
     setPhotoRemoved({});
@@ -569,6 +748,7 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
       coordinator1: { name: row.coordinator1?.name || "", phone: row.coordinator1?.phone || "", photo: row.coordinator1?.photo || "", gender: row.coordinator1?.gender || "" },
       coordinator2: { name: row.coordinator2?.name || "", phone: row.coordinator2?.phone || "", photo: row.coordinator2?.photo || "", gender: row.coordinator2?.gender || "" },
       headquarters: { name: row.headquarters?.name || "", address: row.headquarters?.address || "" },
+      district: row.districtName || "",
     });
     resetPhotos();
     setModalMode("edit");
@@ -617,6 +797,9 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
       if (withHeadquarters) {
         payload.headquarters = { name: formValues.headquarters.name.trim(), address: formValues.headquarters.address.trim() };
       }
+      if (withDistrict) {
+        payload.districtName = (formValues.district || "").trim();
+      }
       if (withPhotos) {
         COORDINATOR_KEYS.forEach((coordKey) => {
           const flag = `remove${coordKey.charAt(0).toUpperCase() + coordKey.slice(1)}Photo`;
@@ -662,9 +845,22 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
     }
   };
 
+  const rowCols = withDistrict ? AREA_ROW_COLS : DISTRICT_ROW_COLS;
+
   return (
     <div>
-      <div className="flex justify-end mb-4">
+      <ListFilterBar
+        search={search}
+        onSearch={setSearch}
+        placeholder={withDistrict ? "Search by area, district, coordinator or mobile" : "Search by district, coordinator, mobile or headquarters"}
+        gender={genderFilter}
+        onGender={setGenderFilter}
+        district={districtFilter}
+        onDistrict={setDistrictFilter}
+        districts={districtOptions}
+        shown={filteredRows.length}
+        total={rows.length}
+      >
         {addPrivilege !== false && (
           <button
             type="button"
@@ -675,61 +871,85 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
             Add {entityLabel}
           </button>
         )}
-      </div>
+      </ListFilterBar>
 
       {loading ? (
         <div className="p-10 text-center text-sm text-slate-500 bg-white rounded-lg border border-slate-200">Loading…</div>
       ) : rows.length === 0 ? (
         <div className="p-10 text-center text-sm text-slate-500 bg-white rounded-lg border border-dashed border-slate-300">No {entityLabel.toLowerCase()} coordinators added yet.</div>
+      ) : filteredRows.length === 0 ? (
+        <div className="p-6 text-center text-sm text-slate-500 bg-white rounded-lg border border-dashed border-slate-300">No {entityLabel.toLowerCase()} matches the filters.</div>
       ) : (
-        <div className={`grid gap-4 ${withHeadquarters ? "grid-cols-[repeat(auto-fit,minmax(260px,1fr))]" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"}`}>
-          {rows.map((row) => (
-            <div key={row._id} className="min-w-0 bg-white rounded-lg border border-slate-200 overflow-hidden">
-              <div className="bg-[#294A96] text-white px-4 py-2.5 text-sm font-semibold flex items-center justify-between gap-2">
-                <span className="min-w-0 [overflow-wrap:anywhere]">{row[nameField]}</span>
-                <div className="flex items-center gap-1 shrink-0">
-                  {updatePrivilege !== false && (
-                    <button type="button" onClick={() => openEditModal(row)} className="p-1 rounded hover:bg-white/20">
-                      <PencilLine size={14} />
-                    </button>
-                  )}
-                  {delPrivilege !== false && (
-                    <button type="button" onClick={() => setDeleteTarget(row)} className="p-1 rounded hover:bg-white/20">
-                      <Trash2 size={14} />
-                    </button>
-                  )}
+        <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+          <div className={`hidden lg:grid ${rowCols} gap-3 px-4 py-2 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-500`}>
+            <div>{entityLabel}</div>
+            {withDistrict && <div>District</div>}
+            <div>Coordinator 1</div>
+            <div>Coordinator 2</div>
+            {withHeadquarters && <div>Headquarters</div>}
+            <div className="text-right">Actions</div>
+          </div>
+          <ul className="divide-y divide-slate-100">
+            {filteredRows.map((row) => (
+              <li key={row._id} className={`grid grid-cols-1 ${rowCols} gap-x-3 gap-y-1.5 items-center px-4 py-2.5 hover:bg-slate-50/70`}>
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <span className="text-sm font-semibold text-slate-800 [overflow-wrap:anywhere]">{row[nameField]}</span>
                 </div>
-              </div>
-              <div className="p-4 flex flex-col gap-3 text-sm">
-                {COORDINATOR_KEYS.map((coordKey, index) => (
-                  <div key={coordKey} className="flex items-start gap-3">
-                    {withPhotos && <CoordinatorAvatar photo={row[coordKey]?.photo} name={row[coordKey]?.name} />}
-                    <div className="min-w-0">
-                      <div className="text-xs font-medium text-slate-500">Coordinator {index + 1}</div>
-                      <div className="text-slate-800">
-                        {row[coordKey]?.name || "—"}
-                        <GenderTag gender={row[coordKey]?.gender} />
-                      </div>
-                      <div className="text-slate-500">{row[coordKey]?.phone || "—"}</div>
-                    </div>
+                {withDistrict && (
+                  <div className="flex items-center gap-2 min-w-0 text-sm">
+                    <span className="lg:hidden w-24 shrink-0 text-[11px] font-medium text-slate-400">District</span>
+                    {row.districtName ? <span className="text-slate-700 [overflow-wrap:anywhere]">{row.districtName}</span> : <span className="text-slate-400">Not set</span>}
                   </div>
+                )}
+                {COORDINATOR_KEYS.map((coordKey, index) => (
+                  <CoordinatorCell
+                    key={coordKey}
+                    person={row[coordKey]}
+                    index={index}
+                    withPhotos={withPhotos}
+                    faded={!!genderFilter && row[coordKey]?.gender !== genderFilter}
+                  />
                 ))}
                 {withHeadquarters && (
-                  <div className="pt-3 border-t border-slate-100">
-                    <div className="text-xs font-medium text-slate-500">Headquarters</div>
+                  <div className="flex items-start gap-2 min-w-0 text-sm">
+                    <span className="lg:hidden w-24 shrink-0 text-[11px] font-medium text-slate-400 pt-0.5">Headquarters</span>
                     {row.headquarters?.name || row.headquarters?.address ? (
-                      <>
+                      <div className="min-w-0 leading-snug">
                         {row.headquarters?.name && <div className="text-slate-800 [overflow-wrap:anywhere]">{row.headquarters.name}</div>}
-                        {row.headquarters?.address && <div className="text-slate-500 whitespace-pre-line [overflow-wrap:anywhere]">{row.headquarters.address}</div>}
-                      </>
+                        {row.headquarters?.address && <div className="text-xs text-slate-500 [overflow-wrap:anywhere]">{singleLine(row.headquarters.address)}</div>}
+                      </div>
                     ) : (
-                      <div className="text-slate-400">Not added yet</div>
+                      <span className="text-slate-400">Not added yet</span>
                     )}
                   </div>
                 )}
-              </div>
-            </div>
-          ))}
+                <div className="flex items-center justify-end gap-1">
+                  {updatePrivilege !== false && (
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(row)}
+                      aria-label={`Edit ${row[nameField]}`}
+                      title="Edit"
+                      className="p-1.5 rounded text-slate-500 hover:text-[#294A96] hover:bg-[#294A96]/10"
+                    >
+                      <PencilLine size={15} />
+                    </button>
+                  )}
+                  {delPrivilege !== false && (
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(row)}
+                      aria-label={`Delete ${row[nameField]}`}
+                      title="Delete"
+                      className="p-1.5 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -753,6 +973,28 @@ const CoordinatorTab = ({ resource, nameField, nameLabel, entityLabel, withHeadq
                   required
                 />
               </div>
+
+              {withDistrict && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">District</label>
+                  <select
+                    value={formValues.district}
+                    onChange={(e) => setFormValues((prev) => ({ ...prev, district: e.target.value }))}
+                    className={inputCls}
+                    aria-label="District"
+                  >
+                    <option value="">Not set</option>
+                    {formValues.district && !districtChoices.some((d) => sameDistrict(d, formValues.district)) && (
+                      <option value={formValues.district}>{formValues.district}</option>
+                    )}
+                    {districtChoices.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {["coordinator1", "coordinator2"].map((coordKey, index) => (
                 <div key={coordKey} className="grid grid-cols-2 gap-3 p-3 rounded-md bg-slate-50 border border-slate-100">

@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
-import { Phone, MapPin, Search, UserRound } from "lucide-react";
+import { MapPin, UserRound } from "lucide-react";
 import withLayout from "../../layout";
 import { getData } from "../../../../backend/api";
 import Header from "../Header";
 import Footer from "../footer/footer";
 import { reveal } from "../scrollReveal";
 import { usePageSeo } from "../../../../utils/seo";
+import { FilterBar, RowList, RowHead, Row, RowTitle, Muted, PersonInline, HqInline, NoMatch, PhoneLink, genderChip, genderMatches, hasPerson, matchesText, sameDistrict, districtLabels, singleLine } from "../leadership/listing";
 
 // Public Coordinator Directory: the State Coordinators and every District's
 // coordinators with their mobile numbers and the district headquarters address.
@@ -71,12 +72,12 @@ const HeroDescription = styled.p`
 `;
 
 const SectionWrap = styled.section`
-  margin: 0 auto 40px;
+  margin: 0 auto 28px;
 `;
 
 const SectionHead = styled.div`
   text-align: center;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 `;
 
 const SectionTitle = styled.h2`
@@ -99,24 +100,41 @@ const SectionTitle = styled.h2`
 
 const StateGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 320px));
-  justify-content: center;
-  gap: var(--landing-grid-gap);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
 `;
 
+// Compact horizontal card: photo on the left, details on the right.
 const PersonCard = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 14px;
   background: #ffffff;
-  border-radius: var(--landing-card-radius);
+  border-radius: var(--landing-card-radius-sm);
   box-shadow: var(--landing-card-shadow);
-  padding: 22px 20px;
-  text-align: center;
+  padding: 14px 16px;
+  font-family: "Manrope", sans-serif;
+
+  .person-phone {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 4px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #294a96;
+    text-decoration: none;
+  }
+  .person-phone:hover {
+    color: #223d7b;
+    text-decoration: underline;
+  }
 `;
 
 const Photo = styled.div`
-  width: ${(p) => p.$size || 84}px;
-  height: ${(p) => p.$size || 84}px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
-  margin: ${(p) => (p.$inline ? "0" : "0 auto 12px")};
   overflow: hidden;
   background: #eef3fc;
   color: #94a3b8;
@@ -134,211 +152,62 @@ const Photo = styled.div`
 
 const PersonName = styled.div`
   font-family: "Fraunces", serif;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   color: #0f2743;
   overflow-wrap: anywhere;
 `;
 
 const PersonRole = styled.div`
-  font-family: "Manrope", sans-serif;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   font-weight: 700;
   color: #294a96;
   margin-top: 2px;
 `;
 
-const PhoneLink = styled.a`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: "Manrope", sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  color: #294a96;
-  text-decoration: none;
-  margin-top: 8px;
-  padding: 4px 0;
-
-  &:hover {
-    color: #223d7b;
-    text-decoration: underline;
-  }
-`;
-
 const HqCard = styled.div`
-  max-width: 680px;
-  margin: 18px auto 0;
+  margin: 12px 0 0;
   background: #ffffff;
   border-radius: var(--landing-card-radius-sm);
   box-shadow: var(--landing-card-shadow);
-  padding: 14px 18px;
+  padding: 10px 16px;
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: flex-start;
   font-family: "Manrope", sans-serif;
+  font-size: 13px;
 
   svg {
     color: #294a96;
     flex-shrink: 0;
     margin-top: 2px;
   }
-`;
-
-const HqText = styled.div`
-  min-width: 0;
-
   .hq-label {
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #294a96;
-    margin-bottom: 3px;
+    margin-right: 8px;
   }
   .hq-name {
-    font-size: 14px;
     font-weight: 700;
     color: #0f2743;
-    overflow-wrap: anywhere;
+    margin-right: 8px;
   }
   .hq-address {
-    font-size: 13px;
-    line-height: 1.55;
     color: #5b6b85;
-    white-space: pre-line;
     overflow-wrap: anywhere;
   }
 `;
-
-const SearchBar = styled.label`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 420px;
-  margin: 0 auto 20px;
-  background: #ffffff;
-  border: 1px solid #d4ddeb;
-  border-radius: 999px;
-  padding: 10px 16px;
-  color: #6b7d9e;
-
-  &:focus-within {
-    border-color: #294a96;
-    box-shadow: 0 0 0 3px rgba(41, 74, 150, 0.15);
-  }
-
-  input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    outline: none;
-    background: transparent;
-    font-family: "Manrope", sans-serif;
-    font-size: 14px;
-    color: #0f2743;
-  }
-`;
-
-const DistrictGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
-`;
-
-const DistrictCard = styled.div`
-  background: #ffffff;
-  border-radius: var(--landing-card-radius-sm);
-  overflow: hidden;
-  box-shadow: var(--landing-card-shadow);
-  display: flex;
-  flex-direction: column;
-`;
-
-const DistrictHeader = styled.h3`
-  background: #294a96;
-  color: #ffffff;
-  font-family: "Manrope", sans-serif;
-  font-size: 15px;
-  font-weight: 800;
-  padding: 12px 16px;
-  margin: 0;
-  overflow-wrap: anywhere;
-`;
-
-const DistrictBody = styled.div`
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  flex: 1;
-`;
-
-const CoordinatorRow = styled.div`
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  font-family: "Manrope", sans-serif;
-
-  .coord-name {
-    font-size: 14px;
-    font-weight: 700;
-    color: #0f2743;
-    overflow-wrap: anywhere;
-  }
-  .coord-role {
-    font-size: 11px;
-    font-weight: 700;
-    color: #6b7d9e;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-  ${PhoneLink} {
-    margin-top: 2px;
-    font-size: 13px;
-  }
-  .coord-nophone {
-    font-size: 13px;
-    color: #94a3b8;
-    margin-top: 2px;
-  }
-`;
-
-const DistrictHq = styled(HqText)`
-  border-top: 1px solid #e6ecf5;
-  padding-top: 12px;
-  margin-top: auto;
-  display: flex;
-  gap: 8px;
-
-  svg {
-    color: #294a96;
-    flex-shrink: 0;
-    margin-top: 2px;
-  }
-`;
-
-
-// Small Male / Female tag; nothing is shown for entries without it.
-const GenderChip = styled.span`
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: #eef3fc;
-  color: #294a96;
-  font-family: "Manrope", sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  vertical-align: middle;
-`;
-
-const genderChip = (gender) => (gender === "Male" || gender === "Female" ? <GenderChip>{gender}</GenderChip> : null);
 
 const EmptyState = styled.div`
   text-align: center;
-  padding: 22px;
+  padding: 18px;
   color: #6b7d9e;
   font-family: "Manrope", sans-serif;
   font-size: 14px;
@@ -347,23 +216,10 @@ const EmptyState = styled.div`
   border: 1px dashed #d4ddeb;
 `;
 
-const STATE_COORDINATOR_KEYS = ["coordinator1", "coordinator2"];
+const COORDINATOR_KEYS = ["coordinator1", "coordinator2"];
+const DISTRICT_COLS = "minmax(130px, 0.7fr) minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1.4fr)";
 
-const hasPerson = (person) => !!(person && (person.name || person.phone || person.photo));
 const hasHq = (hq) => !!(hq && (hq.name || hq.address));
-
-const PersonPhoto = ({ photo, name, size, inline }) => (
-  <Photo $size={size} $inline={inline}>
-    {photo ? <img src={`${CDN}${photo}`} alt={name || "Coordinator"} loading="lazy" /> : <UserRound size={Math.round((size || 84) / 2)} />}
-  </Photo>
-);
-
-const MobileLink = ({ phone }) => (
-  <PhoneLink href={`tel:+91${phone}`} aria-label={`Call ${phone}`}>
-    <Phone size={14} />
-    {phone}
-  </PhoneLink>
-);
 
 const Coordinators = (props) => {
   usePageSeo({
@@ -373,7 +229,9 @@ const Coordinators = (props) => {
   const [stateLeadership, setStateLeadership] = useState({});
   const [districts, setDistricts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [gender, setGender] = useState("");
+  const [district, setDistrict] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -390,16 +248,21 @@ const Coordinators = (props) => {
     };
   }, []);
 
-  const stateCoordinators = STATE_COORDINATOR_KEYS.map((key) => stateLeadership[key]).filter(hasPerson);
+  const stateCoordinators = COORDINATOR_KEYS.map((key) => stateLeadership[key]).filter(hasPerson);
   const stateHq = stateLeadership.headquarters;
+  const districtOptions = useMemo(() => districtLabels(districts.map((d) => d.districtName)), [districts]);
 
-  const filteredDistricts = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return districts;
-    return districts.filter((d) =>
-      [d.districtName, d.coordinator1?.name, d.coordinator2?.name, d.headquarters?.name, d.headquarters?.address].some((v) => (v || "").toLowerCase().includes(needle))
-    );
-  }, [districts, query]);
+  const peopleIn = (row) => COORDINATOR_KEYS.map((key) => row[key]).filter((person) => hasPerson(person) && genderMatches(person, gender));
+
+  // State Coordinators serve every district, so the District filter does not hide them.
+  const shownState = stateCoordinators.filter((person) => genderMatches(person, gender) && matchesText(search, [person.name, person.position, person.phone]));
+  const shownDistricts = districts.filter((row) => {
+    if (district && !sameDistrict(row.districtName, district)) return false;
+    if (gender && peopleIn(row).length === 0) return false;
+    return matchesText(search, [row.districtName, row.headquarters?.name, row.headquarters?.address, ...COORDINATOR_KEYS.flatMap((key) => [row[key]?.name, row[key]?.phone])]);
+  });
+
+  const cell = (person) => (hasPerson(person) && genderMatches(person, gender) ? <PersonInline person={person} withPhoto /> : <Muted>—</Muted>);
 
   return (
     <>
@@ -421,35 +284,52 @@ const Coordinators = (props) => {
             <EmptyState>Loading coordinator details…</EmptyState>
           ) : (
             <>
+              <FilterBar
+                search={search}
+                onSearch={setSearch}
+                gender={gender}
+                onGender={setGender}
+                district={district}
+                onDistrict={setDistrict}
+                districts={districtOptions}
+                shown={shownState.length + shownDistricts.length}
+                total={stateCoordinators.length + districts.length}
+                placeholder="Search by district, coordinator name or mobile"
+              />
+
               <SectionWrap>
                 <SectionHead ref={reveal}>
                   <SectionTitle>State Coordinators</SectionTitle>
                 </SectionHead>
                 {stateCoordinators.length === 0 ? (
                   <EmptyState>State coordinator details will be published soon.</EmptyState>
+                ) : shownState.length === 0 ? (
+                  <NoMatch>No state coordinators match the filters.</NoMatch>
                 ) : (
                   <StateGrid>
-                    {stateCoordinators.map((person, index) => (
-                      <PersonCard key={index} ref={reveal}>
-                        <PersonPhoto photo={person.photo} name={person.name} />
-                        <PersonName>{person.name || "—"}</PersonName>
-                        <PersonRole>
-                          {person.position || "State Coordinator"}
-                          {genderChip(person.gender)}
-                        </PersonRole>
-                        {person.phone && <MobileLink phone={person.phone} />}
+                    {shownState.map((person, index) => (
+                      <PersonCard key={index}>
+                        <Photo>{person.photo ? <img src={`${CDN}${person.photo}`} alt={person.name || "Coordinator"} loading="lazy" /> : <UserRound size={26} />}</Photo>
+                        <div style={{ minWidth: 0 }}>
+                          <PersonName>{person.name || "—"}</PersonName>
+                          <PersonRole>
+                            {person.position || "State Coordinator"}
+                            {genderChip(person.gender)}
+                          </PersonRole>
+                          {person.phone && <PhoneLink phone={person.phone} />}
+                        </div>
                       </PersonCard>
                     ))}
                   </StateGrid>
                 )}
                 {hasHq(stateHq) && (
-                  <HqCard ref={reveal}>
-                    <MapPin size={18} />
-                    <HqText>
-                      <div className="hq-label">State Headquarters</div>
-                      {stateHq.name && <div className="hq-name">{stateHq.name}</div>}
-                      {stateHq.address && <div className="hq-address">{stateHq.address}</div>}
-                    </HqText>
+                  <HqCard>
+                    <MapPin size={16} />
+                    <div style={{ minWidth: 0 }}>
+                      <span className="hq-label">State Headquarters</span>
+                      {stateHq.name && <span className="hq-name">{stateHq.name}</span>}
+                      {stateHq.address && <span className="hq-address">{singleLine(stateHq.address)}</span>}
+                    </div>
                   </HqCard>
                 )}
               </SectionWrap>
@@ -460,53 +340,32 @@ const Coordinators = (props) => {
                 </SectionHead>
                 {districts.length === 0 ? (
                   <EmptyState>District coordinator details will be published soon.</EmptyState>
+                ) : shownDistricts.length === 0 ? (
+                  <NoMatch>No district coordinators match the filters.</NoMatch>
                 ) : (
-                  <>
-                    <SearchBar>
-                      <Search size={16} />
-                      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by district or coordinator name" aria-label="Search districts" />
-                    </SearchBar>
-                    {filteredDistricts.length === 0 ? (
-                      <EmptyState>No district matches “{query.trim()}”.</EmptyState>
-                    ) : (
-                      <DistrictGrid>
-                        {filteredDistricts.map((district) => (
-                          <DistrictCard key={district._id}>
-                            <DistrictHeader>{district.districtName}</DistrictHeader>
-                            <DistrictBody>
-                              {STATE_COORDINATOR_KEYS.filter((key) => hasPerson(district[key])).length === 0 ? (
-                                <div style={{ fontFamily: "Manrope, sans-serif", fontSize: 13, color: "#94a3b8" }}>Coordinator details will be published soon.</div>
-                              ) : (
-                                STATE_COORDINATOR_KEYS.filter((key) => hasPerson(district[key])).map((key) => (
-                                  <CoordinatorRow key={key}>
-                                    <PersonPhoto photo={district[key].photo} name={district[key].name} size={48} inline />
-                                    <div style={{ minWidth: 0 }}>
-                                      <div className="coord-role">District Coordinator</div>
-                                      <div className="coord-name">
-                                        {district[key].name || "—"}
-                                        {genderChip(district[key].gender)}
-                                      </div>
-                                      {district[key].phone ? <MobileLink phone={district[key].phone} /> : <div className="coord-nophone">Mobile not added</div>}
-                                    </div>
-                                  </CoordinatorRow>
-                                ))
-                              )}
-                              {hasHq(district.headquarters) && (
-                                <DistrictHq>
-                                  <MapPin size={15} />
-                                  <div style={{ minWidth: 0 }}>
-                                    <div className="hq-label">District Headquarters</div>
-                                    {district.headquarters.name && <div className="hq-name">{district.headquarters.name}</div>}
-                                    {district.headquarters.address && <div className="hq-address">{district.headquarters.address}</div>}
-                                  </div>
-                                </DistrictHq>
-                              )}
-                            </DistrictBody>
-                          </DistrictCard>
-                        ))}
-                      </DistrictGrid>
-                    )}
-                  </>
+                  <RowList>
+                    <RowHead $cols={DISTRICT_COLS}>
+                      <div>District</div>
+                      <div>Coordinator 1</div>
+                      <div>Coordinator 2</div>
+                      <div>District Headquarters</div>
+                    </RowHead>
+                    {shownDistricts.map((row) => (
+                      <Row key={row._id} $cols={DISTRICT_COLS}>
+                        <RowTitle>{row.districtName}</RowTitle>
+                        {cell(row.coordinator1)}
+                        {cell(row.coordinator2)}
+                        {hasHq(row.headquarters) ? (
+                          <HqInline>
+                            {row.headquarters.name && <div className="hq-name">{row.headquarters.name}</div>}
+                            {row.headquarters.address && <div className="hq-address">{singleLine(row.headquarters.address)}</div>}
+                          </HqInline>
+                        ) : (
+                          <Muted>—</Muted>
+                        )}
+                      </Row>
+                    ))}
+                  </RowList>
                 )}
               </SectionWrap>
             </>
