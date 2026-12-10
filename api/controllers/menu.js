@@ -70,8 +70,34 @@ exports.getMenu = async (req, res) => {
 // @access    public
 exports.updateMenu = async (req, res) => {
   try {
-    const { id } = req.body;
-    const response = await Menu.findByIdAndUpdate(id, req.body);
+    // `statusChangedAt` is set here only, never taken from the request.
+    const { id, _id, statusChangedAt, ...changes } = req.body || {};
+    if (!id || !mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid menu id is required.",
+        customMessage: "Could not update the menu: it has no valid id. Refresh the page and try again.",
+      });
+    }
+
+    const current = await Menu.findById(id).select("status").lean();
+    if (!current) {
+      return res.status(404).json({
+        success: false,
+        message: "Menu not found.",
+        customMessage: "This menu no longer exists. Refresh the page and try again.",
+      });
+    }
+
+    // Status OFF hides the menu for every role (see getMenu in controllers/auth.js),
+    // but only for menus whose Status was actually switched here. Menus that were
+    // already OFF before this rule existed keep showing until someone switches them.
+    if ("status" in changes) {
+      const nextStatus = changes.status === true || changes.status === "true";
+      if (nextStatus !== (current.status !== false)) changes.statusChangedAt = new Date();
+    }
+
+    const response = await Menu.findByIdAndUpdate(id, changes, { new: true, runValidators: true });
     res.status(200).json({
       success: true,
       message: `updated specific menu`,
@@ -79,9 +105,15 @@ exports.updateMenu = async (req, res) => {
     });
   } catch (err) {
     console.log(err);
-    res.status(204).json({
+    // Never 204 here: a 204 drops the body, so the page could only say "Something went wrong!".
+    const invalid = err?.name === "ValidationError" || err?.name === "CastError";
+    const fields = err?.name === "ValidationError" ? Object.values(err.errors || {}).map((e) => e.path) : [err?.path];
+    res.status(invalid ? 400 : 500).json({
       success: false,
-      message: err,
+      message: err?.message || "Could not update the menu.",
+      customMessage: invalid
+        ? `Could not update the menu: please check ${fields.filter(Boolean).join(", ") || "the form"}.`
+        : "Could not update the menu right now. Please try again.",
     });
   }
 };

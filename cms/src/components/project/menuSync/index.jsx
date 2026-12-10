@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import axios from "axios";
-import { useDispatch } from "react-redux";
+import { useDispatch, useStore } from "react-redux";
 import { buildApiUrl, getApiBaseUrl } from "../../../backend/baseUrl";
 import { GetAccessToken, SetAccessToken } from "../../../backend/authentication";
 import { buildLoginMenu } from "../../../store/actions/login";
@@ -39,6 +39,7 @@ const isMenuWrite = (config = {}) => {
 
 const MenuSync = () => {
   const dispatch = useDispatch();
+  const store = useStore();
   const lastRunRef = useRef(0);
   const inFlightRef = useRef(false);
   const pendingRef = useRef(false);
@@ -73,7 +74,10 @@ const MenuSync = () => {
         const latest = readStoredLogin();
         if (!latest || latest.userId !== before.userId) return;
         const menu = buildLoginMenu(response.data.menu, latest);
-        if (JSON.stringify(menu) === JSON.stringify(latest.menu)) return;
+        // Compare with what this tab shows, not localStorage: another tab of the same
+        // browser may already have saved the new menu there, leaving this one stale.
+        const shown = store.getState()?.login?.data?.menu;
+        if (JSON.stringify(menu) === JSON.stringify(shown)) return;
         dispatch({ type: "FETCH_USER_LOGIN_SUCCESS", payload: { ...latest, menu } });
       } catch (error) {
         // Ignore: the next page request handles an expired session the usual way.
@@ -116,7 +120,7 @@ const MenuSync = () => {
       document.removeEventListener("visibilitychange", onFocus);
       window.removeEventListener(MENU_CHANGED, refreshSoon);
     };
-  }, [dispatch]);
+  }, [dispatch, store]);
 
   return null;
 };

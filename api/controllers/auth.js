@@ -14,6 +14,11 @@ const LoginLog = require("../models/Login");
 
 const getMenu = async (role) => {
   const menu = await Menu.aggregate([
+    // A menu whose Status an Admin switched OFF is hidden for every role. Menus that
+    // were OFF before Status was enforced have no statusChangedAt and still show.
+    {
+      $match: { $nor: [{ status: false, statusChangedAt: { $exists: true } }] },
+    },
     {
       $lookup: {
         from: "menuroles",

@@ -61,6 +61,11 @@ const MenuSchema = new mongoose.Schema(
       required: true,
       default: "",
     },
+    // When an Admin last switched Status ON/OFF. A menu with Status OFF is hidden
+    // only when this is set, so menus that were OFF before it existed keep showing.
+    statusChangedAt: {
+      type: Date,
+    },
   },
 
   { timestamps: true }
