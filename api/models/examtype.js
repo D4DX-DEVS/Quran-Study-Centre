@@ -21,7 +21,7 @@ const ExamTypeSchema = new mongoose.Schema(
     },
     // Phase 3 — classify exam so certificate / rank list logic doesn't have to
     // guess from exam name strings. "State" = centralised (e.g. Preliminary VI,
-    // Secondary III); "District" = conducted within each district.
+    // Secondary IV); "District" = conducted within each district.
     examLevel: {
       type: String,
       enum: ["State", "District"],
@@ -36,7 +36,7 @@ const ExamTypeSchema = new mongoose.Schema(
       enum: ["Regular", "Private"],
       default: "Regular",
     },
-    // Curriculum-stage sort key (Preliminary I..VI, Secondary I..III, ...)
+    // Curriculum-stage sort key (Preliminary I..VI, Secondary I..IV, ...)
     // used by registration-number generation and any exam-ordered listing.
     // Auto-derived below from examType/examShortName.
     sortOrder: {
@@ -44,10 +44,10 @@ const ExamTypeSchema = new mongoose.Schema(
       default: 0,
       index: true,
     },
-    // Single-digit exam-stage code (1-9: Preliminary I-VI, Secondary I-III)
-    // embedded as the 3rd character of a student's registration number.
+    // Exam-stage code (1-10: Preliminary I-VI, Secondary I-IV). Stages 1-9 are
+    // embedded as the 3rd character of older letter-format registration numbers.
     // Auto-derived below from examType/examShortName; null for any stage
-    // outside this fixed 9-exam scheme (e.g. a future Higher Secondary).
+    // outside this scheme (e.g. a future Higher Secondary).
     stageDigit: {
       type: Number,
       default: null,

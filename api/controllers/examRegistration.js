@@ -570,8 +570,9 @@ exports.getPublicResult = async (req, res) => {
 
     if (!(await areResultsPublished())) return res.status(403).json(RESULT_NOT_PUBLISHED);
 
-    const registrations = await ExamRegistration.find(filter).select("_id nameOfApplicant nameOfExamAppearingNow").limit(10).lean();
+    const registrations = await ExamRegistration.find(filter).select("_id nameOfApplicant nameOfExamAppearingNow examYear createdAt").limit(10).lean();
     const nameByStudent = new Map(registrations.map((r) => [String(r._id), r.nameOfApplicant]));
+    const registrationById = new Map(registrations.map((r) => [String(r._id), r]));
 
     const scores = registrations.length
       ? await ExamScore.find({ student: { $in: registrations.map((r) => r._id) } })
@@ -597,7 +598,7 @@ exports.getPublicResult = async (req, res) => {
       exam: getExamDisplayName(score.exam),
       mark: score.score,
       grade: score.grade,
-      certificate: getCertificateType(score.exam),
+      certificate: getCertificateType(score.exam, registrationById.get(String(score.student))),
     }));
 
     return res.status(200).json({ success: true, results });
@@ -633,7 +634,7 @@ exports.downloadCertificate = async (req, res) => {
     const populateScore = (query) =>
       query
         .populate("exam", "examType examShortName stageDigit")
-        .populate({ path: "student", select: "nameOfApplicant regno district" });
+        .populate({ path: "student", select: "nameOfApplicant regno district examYear createdAt" });
 
     let examScore = null;
 
@@ -685,7 +686,7 @@ exports.downloadCertificate = async (req, res) => {
     }
 
     const pdf = await buildCertificatePdf({
-      type: getCertificateType(examScore.exam),
+      type: getCertificateType(examScore.exam, examScore.student),
       name: examScore.student.nameOfApplicant,
       examName: getExamDisplayName(examScore.exam),
       grade: examScore.grade,

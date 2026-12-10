@@ -199,7 +199,7 @@ const ModelQuestionsPage = (props) => {
   // Switched-off sections stay out of search results (see the `off` effect below).
   usePageSeo({
     title: "Model Question & Answer Key - Quran Study Centre Kerala",
-    description: "Download model question papers and answer keys for Preliminary I-VI and Secondary I-III exams of Quran Study Centre Kerala.",
+    description: "Download model question papers and answer keys for Preliminary I-VI and Secondary I-IV exams of Quran Study Centre Kerala.",
     noindex: status === "off",
   });
 

@@ -65,7 +65,7 @@ const MENU_ITEMS = [
   {
     key: "modelQuestions",
     label: "Model Question & Answer Key",
-    description: "Shows the Model Question & Answer Key menu option with model papers and answer keys for the nine exams. Separate from Downloads (Question Bank).",
+    description: "Shows the Model Question & Answer Key menu option with model papers and answer keys for the ten exams. Separate from Downloads (Question Bank).",
     icon: FileCheck2,
     tone: "bg-lime-50 text-lime-700 ring-lime-100",
   },

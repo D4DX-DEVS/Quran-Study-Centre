@@ -104,9 +104,17 @@ const SECTIONS = [
     code: "SEC",
     num: 3,
     roman: "III",
-    heading: "മൂന്നാം വർഷം (SEC III - FINAL)",
+    heading: "മൂന്നാം വർഷം (SEC III)",
     portion: "സൂറ അൽ അഹ്‌സാബ് മുതൽ സൂറ അൽ അഹ്‌ഖാഫ് വരെ",
     special: "ഇഖാമതുദ്ദീൻ",
+  },
+  {
+    group: "സെക്കണ്ടറി വിഭാഗം (SEC)",
+    code: "SEC",
+    num: 4,
+    roman: "IV",
+    heading: "നാലാം വർഷം (SEC IV - FINAL)",
+    portion: "സൂറ മുഹമ്മദ് മുതൽ സൂറ അന്ത്യലാഖ് വരെ",
   },
 ];
 
@@ -266,7 +274,7 @@ const SECTION_GROUPS = SECTIONS.reduce((groups, section) => {
 const SyllabusPage = (props) => {
   const [papers, setPapers] = useState([]);
 
-  usePageSeo({ title: "Exam Syllabus - Quran Study Centre Kerala", description: "Annual exam syllabus for Preliminary I-VI and Secondary I-III of Quran Study Centre Kerala (QSC)." });
+  usePageSeo({ title: "Exam Syllabus - Quran Study Centre Kerala", description: "Annual exam syllabus for Preliminary I-VI and Secondary I-IV of Quran Study Centre Kerala (QSC)." });
 
   useEffect(() => {
     getData({}, "old-question-papers")

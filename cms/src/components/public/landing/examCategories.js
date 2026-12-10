@@ -1,6 +1,6 @@
-// The nine exam stages the public site is organised around — the same nine the
+// The ten exam stages the public site is organised around — the same ten the
 // Syllabus page shows and the exam types / registration numbers encode
-// (Preliminary I-VI, Secondary I-III). `value` is the exam name stored on each
+// (Preliminary I-VI, Secondary I-IV). `value` is the exam name stored on each
 // Model Question & Answer Key file, so it must match the API's stage parser
 // (api/utils/examLevelOrder.js computeExamStageDigit).
 export const EXAM_CATEGORY_GROUPS = [
@@ -10,7 +10,7 @@ export const EXAM_CATEGORY_GROUPS = [
   },
   {
     group: "Secondary",
-    categories: ["Secondary I", "Secondary II", "Secondary III"],
+    categories: ["Secondary I", "Secondary II", "Secondary III", "Secondary IV"],
   },
 ];
 

@@ -94,7 +94,8 @@ async function nextRegistrationNumberForNewStudent({ areaId, centerRegistrationI
   const areaName = area?.area || "";
   const centerName = center?.nameOfCenter || assignedCenter?.nameOfCenter || "";
   const prefix = buildPrefix(areaName, centerName);
-  const digit = examType?.stageDigit ?? 0;
+  // Only stages 1-9 fit this format's single digit (Secondary IV = 10 does not).
+  const digit = examType?.stageDigit != null && examType.stageDigit <= 9 ? examType.stageDigit : 0;
 
   await syncPrefixCounterToActualMax(prefix);
   const seq = await Counter.nextSeq(prefix);
@@ -153,12 +154,13 @@ async function generateRegistrationNumbers({ dryRun = false } = {}) {
       );
     }
 
-    // Exam types outside the fixed 9-exam scheme have no stage digit yet —
-    // fall back to 0 rather than aborting the whole batch, but surface it.
+    // Exam types outside the 9 single-digit stages (no stage code, or
+    // Secondary IV = 10, which this older format cannot hold) fall back to 0
+    // rather than aborting the whole batch, but surface it.
     let digit = s.examStageDigit;
-    if (digit == null) {
+    if (digit == null || digit > 9) {
       digit = 0;
-      warnings.push(`Student ${s._id}: exam "${s.examTypeLabel}" has no stage digit, used 0.`);
+      warnings.push(`Student ${s._id}: exam "${s.examTypeLabel}" has no single-digit stage code, used 0.`);
     }
 
     const regno = `${prefix}${digit}${String(seq).padStart(SEQUENCE_DIGITS, "0")}`;
