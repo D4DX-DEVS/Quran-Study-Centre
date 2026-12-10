@@ -57,7 +57,8 @@ const ExamRegistration = (props) => {
   const adminDistrictId = loggedInUser?.districts?._id || loggedInUser?.districts || "";
   const isDistrictAdmin = Boolean(adminDistrictId);
   // Task #7: a District Coordinator also sees candidates registered elsewhere
-  // who write the exam in their district (list, counts and Verification PDF).
+  // who write the exam in their district (list and Verification PDF). FR-07:
+  // they are not counted here — applicants count only by Study Centre.
   const crossDistrictScope = isDistrictAdmin ? { withCrossDistrict: "1" } : {};
 
   const [verifyLoading, setVerifyLoading] = useState(false);
@@ -129,9 +130,19 @@ const ExamRegistration = (props) => {
       // district / area / centre names used for the title.
       const INCOMING_GROUP = "Cross-District Candidates (writing the exam here)";
       const areaOf = (r) => (r.incoming ? INCOMING_GROUP : r.area);
+      // FR-07.2: both centres, each on its own labelled line.
       const centreCell = (r) =>
-        r.crossDistrict ? `Study: ${r.studyCentre || "-"} / Exam: ${[r.examCentre, r.examDistrict].filter(Boolean).join(", ") || "-"}` : r[centreField] || "-";
-      const ownRows = rows.some((r) => !r.incoming) ? rows.filter((r) => !r.incoming) : rows;
+        r.crossDistrict
+          ? `Home Centre: ${r.studyCentre || "-"}\nExam Centre: ${[r.examCentre, r.examDistrict].filter(Boolean).join(", ") || "-"}`
+          : r[centreField] || "-";
+      // FR-07: applicants are counted by Study Centre (Home Centre) only, so the
+      // totals leave out candidates registered in another district who only
+      // write the exam here — they are listed, but counted in their own district.
+      const countedRows = rows.filter((r) => !r.incoming);
+      const ownRows = countedRows.length ? countedRows : rows;
+      // A District Coordinator whose export holds only incoming candidates still
+      // gets their own district in the title, not the candidates' home district.
+      const onlyIncoming = !countedRows.length && rows.length > 0;
 
       // Sorting logic is fixed and applies to every download regardless of the active filter
       // (all registrations, district-wise, area-wise, or exam-centre-wise): area, then exam
@@ -163,7 +174,9 @@ const ExamRegistration = (props) => {
       const pageWidth = doc.internal.pageSize.getWidth();
 
       // Build a clean district label from the actual result rows
-      const districtSet = new Set(ownRows.map((r) => r.district).filter(Boolean));
+      const districtSet = onlyIncoming
+        ? new Set([loggedInUser?.districts?.district].filter(Boolean))
+        : new Set(ownRows.map((r) => r.district).filter(Boolean));
       const districtName = districtSet.size === 1 ? [...districtSet][0] : "All Districts";
 
       // Build a human-readable title based on the active filter — used for both the PDF
@@ -204,7 +217,7 @@ const ExamRegistration = (props) => {
       doc.setFontSize(14);
       doc.text(title, pageWidth / 2, 30, { align: "center" });
       doc.setFontSize(11);
-      doc.text(`${scopeName}  |  Total: ${rows.length}  |  Printed: ${today} ${printedTime}`, pageWidth / 2, 48, {
+      doc.text(`${scopeName}  |  Total: ${countedRows.length}  |  Printed: ${today} ${printedTime}`, pageWidth / 2, 48, {
         align: "center",
       });
 
@@ -274,8 +287,8 @@ const ExamRegistration = (props) => {
         },
       });
 
-      // Per-exam-type summary at the end.
-      const byExam = rows.reduce((acc, r) => {
+      // Per-exam-type summary at the end (Study Centre count only, see countedRows).
+      const byExam = countedRows.reduce((acc, r) => {
         const k = r.examType || "Unknown";
         acc[k] = acc[k] || { total: 0, male: 0, female: 0, private: 0, regular: 0 };
         acc[k].total += 1;
@@ -606,15 +619,17 @@ const ExamRegistration = (props) => {
       type: "select",
       apiType: "API",
       selectApi: "center-registration/area",
-      placeholder: "Exam Center",
+      placeholder: "Home Centre (Study Centre)",
       customClass: "full",
       updateOn: "area",
       name: "centerRegistration",
       validation: "",
       showItem: "nameOfCenter",
       default: "",
-      tag: false,
-      label: "Study Centre (Registered)",
+      // FR-07.2: listed as a column so both centres show for every student.
+      tag: true,
+      // FR-07: the student's own study centre — the centre applicants are counted by.
+      label: "Home Centre (Study Centre)",
       required: true,
       view: true,
       add: true,
@@ -639,7 +654,8 @@ const ExamRegistration = (props) => {
       validation: "",
       showItem: "nameOfCenter",
       default: "",
-      tag: false,
+      // FR-07.2: listed as a column next to the Home Centre.
+      tag: true,
       label: "Exam Centre (Hall Ticket)",
       required: false,
       view: true,
@@ -709,7 +725,7 @@ const ExamRegistration = (props) => {
       showItem: "nameOfCenter",
       default: "",
       tag: false,
-      label: "Chosen Exam Centre (Other District)",
+      label: "Exam Centre (Other District)",
       required: true,
       view: true,
       add: true,

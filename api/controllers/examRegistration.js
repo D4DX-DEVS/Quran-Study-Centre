@@ -238,18 +238,26 @@ exports.getExamRegistration = async (req, res) => {
     const skipNum = parseInt(skip) || 0;
     const limitNum = parseInt(limit) || 0;
 
+    // FR-07: applicants are counted by their Study Centre (Home Centre) only. A
+    // District Coordinator's list also shows candidates from other districts who
+    // write the exam here (withCrossDistrict), but the count cards leave them out:
+    // they are counted in their own district. Paging still covers every listed row.
+    const countOnlyHome = Boolean(req.user?.districts) && req.query?.withCrossDistrict === "1";
+    const homeStage = countOnlyHome ? [{ $match: castObjectIdFields({ district: String(req.user.districts?._id || req.user.districts) }) }] : [];
+
     const [pageResult] = await ExamRegistration.aggregate([
       { $match: matchQuery },
       { $sort: { _id: -1 } },
       // Records without a mobileNumber fall back to grouping by their own _id so they are
       // never merged with unrelated records.
-      { $group: { _id: { $ifNull: ["$mobileNumber", "$_id"] }, docId: { $first: "$_id" }, gender: { $first: "$gender" } } },
+      { $group: { _id: { $ifNull: ["$mobileNumber", "$_id"] }, docId: { $first: "$_id" }, gender: { $first: "$gender" }, district: { $first: "$district" } } },
       { $sort: { docId: -1 } },
       {
         $facet: {
           page: [{ $skip: skipNum }, ...(limitNum > 0 ? [{ $limit: limitNum }] : []), { $project: { _id: 0, docId: 1 } }],
           filterCount: [{ $count: "count" }],
-          genderCounts: [{ $group: { _id: "$gender", count: { $sum: 1 } } }],
+          homeCount: [...homeStage, { $count: "count" }],
+          genderCounts: [...homeStage, { $group: { _id: "$gender", count: { $sum: 1 } } }],
         },
       },
     ]);
@@ -290,7 +298,7 @@ exports.getExamRegistration = async (req, res) => {
             count: femaleCount,
           },
           "Total Students": {
-            count: filterCount || 0,
+            count: pageResult.homeCount[0]?.count || 0,
           },
         }
       : {};

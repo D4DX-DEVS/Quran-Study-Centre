@@ -44,10 +44,10 @@ const ROWS = [
   { en: "NAME OF EXAM", ml: "പരീക്ഷയുടെ പേര്" },
 ];
 
-// Extra row printed only for cross-district candidates (Task #7), who write
-// the exam at a centre in another district: their own study centre is shown
-// above the exam centre, so both appear on the ticket.
-const STUDY_CENTRE_ROW = { en: "STUDY CENTRE", ml: "സ്റ്റഡി സെന്റർ" };
+// Extra row printed only for cross-district candidates (Task #7 / FR-07.2),
+// who write the exam at a centre in another district: their Home Centre (own
+// study centre) is shown above the Exam Centre, so both appear on the ticket.
+const STUDY_CENTRE_ROW = { en: "HOME CENTRE", ml: "സ്റ്റഡി സെന്റർ" };
 
 // [label, value] pairs for the details table. Standard tickets get exactly the
 // five ROWS as before.

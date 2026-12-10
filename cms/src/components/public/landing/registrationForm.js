@@ -576,7 +576,7 @@ export const formReg = [
     type: "select",
     apiType: "API",
     selectApi: "center-registration/area",
-    placeholder: "Study Center",
+    placeholder: "Home Centre (Study Centre)",
     customClass: "full",
     updateOn: "area",
     name: "centerRegistration",
@@ -585,7 +585,9 @@ export const formReg = [
     showItem: "nameOfCenter",
     default: "",
     tag: false,
-    label: "Study Center (പരീക്ഷാ കേന്ദ്രം കൂടിയാണിത്)",
+    // FR-07.1: the candidate's own study centre. It is also the exam centre,
+    // unless they choose to write the exam in another district below.
+    label: "Home Centre - Study Centre (സ്വന്തം സ്റ്റഡി സെന്റർ)",
     required: true,
     view: true,
     add: true,
@@ -627,7 +629,9 @@ export const formReg = [
   },
   {
     type: "info",
-    content: "താങ്കളുടെ സ്റ്റഡി സെന്റർ മാറുന്നില്ല. താഴെ തിരഞ്ഞെടുക്കുന്ന ജില്ലയിലെ സ്റ്റഡി സെന്ററിലാണ് പരീക്ഷ എഴുതേണ്ടത്. ഹാൾടിക്കറ്റിൽ രണ്ട് സെന്ററുകളും രേഖപ്പെടുത്തും.",
+    content:
+      "താങ്കളുടെ ഹോം സെന്റർ (സ്റ്റഡി സെന്റർ) മാറുന്നില്ല. താഴെ തിരഞ്ഞെടുക്കുന്ന ജില്ലയിലെ എക്സാം സെന്ററിലാണ് പരീക്ഷ എഴുതേണ്ടത്. " +
+      "ഹാൾടിക്കറ്റിൽ ഹോം സെന്ററും എക്സാം സെന്ററും രേഖപ്പെടുത്തും.",
     add: true,
     update: true,
     customClass: "full",
@@ -676,7 +680,7 @@ export const formReg = [
     showItem: "nameOfCenter",
     default: "",
     tag: false,
-    label: "Exam Centre in that district (പരീക്ഷാ കേന്ദ്രം)",
+    label: "Exam Centre (പരീക്ഷ എഴുതുന്ന സെന്റർ)",
     required: true,
     view: true,
     add: true,
