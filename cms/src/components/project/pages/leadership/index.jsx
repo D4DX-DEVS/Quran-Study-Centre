@@ -1356,6 +1356,19 @@ const alliedErrors = (draft) => {
 };
 let alliedRowSeq = 0;
 
+// Allied Initiatives Save: navy in every state — base #294A96, hover/focus
+// #223D7B, pressed (and while saving) #1B3164, white text. The navy focus ring
+// overrides the global bright-blue `button:focus-visible` outline (index.css),
+// and the browser's tap highlight is off. Faded only when actually disabled
+// (no unsaved changes, or errors to fix).
+const alliedSaveBtnCls = [
+  "inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md shadow-sm text-white bg-[#294A96] [-webkit-tap-highlight-color:transparent]",
+  "focus:outline-none enabled:hover:bg-[#223D7B] enabled:focus:bg-[#223D7B] enabled:focus-visible:bg-[#223D7B]",
+  "focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#223D7B]",
+  "enabled:active:bg-[#1B3164] enabled:active:shadow-none",
+  "disabled:opacity-50 disabled:cursor-not-allowed",
+].join(" ");
+
 const FieldError = ({ children }) => (children ? <p className="mt-1 text-[11px] text-rose-600">{children}</p> : null);
 
 const AlliedInitiativesTab = ({ setMessage, updatePrivilege }) => {
@@ -1394,6 +1407,7 @@ const AlliedInitiativesTab = ({ setMessage, updatePrivilege }) => {
   const resetTouched = (key) => setTouched((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !id.startsWith(`${key}|`))));
 
   const save = async (item) => {
+    if (savingKey) return;
     const draft = drafts[item.key];
     const errors = alliedErrors(draft);
     if (errors.list.length) return setMessage?.({ type: 1, content: errors.list[0], proceed: "Okay" });
@@ -1559,9 +1573,10 @@ const AlliedInitiativesTab = ({ setMessage, updatePrivilege }) => {
                     )}
                     <button
                       type="button"
-                      onClick={() => save(item)}
-                      disabled={!dirty || invalid || saving}
-                      className={`${primaryBtnCls} disabled:cursor-not-allowed disabled:hover:bg-[#294A96]`}
+                      onClick={() => !saving && save(item)}
+                      disabled={!dirty || invalid}
+                      aria-busy={saving}
+                      className={`${alliedSaveBtnCls} ${saving ? "!bg-[#1B3164] cursor-wait" : ""}`}
                     >
                       <Save size={14} />
                       {saving ? "Saving…" : "Save"}
