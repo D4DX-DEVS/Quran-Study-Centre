@@ -1985,7 +1985,8 @@ const ListItems = React.memo(
                                     const item = (
                                       <ThView className={[headerSticky, attribute.hideOnMobile && "hide-mobile"].filter(Boolean).join(" ")} key={`list_header_${api}_${shortName}_${attribute.name}_${attribute.label}_${index}`}>
                                         <div>
-                                          <span>{attribute.label}</span>
+                                          {/* listLabel: optional shorter table-header text; every other place keeps label. */}
+                                          <span>{attribute.listLabel ?? attribute.label}</span>
                                           {attribute.sort && (
                                             <IconButton
                                               ClickEvent={() => {

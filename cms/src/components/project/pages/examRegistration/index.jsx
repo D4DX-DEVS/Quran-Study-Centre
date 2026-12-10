@@ -657,6 +657,8 @@ const ExamRegistration = (props) => {
       // FR-07.2: listed as a column next to the Home Centre.
       tag: true,
       label: "Exam Centre (Hall Ticket)",
+      // Table column header only; the filter, details view and export keep the label.
+      listLabel: "Exam Centre",
       required: false,
       view: true,
       add: false,
