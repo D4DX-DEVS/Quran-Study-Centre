@@ -166,12 +166,22 @@ const TABS = [
   { key: "allied", label: "Allied Initiatives", icon: Handshake },
 ];
 
+// True from the first time the Allied Initiatives tab is opened.
+const useAlliedOpened = (tab) => {
+  const [opened, setOpened] = useState(tab === "allied");
+  useEffect(() => {
+    if (tab === "allied") setOpened(true);
+  }, [tab]);
+  return opened || tab === "allied";
+};
+
 const Leadership = (props) => {
   useEffect(() => {
     document.title = "Leadership - QSC Automation";
   }, []);
 
   const [tab, setTab] = useState("state");
+  const alliedOpened = useAlliedOpened(tab);
   const [settingsId, setSettingsId] = useState(null);
   const [visibleOnHome, setVisibleOnHome] = useState(true);
   const [visibilityLoading, setVisibilityLoading] = useState(true);
@@ -286,7 +296,12 @@ const Leadership = (props) => {
             delPrivilege={props.delPrivilege}
           />
         )}
-        {tab === "allied" && <AlliedInitiativesTab setMessage={props.setMessage} updatePrivilege={props.updatePrivilege} />}
+        {/* Kept mounted once opened (hidden on other tabs) so unsaved edits survive a tab switch. */}
+        {alliedOpened && (
+          <div hidden={tab !== "allied"}>
+            <AlliedInitiativesTab setMessage={props.setMessage} updatePrivilege={props.updatePrivilege} />
+          </div>
+        )}
       </div>
     </Container>
   );
@@ -1291,29 +1306,66 @@ const CoordinatorTab = ({ level, setMessage, addPrivilege, updatePrivilege, delP
 // (role "Admin"); the API enforces that too.
 const LINK_REGEX = /^https?:\/\/\S+$/i;
 const ALLIED_MAX_COORDINATORS = 20;
+
+// Mobile as typed or pasted ("+91 98470 12345", "098470-12345") -> the 10 digits.
+// No maxLength on the input: it counted the typed "+91 " and spaces and cut the
+// number short before it could be cleaned.
+const normalizeMobile = (value) => {
+  let digits = String(value || "").replace(/\D/g, "");
+  if (digits.length > 10 && digits.startsWith("91")) digits = digits.slice(2);
+  else if (digits.length > 10 && digits.startsWith("0")) digits = digits.slice(1);
+  return digits.slice(0, 10);
+};
+// "www.qspot.org" / "qspot.org/about" -> "https://…". Anything with its own
+// scheme is left as typed, so a non-web link still fails the http(s) check.
+const normalizeLink = (value) => {
+  const link = String(value || "").trim();
+  if (!link || /^[a-z][a-z0-9+.-]*:/i.test(link)) return link;
+  if (link.startsWith("//")) return `https:${link}`;
+  return /^[^\s/]+\.[^\s]+$/.test(link) ? `https://${link}` : link;
+};
+
 const alliedDraftOf = (item) => ({
   link: item.link || "",
   coordinators: (item.coordinators || []).map((c, i) => ({ rowId: c._id || `saved-${i}`, name: c.name || "", phone: c.phone || "" })),
 });
 const alliedPayload = (draft) => ({
-  link: draft.link.trim(),
+  link: normalizeLink(draft.link),
   coordinators: draft.coordinators.map((c) => ({ name: c.name.trim(), phone: c.phone.trim() })),
 });
-const alliedError = (draft) => {
-  const link = draft.link.trim();
-  if (link && !LINK_REGEX.test(link)) return "Web link must start with http:// or https://";
-  for (const [i, c] of draft.coordinators.entries()) {
-    if (!c.name.trim()) return `Coordinator ${i + 1}: name is required.`;
-    if (!PHONE_REGEX.test(c.phone.trim())) return `Coordinator ${i + 1}: mobile number must be exactly 10 digits.`;
+// Every problem in one initiative's draft: per field (shown under it) and as a
+// list (the first one is shown next to the disabled Save button).
+const alliedErrors = (draft) => {
+  const errors = { link: "", rows: {}, list: [] };
+  const link = normalizeLink(draft.link);
+  if (link && !LINK_REGEX.test(link)) {
+    errors.link = "Enter a full web address, e.g. https://example.org";
+    errors.list.push(`Web link: ${errors.link}`);
   }
-  return "";
+  draft.coordinators.forEach((c, i) => {
+    const row = {};
+    if (!c.name.trim()) row.name = "Name is required.";
+    if (!c.phone) row.phone = "Mobile number is required.";
+    else if (!PHONE_REGEX.test(c.phone)) row.phone = `Mobile number must be 10 digits (${c.phone.length} entered).`;
+    if (row.name || row.phone) {
+      errors.rows[c.rowId] = row;
+      errors.list.push(`Coordinator ${i + 1}: ${row.name || row.phone}`);
+    }
+  });
+  return errors;
 };
 let alliedRowSeq = 0;
+
+const FieldError = ({ children }) => (children ? <p className="mt-1 text-[11px] text-rose-600">{children}</p> : null);
 
 const AlliedInitiativesTab = ({ setMessage, updatePrivilege }) => {
   const canEdit = updatePrivilege !== false;
   const [items, setItems] = useState([]);
   const [drafts, setDrafts] = useState({});
+  // Fields the admin has left (blur): their errors show under them. Errors for
+  // untouched fields are summed up beside Save instead, so a new blank row does
+  // not light up red at once.
+  const [touched, setTouched] = useState({});
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState("");
 
@@ -1333,16 +1385,18 @@ const AlliedInitiativesTab = ({ setMessage, updatePrivilege }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const touch = (id) => setTouched((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
   const update = (key, fn) => setDrafts((prev) => ({ ...prev, [key]: fn(prev[key]) }));
   const setCoordinator = (key, rowId, field, value) =>
-    update(key, (d) => ({ ...d, coordinators: d.coordinators.map((c) => (c.rowId === rowId ? { ...c, [field]: field === "phone" ? value.replace(/\D/g, "").slice(0, 10) : value } : c)) }));
+    update(key, (d) => ({ ...d, coordinators: d.coordinators.map((c) => (c.rowId === rowId ? { ...c, [field]: field === "phone" ? normalizeMobile(value) : value } : c)) }));
   const addCoordinator = (key) => update(key, (d) => ({ ...d, coordinators: [...d.coordinators, { rowId: `new-${++alliedRowSeq}`, name: "", phone: "" }] }));
   const removeCoordinator = (key, rowId) => update(key, (d) => ({ ...d, coordinators: d.coordinators.filter((c) => c.rowId !== rowId) }));
+  const resetTouched = (key) => setTouched((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !id.startsWith(`${key}|`))));
 
   const save = async (item) => {
     const draft = drafts[item.key];
-    const error = alliedError(draft);
-    if (error) return setMessage?.({ type: 1, content: error, proceed: "Okay" });
+    const errors = alliedErrors(draft);
+    if (errors.list.length) return setMessage?.({ type: 1, content: errors.list[0], proceed: "Okay" });
     setSavingKey(item.key);
     try {
       const res = await putData(alliedPayload(draft), `allied-initiatives/${item.key}`);
@@ -1350,12 +1404,16 @@ const AlliedInitiativesTab = ({ setMessage, updatePrivilege }) => {
         const saved = res.data.response;
         setItems((prev) => prev.map((i) => (i.key === item.key ? saved : i)));
         setDrafts((prev) => ({ ...prev, [item.key]: alliedDraftOf(saved) }));
+        resetTouched(item.key);
         setMessage?.({ type: 2, content: `${item.name} saved. The website now shows these details.`, proceed: "Okay" });
       } else {
-        setMessage?.({ type: 1, content: res?.data?.message || `Could not save ${item.name}.`, proceed: "Okay" });
+        const content =
+          res?.data?.message ||
+          (res?.status === 403 ? "Only the State Admin can change the allied initiatives." : !res?.status ? `Could not reach the server. ${item.name} was not saved — please try again.` : `Could not save ${item.name}.`);
+        setMessage?.({ type: 1, content, proceed: "Okay" });
       }
     } catch (e) {
-      setMessage?.({ type: 1, content: `Could not save ${item.name}.`, proceed: "Okay" });
+      setMessage?.({ type: 1, content: `Could not save ${item.name}. Please try again.`, proceed: "Okay" });
     } finally {
       setSavingKey("");
     }
@@ -1372,7 +1430,10 @@ const AlliedInitiativesTab = ({ setMessage, updatePrivilege }) => {
       {items.map((item) => {
         const draft = drafts[item.key] || alliedDraftOf(item);
         const dirty = JSON.stringify(alliedPayload(draft)) !== JSON.stringify(alliedPayload(alliedDraftOf(item)));
+        const errors = alliedErrors(draft);
+        const invalid = errors.list.length > 0;
         const saving = savingKey === item.key;
+        const shown = (id, message) => (touched[`${item.key}|${id}`] ? message : "");
         return (
           <section key={item.key} className="bg-white rounded-lg border border-slate-200 overflow-hidden" aria-label={item.name}>
             <div className="bg-[#294A96] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -1393,12 +1454,15 @@ const AlliedInitiativesTab = ({ setMessage, updatePrivilege }) => {
                     type="url"
                     value={draft.link}
                     onChange={(e) => update(item.key, (d) => ({ ...d, link: e.target.value }))}
+                    onBlur={() => touch(`${item.key}|link`)}
                     disabled={!canEdit}
                     maxLength={500}
                     placeholder="https://"
-                    className={`${inputCls} pl-8 disabled:bg-slate-50`}
+                    aria-invalid={!!shown("link", errors.link)}
+                    className={`${inputCls} pl-8 disabled:bg-slate-50 ${shown("link", errors.link) ? "!border-rose-400" : ""}`}
                   />
                 </div>
+                <FieldError>{shown("link", errors.link)}</FieldError>
               </div>
 
               <div>
@@ -1409,37 +1473,52 @@ const AlliedInitiativesTab = ({ setMessage, updatePrivilege }) => {
                   </p>
                 ) : (
                   <ul className="space-y-2">
-                    {draft.coordinators.map((c, i) => (
-                      <li key={c.rowId} className="flex flex-wrap items-center gap-2">
-                        <span className="w-6 text-xs text-slate-400 text-right">{i + 1}.</span>
-                        <input
-                          type="text"
-                          value={c.name}
-                          onChange={(e) => setCoordinator(item.key, c.rowId, "name", e.target.value)}
-                          disabled={!canEdit}
-                          maxLength={100}
-                          placeholder="Coordinator name"
-                          aria-label={`Coordinator ${i + 1} name`}
-                          className={`${inputCls} !w-auto flex-1 min-w-[180px] disabled:bg-slate-50`}
-                        />
-                        <input
-                          type="tel"
-                          inputMode="numeric"
-                          value={c.phone}
-                          onChange={(e) => setCoordinator(item.key, c.rowId, "phone", e.target.value)}
-                          disabled={!canEdit}
-                          maxLength={10}
-                          placeholder="10-digit mobile"
-                          aria-label={`Coordinator ${i + 1} mobile number`}
-                          className={`${inputCls} !w-40 disabled:bg-slate-50`}
-                        />
-                        {canEdit && (
-                          <button type="button" onClick={() => removeCoordinator(item.key, c.rowId)} aria-label={`Remove coordinator ${i + 1}`} title="Remove" className={iconDangerCls}>
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </li>
-                    ))}
+                    {draft.coordinators.map((c, i) => {
+                      const rowErrors = errors.rows[c.rowId] || {};
+                      const nameError = shown(`${c.rowId}|name`, rowErrors.name);
+                      const phoneError = shown(`${c.rowId}|phone`, rowErrors.phone);
+                      return (
+                        <li key={c.rowId} className="flex flex-wrap items-start gap-2">
+                          <span className="w-6 pt-2 text-xs text-slate-400 text-right">{i + 1}.</span>
+                          <div className="flex-1 min-w-[180px]">
+                            <input
+                              type="text"
+                              value={c.name}
+                              onChange={(e) => setCoordinator(item.key, c.rowId, "name", e.target.value)}
+                              onBlur={() => touch(`${item.key}|${c.rowId}|name`)}
+                              disabled={!canEdit}
+                              maxLength={100}
+                              placeholder="Coordinator name"
+                              aria-label={`Coordinator ${i + 1} name`}
+                              aria-invalid={!!nameError}
+                              className={`${inputCls} disabled:bg-slate-50 ${nameError ? "!border-rose-400" : ""}`}
+                            />
+                            <FieldError>{nameError}</FieldError>
+                          </div>
+                          <div className="w-44">
+                            <input
+                              type="tel"
+                              inputMode="numeric"
+                              autoComplete="off"
+                              value={c.phone}
+                              onChange={(e) => setCoordinator(item.key, c.rowId, "phone", e.target.value)}
+                              onBlur={() => touch(`${item.key}|${c.rowId}|phone`)}
+                              disabled={!canEdit}
+                              placeholder="10-digit mobile"
+                              aria-label={`Coordinator ${i + 1} mobile number`}
+                              aria-invalid={!!phoneError}
+                              className={`${inputCls} disabled:bg-slate-50 ${phoneError ? "!border-rose-400" : ""}`}
+                            />
+                            <FieldError>{phoneError}</FieldError>
+                          </div>
+                          {canEdit && (
+                            <button type="button" onClick={() => removeCoordinator(item.key, c.rowId)} aria-label={`Remove coordinator ${i + 1}`} title="Remove" className={`${iconDangerCls} mt-1`}>
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>
@@ -1455,17 +1534,35 @@ const AlliedInitiativesTab = ({ setMessage, updatePrivilege }) => {
                     <Plus size={14} />
                     Add coordinator
                   </button>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    {/* Why Save is (not) available — it is disabled with no changes or with errors. */}
+                    <span role="status" className={`text-xs ${!dirty ? "text-slate-400" : invalid ? "text-rose-600" : "text-amber-600"}`}>
+                      {saving
+                        ? "Saving…"
+                        : !dirty
+                        ? "No unsaved changes"
+                        : invalid
+                        ? `Fix to save — ${errors.list[0]}${errors.list.length > 1 ? ` (+${errors.list.length - 1} more)` : ""}`
+                        : "Unsaved changes"}
+                    </span>
                     {dirty && !saving && (
                       <button
                         type="button"
-                        onClick={() => setDrafts((prev) => ({ ...prev, [item.key]: alliedDraftOf(item) }))}
+                        onClick={() => {
+                          setDrafts((prev) => ({ ...prev, [item.key]: alliedDraftOf(item) }));
+                          resetTouched(item.key);
+                        }}
                         className="px-3 py-2 text-sm rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50"
                       >
                         Undo changes
                       </button>
                     )}
-                    <button type="button" onClick={() => save(item)} disabled={!dirty || saving} className={primaryBtnCls}>
+                    <button
+                      type="button"
+                      onClick={() => save(item)}
+                      disabled={!dirty || invalid || saving}
+                      className={`${primaryBtnCls} disabled:cursor-not-allowed disabled:hover:bg-[#294A96]`}
+                    >
                       <Save size={14} />
                       {saving ? "Saving…" : "Save"}
                     </button>
