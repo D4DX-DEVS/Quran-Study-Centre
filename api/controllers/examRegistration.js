@@ -85,6 +85,12 @@ exports.addExamRegistration = async (req, res) => {
 
     // Create new exam registration if no conflicts are found
     const payload = { ...req.body, mobileNumber: normalizedMobileNumber, examYear: currentYear };
+    // The admin "+ Exam Registration" form sends `_id: null` with a new record.
+    // Mongoose then keeps `_id` as null on the returned document (the database
+    // still assigns a real one), so the hall ticket work below ran for `null`
+    // and the student never got a Hall Ticket row — absent from the Hall Ticket
+    // list and its search. A new registration's id always comes from the database.
+    delete payload._id;
 
     // Phase 2.1/2.2: default assigned exam centre = the student's own study centre.
     // Clubbing / ≥threshold rule runs asynchronously after save (see below).
