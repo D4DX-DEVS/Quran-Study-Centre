@@ -630,6 +630,8 @@ const ExamRegistration = (props) => {
       tag: true,
       // FR-07: the student's own study centre — the centre applicants are counted by.
       label: "Home Centre (Study Centre)",
+      // Table column header only; the filter, details view and export keep the label.
+      listLabel: "Study Centre",
       required: true,
       view: true,
       add: true,
