@@ -1199,10 +1199,12 @@ exports.getConsolidationReport = async (req, res) => {
             { $sort: { district: 1, area: 1, center: 1, examName: 1 } },
             ...(limit > 0 ? [{ $skip: skip }, { $limit: limit }] : []),
           ],
-          // Group-row count, kept in sync with "data" (same center+exam
-          // name grouping, so duplicate center ids don't inflate the count).
+          // Group-row count, kept in sync with "data" — the same
+          // (district, area, center, exam) key. Grouping by centre + exam
+          // alone (FR-08 fix) undercounted whenever a centre name repeats in
+          // another district/area, so the last table rows could not be paged to.
           totalCount: [
-            { $group: { _id: { center: "$centerName", examName: "$examName" } } },
+            { $group: { _id: { district: "$districtName", area: "$areaName", center: "$centerName", examName: "$examName" } } },
             { $count: "count" },
           ],
           // Grand totals across every group in scope, independent of paging.
@@ -1264,20 +1266,24 @@ exports.getConsolidationReport = async (req, res) => {
           // groupField so it stays meaningful regardless of the current
           // grouping level. Frontend hides this card once a district is
           // already selected (redundant with "top" at the "area" level).
+          // FR-08: keyed by (district, area) — not the area name alone — so
+          // same-named areas in different districts are never added together.
           topArea: [
-            { $group: { _id: "$areaName", district: { $first: "$districtName" }, total: { $sum: 1 } } },
-            { $sort: { total: -1 } },
+            { $group: { _id: { district: "$districtName", area: "$areaName" }, total: { $sum: 1 } } },
+            { $sort: { total: -1, "_id.district": 1, "_id.area": 1 } },
             { $limit: 1 },
-            { $project: { _id: 0, name: { $ifNull: ["$_id", "Unknown"] }, district: 1, total: 1 } },
+            { $project: { _id: 0, name: { $ifNull: ["$_id.area", "Unknown"] }, district: "$_id.district", total: 1 } },
           ],
           // Top exam center by registrations, with its district + area —
           // independent of groupField. Frontend hides this card once an area
           // is already selected (redundant with "top" at the "studyCentre" level).
+          // FR-08: keyed by (district, area, center), the table's own identity,
+          // so centres sharing a name in different districts/areas stay apart.
           topCenter: [
-            { $group: { _id: "$centerName", district: { $first: "$districtName" }, area: { $first: "$areaName" }, total: { $sum: 1 } } },
-            { $sort: { total: -1 } },
+            { $group: { _id: { district: "$districtName", area: "$areaName", center: "$centerName" }, total: { $sum: 1 } } },
+            { $sort: { total: -1, "_id.district": 1, "_id.area": 1, "_id.center": 1 } },
             { $limit: 1 },
-            { $project: { _id: 0, name: { $ifNull: ["$_id", "Unknown"] }, district: 1, area: 1, total: 1 } },
+            { $project: { _id: 0, name: { $ifNull: ["$_id.center", "Unknown"] }, district: "$_id.district", area: "$_id.area", total: 1 } },
           ],
         },
       },

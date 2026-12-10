@@ -9,6 +9,7 @@ import styled from "styled-components";
 import Layout from "../../../core/layout";
 import { Container } from "../../../core/layout/styels";
 import { getData } from "../../../../backend/api";
+import { MALAYALAM_FONT, hasMalayalam, loadMalayalamFont, registerMalayalamFont } from "../examScore/resultPdf";
 
 // Consolidation report — Student Exam section.
 // Rows always break down to District + Area + Exam Center + Exam (finest
@@ -86,6 +87,27 @@ const rankBy = (rows, keyOf, pick) => {
   return [...map.values()].sort(
     (a, b) => b.total - a.total || String(a.district || "").localeCompare(String(b.district || "")) || String(a.area || "").localeCompare(String(b.area || "")) || String(a.center || "").localeCompare(String(b.center || ""))
   );
+};
+
+// FR-08 — Malayalam-safe PDFs. Helvetica has no Malayalam glyphs, so any
+// district/area/centre/exam name typed in Malayalam used to print as garbage.
+// The Noto Sans Malayalam font (the Results PDFs' helper) is fetched only when
+// some text in the PDF actually needs it, and used only for those strings/cells.
+const preparePdfFont = async (doc, texts) => {
+  const fontB64 = texts.some(hasMalayalam) ? await loadMalayalamFont() : null;
+  registerMalayalamFont(doc, fontB64);
+  return fontB64;
+};
+const pdfText = (doc, fontB64, str, x, y, opts) => {
+  doc.setFont(fontB64 && hasMalayalam(str) ? MALAYALAM_FONT : "helvetica", "normal");
+  doc.text(String(str), x, y, opts);
+  doc.setFont("helvetica", "normal");
+};
+const malayalamCell = (fontB64, data) => {
+  if (fontB64 && hasMalayalam((data.cell.text || []).join(" "))) {
+    data.cell.styles.font = MALAYALAM_FONT;
+    data.cell.styles.fontStyle = "normal";
+  }
 };
 
 // Summary card shown above the table. Which cards appear depends on filter
@@ -225,14 +247,15 @@ export const ConsolidationReport = ({ mode = "registered", ...props }) => {
       return { row: r, isGroupStart, groupSpan };
     });
 
-  const buildPdf = (allGroups, allTotals, today) => {
+  const buildPdf = async (allGroups, allTotals, today) => {
     const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
     const pageWidth = doc.internal.pageSize.getWidth();
+    const fontB64 = await preparePdfFont(doc, [scopeLabel, ...allGroups.flatMap((r) => [r.district, r.area, r.center, r.examName])]);
 
     doc.setFontSize(14);
     doc.text(text.title, pageWidth / 2, 30, { align: "center" });
     doc.setFontSize(11);
-    doc.text(`${scopeLabel} (${wiseLabel} Wise)  |  Total: ${allTotals.total}  |  Printed: ${today}`, pageWidth / 2, 48, { align: "center" });
+    pdfText(doc, fontB64, `${scopeLabel} (${wiseLabel} Wise)  |  Total: ${allTotals.total}  |  Printed: ${today}`, pageWidth / 2, 48, { align: "center" });
 
     // Cells covered by a rowSpan from a prior row must be omitted from
     // this row's array entirely (jspdf-autotable shifts columns using the
@@ -272,6 +295,7 @@ export const ConsolidationReport = ({ mode = "registered", ...props }) => {
       },
       didParseCell: (data) => {
         if (data.row.index === allGroups.length) data.cell.styles.fillColor = [245, 245, 245];
+        if (data.section === "body") malayalamCell(fontB64, data);
       },
       didDrawPage: (d) => {
         doc.setFontSize(9);
@@ -400,7 +424,7 @@ export const ConsolidationReport = ({ mode = "registered", ...props }) => {
       if (!allGroups.length) return;
 
       const today = new Date().toLocaleDateString("en-GB");
-      buildPdf(allGroups, allTotals, today);
+      await buildPdf(allGroups, allTotals, today);
       await buildExcel(allGroups, allTotals, today);
     } catch (e) {
       props.setMessage?.({
@@ -433,6 +457,16 @@ export const ConsolidationReport = ({ mode = "registered", ...props }) => {
       const pageWidth = doc.internal.pageSize.getWidth();
       const countCols = (g) => [g.total, g.private, g.regular, g.male, g.female];
       const countHead = [text.countHead, "Private", "Regular", "Male", "Female"];
+      // FR-08 — every ranked list ends with a Total row. Its counts are summed
+      // from the list's own rows (so they always match the list), and its
+      // Areas / Exam Centres cells hold the distinct numbers in scope.
+      const sumOf = (ranked) =>
+        ranked.reduce(
+          (t, g) => ({ total: t.total + g.total, private: t.private + g.private, regular: t.regular + g.regular, male: t.male + g.male, female: t.female + g.female }),
+          { total: 0, private: 0, regular: 0, male: 0, female: 0 }
+        );
+      const allAreas = new Set(allRows.map((x) => `${x.district}|${x.area}`)).size;
+      const allCentres = new Set(allRows.map((x) => `${x.district}|${x.area}|${String(x.center || "").trim().toLowerCase()}`)).size;
 
       const sections = [];
       if (level === "district") {
@@ -441,6 +475,7 @@ export const ConsolidationReport = ({ mode = "registered", ...props }) => {
           heading: `Top Districts (${ranked.length})`,
           head: ["Rank", "District", "Areas", "Exam Centres", ...countHead],
           body: ranked.map((g, i) => [i + 1, g.district, g.areas.size, g.centres.size, ...countCols(g)]),
+          totalRow: ["", "Total", allAreas, allCentres, ...countCols(sumOf(ranked))],
           numericFrom: 2,
         });
       }
@@ -450,6 +485,7 @@ export const ConsolidationReport = ({ mode = "registered", ...props }) => {
           heading: `Top Areas (${ranked.length})`,
           head: ["Rank", "District", "Area", "Exam Centres", ...countHead],
           body: ranked.map((g, i) => [i + 1, g.district, g.area, g.centres.size, ...countCols(g)]),
+          totalRow: ["", "Total", "", allCentres, ...countCols(sumOf(ranked))],
           numericFrom: 3,
         });
       }
@@ -462,13 +498,18 @@ export const ConsolidationReport = ({ mode = "registered", ...props }) => {
         heading: `Top Exam Centres (${rankedCentres.length})`,
         head: ["Rank", "District", "Area", "Exam Centre", ...countHead],
         body: rankedCentres.map((g, i) => [i + 1, g.district, g.area, g.center, ...countCols(g)]),
+        totalRow: ["", "Total", "", "", ...countCols(sumOf(rankedCentres))],
         numericFrom: 4,
       });
+
+      const fontB64 = await preparePdfFont(doc, [scopeLabel, ...allRows.flatMap((x) => [x.district, x.area, x.center])]);
 
       doc.setFontSize(14);
       doc.text(`${text.title} - ${text.listTitle}`, pageWidth / 2, 30, { align: "center" });
       doc.setFontSize(11);
-      doc.text(
+      pdfText(
+        doc,
+        fontB64,
         `${scopeLabel} (${wiseLabel} Wise)${lowStudents ? "  |  Exam centres with fewer than 5 students" : ""}  |  Total: ${allTotals.total}  |  Printed: ${today}`,
         pageWidth / 2,
         48,
@@ -488,17 +529,33 @@ export const ConsolidationReport = ({ mode = "registered", ...props }) => {
         doc.autoTable({
           startY: startY + 8,
           head: [sec.head],
-          body: sec.body,
+          body: [...sec.body, sec.totalRow],
           styles: { fontSize: 9, cellPadding: 4, lineColor: 0, lineWidth: 0.2, textColor: 0, valign: "top" },
           headStyles: { fillColor: [230, 230, 230], textColor: 0, fontStyle: "bold" },
           theme: "grid",
           columnStyles,
-          didDrawPage: (d) => {
-            doc.setFontSize(9);
-            doc.text(`Page ${d.pageNumber}`, pageWidth - 40, doc.internal.pageSize.getHeight() - 12, { align: "right" });
+          // Leave room for the page footer stamped below.
+          margin: { bottom: 30 },
+          didParseCell: (data) => {
+            if (data.section !== "body") return;
+            if (data.row.index === sec.body.length) {
+              data.cell.styles.fillColor = [245, 245, 245];
+              data.cell.styles.fontStyle = "bold";
+            }
+            malayalamCell(fontB64, data);
           },
         });
       });
+
+      // Page numbers run across the whole file ("Page 3 of 7"), not per list —
+      // each list's table used to restart at "Page 1".
+      const pageCount = doc.getNumberOfPages();
+      for (let p = 1; p <= pageCount; p++) {
+        doc.setPage(p);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.text(`Page ${p} of ${pageCount}`, pageWidth - 40, doc.internal.pageSize.getHeight() - 12, { align: "right" });
+      }
 
       doc.save(`${text.title} - Top List - ${scopeLabel} - ${today}.pdf`);
     } catch (e) {
