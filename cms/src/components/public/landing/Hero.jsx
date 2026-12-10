@@ -14,6 +14,7 @@ import VideoCarousel from "./VideoCarousel";
 import StoryGallery from "./StoryGallery";
 import qscLogo from "./assets/qsc-icon-mark.png";
 import aayathLogo from "./assets/aayath-logo.png";
+import { useSettingsVersion } from "../../project/liveSync";
 
 // Turn **text** into bold. Used for admin-editable copy (hero, story modal, story card).
 const renderBold = (text) =>
@@ -122,6 +123,7 @@ function Hero() {
   const [introImageFailed, setIntroImageFailed] = useState(false);
   const [storyGalleryFailed, setStoryGalleryFailed] = useState(false);
   const { videos, status: videoStatus } = useLatestVideos(12);
+  const settingsVersion = useSettingsVersion();
 
   useEffect(() => {
     let cancelled = false;
@@ -152,7 +154,8 @@ function Hero() {
     return () => {
       cancelled = true;
     };
-  }, []);
+    // FR-05.1: re-read when an Admin switches an option ON / OFF.
+  }, [settingsVersion]);
 
   // The welcome hero is static, so it shows immediately. The DB-driven sections
   // below wait for the real content (Malayalam) — otherwise the English

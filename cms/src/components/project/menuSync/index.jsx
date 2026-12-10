@@ -4,12 +4,14 @@ import { useDispatch } from "react-redux";
 import { buildApiUrl, getApiBaseUrl } from "../../../backend/baseUrl";
 import { GetAccessToken, SetAccessToken } from "../../../backend/authentication";
 import { buildLoginMenu } from "../../../store/actions/login";
+import { MENU_CHANGED } from "../liveSync";
 
 // Keeps the signed-in user's sidebar + page privileges in sync with Settings → Menu
 // (Menu Role / Sub Menu Role on-off) without logging out. Runs:
 //   - once when the app loads,
 //   - when the browser tab regains focus (at most every FOCUS_MIN_GAP_MS),
-//   - right after a successful add / edit / delete on menu, sub-menu, menu-role or submenu-role.
+//   - right after a successful add / edit / delete on menu, sub-menu, menu-role or submenu-role,
+//   - FR-05.1: within seconds of another Admin's change, when LiveSync's poll sees it.
 // Only `menu` in the stored login data is replaced; token, user details and the student
 // menu shape stay exactly as login built them. Failures are ignored (nothing logs the user out).
 const FOCUS_MIN_GAP_MS = 15000;
@@ -103,6 +105,8 @@ const MenuSync = () => {
     refreshMenu();
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onFocus);
+    // FR-05.1: an Admin changed menus / menu roles (seen by LiveSync's poll) — reload now.
+    window.addEventListener(MENU_CHANGED, refreshSoon);
 
     return () => {
       mountedRef.current = false;
@@ -110,6 +114,7 @@ const MenuSync = () => {
       axios.interceptors.response.eject(interceptorId);
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
+      window.removeEventListener(MENU_CHANGED, refreshSoon);
     };
   }, [dispatch]);
 

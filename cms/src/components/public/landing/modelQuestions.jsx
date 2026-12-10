@@ -8,6 +8,7 @@ import Footer from "./footer/footer";
 import { reveal } from "./scrollReveal";
 import { usePageSeo } from "../../../utils/seo";
 import { EXAM_CATEGORIES, MODEL_PAPER_KINDS } from "./examCategories";
+import { useSettingsVersion } from "../../project/liveSync";
 
 const CDN = import.meta.env.VITE_APP_CDN || "";
 
@@ -190,6 +191,7 @@ const Notice = styled.p`
 const ModelQuestionsPage = (props) => {
   // loading | off (switched off in Landing Page Settings) | ready | error
   const [status, setStatus] = useState("loading");
+  const settingsVersion = useSettingsVersion();
   const [papers, setPapers] = useState([]);
   const [year, setYear] = useState("");
   const [exam, setExam] = useState("");
@@ -224,7 +226,8 @@ const ModelQuestionsPage = (props) => {
     return () => {
       cancelled = true;
     };
-  }, []);
+    // FR-05.1: re-check when an Admin switches Model Questions ON / OFF.
+  }, [settingsVersion]);
 
   // Only years and exams that actually have files are offered, newest year first.
   const years = useMemo(() => [...new Set(papers.map((item) => item.year))].sort((a, b) => b.localeCompare(a)), [papers]);

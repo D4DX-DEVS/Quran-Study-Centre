@@ -4,6 +4,7 @@ import "../style.css";
 import logo from "../../../../components/project/brand/logo.png";
 import { getData } from "../../../../backend/api";
 import { normalizeLandingSettings } from "../defaults";
+import { useSettingsVersion } from "../../../project/liveSync";
 
 // TODO: replace "#" with the real QSC Kerala social profile URLs.
 const SOCIAL_LINKS = [
@@ -20,6 +21,7 @@ const defaultFooter = {
 };
 
 const Footer = () => {
+  const settingsVersion = useSettingsVersion();
   const [footerContent, setFooterContent] = useState(defaultFooter);
   const [landingSettings, setLandingSettings] = useState(
     normalizeLandingSettings()
@@ -45,7 +47,8 @@ const Footer = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+    // FR-05.1: re-read when an Admin switches an option ON / OFF.
+  }, [settingsVersion]);
 
   const { copy } = landingSettings;
   const copyrightLine = (copy.copyrightText || "").replace(

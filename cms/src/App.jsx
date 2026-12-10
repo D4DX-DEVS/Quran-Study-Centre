@@ -9,6 +9,7 @@ import Toast, { ToastProvider } from "./components/core/toast";
 import { UserProvider } from "./contexts/UserContext.jsx";
 import { MessageProvider } from "./components/core/message/useMessage.jsx";
 import MenuSync from "./components/project/menuSync";
+import LiveSync from "./components/project/liveSync";
 
 function App() {
   const [queryClient] = useState(() => new QueryClient());
@@ -19,6 +20,7 @@ function App() {
           <QueryClientProvider client={queryClient}>
             <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
               <UserProvider>
+                <LiveSync />
                 <MenuSync />
                 <PageRouter />
               </UserProvider>

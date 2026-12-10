@@ -21,6 +21,7 @@ import CustomPublicRoute from "../project/router/public";
 import Public404 from "../public/public404";
 import Signup from "../public/signup";
 import { getDefaultMenuPath, getGroupedSubMenuSections } from "../../menuSections";
+import MenuGuard from "../project/liveSync/MenuGuard";
 
 const PageRouter = () => {
   const userData = useUser();
@@ -175,6 +176,7 @@ const PageRouter = () => {
           <RowContainer className={`content ${selectedMenuItem.hideMenu ? "hidemenu" : ""} ${selectedSubMenuItem?.submenus?.length > 0 && isMobile ? "has-menu" : ""}`}>
             {!(selectedMenuItem.hideHeader ?? false) && <Header isMobile={isMobile} user={userData.user} onToggleSidebar={() => (isMobile ? setMobileMenuOpen((open) => !open) : setSidebarCollapsed((collapsed) => !collapsed))}></Header>}
             <Container className="nopadding" theme={themeColors} style={{ marginBottom: "30px" }}>
+              <MenuGuard menu={userData.menu} />
               <Routes>
                 <Route key="admin-redirect" path="/admin" element={<Navigate to={getDefaultMenuPath(userData.menu ?? [])} replace />} />
                 <Route key="mark-entry-report" path="/mark-entry-report" element={<Switch page="mark-entry-report" />} />

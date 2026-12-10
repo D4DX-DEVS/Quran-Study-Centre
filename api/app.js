@@ -146,6 +146,8 @@ const examCenterStickers = require("./routes/examCenterStickers.js");
 const youtubeVideos = require("./routes/youtubeVideos.js");
 const leadership = require("./routes/leadership.js");
 const modelQuestionPapers = require("./routes/modelQuestionPapers.js");
+const live = require("./routes/live.js");
+const { clearLiveVersionCache } = require("./utils/liveVersion");
 
 app.use(logger("dev"));
 app.use(express.json());
@@ -163,6 +165,11 @@ app.get("/health", (req, res) => {
 });
 
 // mount routers
+// FR-05.1: after a settings / menu write, the next live-version poll sees it at once.
+app.use(["/api/v1/floating-menu-settings", "/api/v1/menu", "/api/v1/sub-menu", "/api/v1/menu-role", "/api/v1/submenu-role", "/api/v1/user-type"], (req, res, next) => {
+  if (req.method !== "GET") res.on("finish", clearLiveVersionCache);
+  next();
+});
 app.use("/api/v1/auth", auth);
 app.use("/api/v1/user", user);
 app.use("/api/v1/user-type", userType);
@@ -199,6 +206,8 @@ app.use("/api/v1/exam-center-stickers", examCenterStickers);
 app.use("/api/v1/youtube-videos", youtubeVideos);
 app.use("/api/v1/leadership", leadership);
 app.use("/api/v1/model-question-papers", modelQuestionPapers);
+// FR-05.1: settings / menu change fingerprint that open pages poll.
+app.use("/api/v1/live", live);
 
 // catch 404 and forward to error handler
 app.use(function (req, res, next) {

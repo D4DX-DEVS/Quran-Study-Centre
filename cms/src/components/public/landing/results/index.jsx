@@ -8,6 +8,7 @@ import withLayout from "../../layout";
 import Header from "../Header";
 import Footer from "../footer/footer";
 import { reveal } from "../scrollReveal";
+import { useSettingsVersion } from "../../../project/liveSync";
 
 const TextDiv = styled.div`
   display: flex;
@@ -96,6 +97,7 @@ const Results = (props) => {
   const searchSeq = useRef(0);
   const [downloadingRef, setDownloadingRef] = useState("");
   const downloadLock = useRef(false);
+  const settingsVersion = useSettingsVersion();
 
   useEffect(() => {
     let cancelled = false;
@@ -113,7 +115,8 @@ const Results = (props) => {
     return () => {
       cancelled = true;
     };
-  }, [loadAttempt]);
+    // FR-05.1: also re-check when an Admin switches Result ON / OFF.
+  }, [loadAttempt, settingsVersion]);
 
   // Keep search engines from indexing the page while results are hidden
   useEffect(() => {

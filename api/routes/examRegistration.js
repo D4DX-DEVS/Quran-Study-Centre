@@ -6,6 +6,7 @@ const { selectAndExport, deduplicate } = require("../controllers/formexport");
 const { protect, authorize, optionalProtect, denyRoles } = require("../middleware/auth");
 const { reqFilter } = require("../middleware/filter");
 const { rateLimit } = require("../middleware/rateLimit");
+const { requireFeature } = require("../middleware/featureSwitch");
 
 // Public result endpoints: throttled per IP so numbers cannot be guessed quickly.
 const resultLookupLimit = rateLimit({ windowMs: 60 * 1000, max: 40 });
@@ -13,7 +14,9 @@ const certificateLimit = rateLimit({ windowMs: 60 * 1000, max: 20 });
 // Staff-only registration data: signed-in, and not the low-privilege Student login.
 const staffOnly = [protect, denyRoles("Student")];
 
-router.route("/").post(addExamRegistration).get(reqFilter, protect, getExamRegistration).put(updateExamRegistration).delete(...staffOnly, deleteExamRegistration);
+// FR-05.2: public registration (POST) and Verify Registration edits (PUT) are refused
+// while their Landing Page Settings switch is OFF; signed-in staff are not limited.
+router.route("/").post(optionalProtect, requireFeature("examRegistration"), addExamRegistration).get(reqFilter, protect, getExamRegistration).put(optionalProtect, requireFeature("verifyRegistration"), updateExamRegistration).delete(...staffOnly, deleteExamRegistration);
 
 router.route("/select").get(reqFilter, ...staffOnly, select);
 router.get("/export", reqFilter, protect, selectAndExport);

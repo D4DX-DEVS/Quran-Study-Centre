@@ -13,6 +13,7 @@ import VerifyRegistration from "./VerifyRegistration";
 import HallTicketChooser from "./HallTicketChooser";
 import MaterialAccessGate from "./MaterialAccessGate";
 import NavDropdown from "./NavDropdown";
+import { useSettingsVersion } from "../../project/liveSync";
 // import { tr } from "date-fns/locale";
 
 const RegisterBtn = styled.button`
@@ -323,7 +324,8 @@ function Header(props) {
         props.setLoaderBox(false);
         props.setMessage({
           type: 3,
-          content: "User not registered for the exam",
+          // FR-05.2: the Hall Ticket option was switched OFF while this form was open.
+          content: response?.data?.code === "FEATURE_CLOSED" ? response.data.customMessage : "User not registered for the exam",
           proceed: "Okay",
         });
       }
@@ -346,6 +348,9 @@ function Header(props) {
           content: "Submitted Successfully",
           proceed: "Okay",
         });
+      } else if (response?.data?.code === "FEATURE_CLOSED") {
+        // FR-05.2: Centre Affiliation was switched OFF while this form was open.
+        props.setMessage({ type: 3, content: response.data.customMessage, proceed: "Okay" });
       }
     });
   };
@@ -402,6 +407,7 @@ function Header(props) {
   const [showLeadership, setLeadership] = useState(true);
   const [showExamInstructions, setExamInstructions] = useState(false);
   const [showVerifyRegistration, setShowVerifyRegistration] = useState(true);
+  const settingsVersion = useSettingsVersion();
 
   useEffect(() => {
     getData({}, "floating-menu-settings").then((response) => {
@@ -425,7 +431,8 @@ function Header(props) {
       setExamInstructions(!!settings.examInstruction);
       setShowVerifyRegistration(settings.verifyRegistration !== false);
     });
-  }, []);
+    // FR-05.1: re-read whenever an Admin switches an option ON / OFF.
+  }, [settingsVersion]);
 
   useEffect(() => {
     const handleLandingAction = (event) => {

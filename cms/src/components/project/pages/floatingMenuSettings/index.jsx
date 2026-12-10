@@ -29,6 +29,7 @@ import { confirmDialog } from "../../../core/confirm";
 import { Container } from "../../../core/layout/styels";
 import { deleteData, getData, postData, putData } from "../../../../backend/api";
 import { normalizeLandingSettings } from "../../../public/landing/defaults";
+import { useSettingsVersion } from "../../liveSync";
 
 const MENU_ITEMS = [
   {
@@ -257,6 +258,36 @@ const FloatingMenuSettings = (props) => {
   useEffect(() => {
     load();
   }, []);
+
+  // FR-05.1: another Admin (or another tab) changed Landing Page Settings while
+  // this page is open. Take their values, but keep any switch this Admin has
+  // changed here and not saved yet — so saving never quietly undoes their change.
+  const settingsVersion = useSettingsVersion();
+  const valuesRef = useRef(values);
+  const initialValuesRef = useRef(initialValues);
+  valuesRef.current = values;
+  initialValuesRef.current = initialValues;
+  useEffect(() => {
+    if (!settingsVersion) return;
+    let cancelled = false;
+    getData({}, "floating-menu-settings").then((response) => {
+      const row = response?.status === 200 ? (response.data?.response || [])[0] : null;
+      if (cancelled || !row) return;
+      const latest = normalizeLandingSettings(row);
+      const current = valuesRef.current;
+      const initial = initialValuesRef.current;
+      const merged = clone(latest);
+      Object.keys(current).forEach((key) => {
+        if (JSON.stringify(current[key]) !== JSON.stringify(initial[key])) merged[key] = clone(current[key]);
+      });
+      setSettingsRecordId(row._id || null);
+      setInitialValues(clone(latest));
+      setValues(merged);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [settingsVersion]);
 
   const toggle = (key) =>
     setValues((current) => ({ ...current, [key]: !current[key] }));
