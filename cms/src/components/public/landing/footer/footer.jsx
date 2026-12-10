@@ -109,6 +109,9 @@ const Footer = () => {
               Coordinator Directory
             </a>
           )}
+          <a href="/allied-initiatives" className="landing-footer-link">
+            Allied Initiatives
+          </a>
           {landingSettings.resultPublished === true && (
             <a href="/result" className="landing-footer-link">
               Result

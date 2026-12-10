@@ -12,6 +12,8 @@ import {
   Building2,
   Search,
   X,
+  Handshake,
+  Link2,
 } from "lucide-react";
 import Layout from "../../../core/layout";
 import { Container } from "../../../core/layout/styels";
@@ -160,6 +162,8 @@ const TABS = [
   { key: "state", label: "State Leadership", icon: Users },
   { key: "districts", label: "District Coordinators", icon: MapPinned },
   { key: "areas", label: "Area Coordinators", icon: Building2 },
+  // FR-09.2: coordinators (and web link) of Aayath Darse Quran and QSPOT.
+  { key: "allied", label: "Allied Initiatives", icon: Handshake },
 ];
 
 const Leadership = (props) => {
@@ -219,7 +223,7 @@ const Leadership = (props) => {
           <div>
             <h1 className="text-2xl font-bold text-slate-800">Leadership</h1>
             <p className="text-sm text-slate-500 max-w-2xl mt-1">
-              Manage the public Leadership page — State Leadership, District Coordinators and Area Coordinators.
+              Manage the public Leadership page — State Leadership, District Coordinators and Area Coordinators — and the Allied Initiatives' coordinators.
             </p>
           </div>
 
@@ -282,6 +286,7 @@ const Leadership = (props) => {
             delPrivilege={props.delPrivilege}
           />
         )}
+        {tab === "allied" && <AlliedInitiativesTab setMessage={props.setMessage} updatePrivilege={props.updatePrivilege} />}
       </div>
     </Container>
   );
@@ -1272,6 +1277,205 @@ const CoordinatorTab = ({ level, setMessage, addPrivilege, updatePrivilege, delP
           )}
         </ConfirmDeleteModal>
       )}
+    </div>
+  );
+};
+
+// =========================================================
+// ALLIED INITIATIVES TAB (FR-09.2)
+// =========================================================
+
+// Coordinators (name + mobile) and the web link of each allied initiative —
+// shown on the public Allied Initiatives page ("For more information") and,
+// for Aayath Darse Quran, on the Videos page. Saving needs the State Admin
+// (role "Admin"); the API enforces that too.
+const LINK_REGEX = /^https?:\/\/\S+$/i;
+const ALLIED_MAX_COORDINATORS = 20;
+const alliedDraftOf = (item) => ({
+  link: item.link || "",
+  coordinators: (item.coordinators || []).map((c, i) => ({ rowId: c._id || `saved-${i}`, name: c.name || "", phone: c.phone || "" })),
+});
+const alliedPayload = (draft) => ({
+  link: draft.link.trim(),
+  coordinators: draft.coordinators.map((c) => ({ name: c.name.trim(), phone: c.phone.trim() })),
+});
+const alliedError = (draft) => {
+  const link = draft.link.trim();
+  if (link && !LINK_REGEX.test(link)) return "Web link must start with http:// or https://";
+  for (const [i, c] of draft.coordinators.entries()) {
+    if (!c.name.trim()) return `Coordinator ${i + 1}: name is required.`;
+    if (!PHONE_REGEX.test(c.phone.trim())) return `Coordinator ${i + 1}: mobile number must be exactly 10 digits.`;
+  }
+  return "";
+};
+let alliedRowSeq = 0;
+
+const AlliedInitiativesTab = ({ setMessage, updatePrivilege }) => {
+  const canEdit = updatePrivilege !== false;
+  const [items, setItems] = useState([]);
+  const [drafts, setDrafts] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [savingKey, setSavingKey] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    getData({}, "allied-initiatives").then((res) => {
+      if (cancelled) return;
+      const list = res?.data?.success && Array.isArray(res.data.response) ? res.data.response : [];
+      if (!list.length) setMessage?.({ type: 1, content: res?.data?.message || "Could not load the allied initiatives.", proceed: "Okay" });
+      setItems(list);
+      setDrafts(Object.fromEntries(list.map((item) => [item.key, alliedDraftOf(item)])));
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const update = (key, fn) => setDrafts((prev) => ({ ...prev, [key]: fn(prev[key]) }));
+  const setCoordinator = (key, rowId, field, value) =>
+    update(key, (d) => ({ ...d, coordinators: d.coordinators.map((c) => (c.rowId === rowId ? { ...c, [field]: field === "phone" ? value.replace(/\D/g, "").slice(0, 10) : value } : c)) }));
+  const addCoordinator = (key) => update(key, (d) => ({ ...d, coordinators: [...d.coordinators, { rowId: `new-${++alliedRowSeq}`, name: "", phone: "" }] }));
+  const removeCoordinator = (key, rowId) => update(key, (d) => ({ ...d, coordinators: d.coordinators.filter((c) => c.rowId !== rowId) }));
+
+  const save = async (item) => {
+    const draft = drafts[item.key];
+    const error = alliedError(draft);
+    if (error) return setMessage?.({ type: 1, content: error, proceed: "Okay" });
+    setSavingKey(item.key);
+    try {
+      const res = await putData(alliedPayload(draft), `allied-initiatives/${item.key}`);
+      if (res?.data?.success) {
+        const saved = res.data.response;
+        setItems((prev) => prev.map((i) => (i.key === item.key ? saved : i)));
+        setDrafts((prev) => ({ ...prev, [item.key]: alliedDraftOf(saved) }));
+        setMessage?.({ type: 2, content: `${item.name} saved. The website now shows these details.`, proceed: "Okay" });
+      } else {
+        setMessage?.({ type: 1, content: res?.data?.message || `Could not save ${item.name}.`, proceed: "Okay" });
+      }
+    } catch (e) {
+      setMessage?.({ type: 1, content: `Could not save ${item.name}.`, proceed: "Okay" });
+    } finally {
+      setSavingKey("");
+    }
+  };
+
+  if (loading) return <p className="text-sm text-slate-500">Loading…</p>;
+
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-slate-500 max-w-3xl">
+        Coordinators listed here appear under <span className="font-semibold text-slate-700">“For more information”</span> on the public Allied Initiatives page
+        (menu: Initiatives), and Aayath Darse Quran’s also on the Videos page.
+      </p>
+      {items.map((item) => {
+        const draft = drafts[item.key] || alliedDraftOf(item);
+        const dirty = JSON.stringify(alliedPayload(draft)) !== JSON.stringify(alliedPayload(alliedDraftOf(item)));
+        const saving = savingKey === item.key;
+        return (
+          <section key={item.key} className="bg-white rounded-lg border border-slate-200 overflow-hidden" aria-label={item.name}>
+            <div className="bg-[#294A96] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-semibold">{item.name}</span>
+              <span className="text-[11px] text-white/80">
+                {item.updatedAt ? `Last saved ${new Date(item.updatedAt).toLocaleString("en-GB")}` : "Not saved yet"}
+              </span>
+            </div>
+            <div className="p-4 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1" htmlFor={`allied-link-${item.key}`}>
+                  Web link <span className="text-slate-400 font-normal">(optional — opens from the website)</span>
+                </label>
+                <div className="relative max-w-xl">
+                  <Link2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id={`allied-link-${item.key}`}
+                    type="url"
+                    value={draft.link}
+                    onChange={(e) => update(item.key, (d) => ({ ...d, link: e.target.value }))}
+                    disabled={!canEdit}
+                    maxLength={500}
+                    placeholder="https://"
+                    className={`${inputCls} pl-8 disabled:bg-slate-50`}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="text-xs font-medium text-slate-600 mb-1.5">Coordinators</div>
+                {draft.coordinators.length === 0 ? (
+                  <p className="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-300 rounded-md px-3 py-3">
+                    No coordinators yet. The website shows “Coordinator details will be added soon.”
+                  </p>
+                ) : (
+                  <ul className="space-y-2">
+                    {draft.coordinators.map((c, i) => (
+                      <li key={c.rowId} className="flex flex-wrap items-center gap-2">
+                        <span className="w-6 text-xs text-slate-400 text-right">{i + 1}.</span>
+                        <input
+                          type="text"
+                          value={c.name}
+                          onChange={(e) => setCoordinator(item.key, c.rowId, "name", e.target.value)}
+                          disabled={!canEdit}
+                          maxLength={100}
+                          placeholder="Coordinator name"
+                          aria-label={`Coordinator ${i + 1} name`}
+                          className={`${inputCls} !w-auto flex-1 min-w-[180px] disabled:bg-slate-50`}
+                        />
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          value={c.phone}
+                          onChange={(e) => setCoordinator(item.key, c.rowId, "phone", e.target.value)}
+                          disabled={!canEdit}
+                          maxLength={10}
+                          placeholder="10-digit mobile"
+                          aria-label={`Coordinator ${i + 1} mobile number`}
+                          className={`${inputCls} !w-40 disabled:bg-slate-50`}
+                        />
+                        {canEdit && (
+                          <button type="button" onClick={() => removeCoordinator(item.key, c.rowId)} aria-label={`Remove coordinator ${i + 1}`} title="Remove" className={iconDangerCls}>
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {canEdit && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => addCoordinator(item.key)}
+                    disabled={draft.coordinators.length >= ALLIED_MAX_COORDINATORS}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-sm rounded-md border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    <Plus size={14} />
+                    Add coordinator
+                  </button>
+                  <div className="flex items-center gap-2">
+                    {dirty && !saving && (
+                      <button
+                        type="button"
+                        onClick={() => setDrafts((prev) => ({ ...prev, [item.key]: alliedDraftOf(item) }))}
+                        className="px-3 py-2 text-sm rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50"
+                      >
+                        Undo changes
+                      </button>
+                    )}
+                    <button type="button" onClick={() => save(item)} disabled={!dirty || saving} className={primaryBtnCls}>
+                      <Save size={14} />
+                      {saving ? "Saving…" : "Save"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 };

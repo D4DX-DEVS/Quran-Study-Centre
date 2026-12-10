@@ -467,6 +467,14 @@ function Header(props) {
       : showLeadership
         ? { label: "Coordinators", href: "/coordinators" }
         : null,
+    // FR-09.1: direct access to QSC's allied initiatives.
+    {
+      label: "Initiatives",
+      dropdown: [
+        { label: "Aayath Darse Quran", href: "/allied-initiatives#aayath-darse-quran" },
+        { label: "QSPOT", href: "/allied-initiatives#qspot" },
+      ],
+    },
     showDownloads ? { label: "Downloads", href: "/question-papers" } : null,
     showModelQuestions ? { label: "Model Question & Answer Key", href: "/model-questions" } : null,
     showSyllabus ? { label: "Syllabus", href: "/syllabus" } : null,

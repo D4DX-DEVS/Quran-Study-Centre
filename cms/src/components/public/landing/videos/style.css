@@ -60,3 +60,9 @@
   padding: 32px 0;
   color: #5a6472;
 }
+
+/* FR-09.2: "For more information" (coordinators) under the videos. */
+.videos-page-info {
+  max-width: 640px;
+  margin: 28px auto 0;
+}
