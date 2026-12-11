@@ -90,14 +90,23 @@ const RegistrationList = styled.div`
 
   .reg-card .edit-btn {
     padding: 10px 16px;
-    background-color: #007bff;
+    background-color: #294a96;
     color: white;
     border: none;
     border-radius: 4px;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 
-    &:hover {
-      background-color: #0056b3;
+    &:hover,
+    &:focus-visible {
+      background-color: #223d7b;
+    }
+    &:active {
+      background-color: #1b3164;
+    }
+    &:focus-visible {
+      outline: 2px solid #223d7b !important;
+      outline-offset: 2px !important;
     }
   }
 `;

@@ -9,6 +9,7 @@ import { projectSettings } from "../../project/brand/project";
 import { postData } from "../../../backend/api";
 import { getDefaultMenuPath } from "../../../menuSections";
 import { usePageSeo } from "../../../utils/seo";
+import { NAVY_BTN } from "../../core/navyButton";
 
 const StudentLogin = () => {
   const navigate = useNavigate();
@@ -135,7 +136,8 @@ const StudentLogin = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-blue-600 text-white py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition disabled:opacity-50"
+                  aria-busy={loading}
+                  className={`w-full ${NAVY_BTN} py-2.5 rounded-lg text-sm font-medium transition`}
                 >
                   {loading ? "Signing in..." : "Sign In"}
                 </button>

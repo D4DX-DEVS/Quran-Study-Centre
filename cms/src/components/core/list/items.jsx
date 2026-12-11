@@ -45,6 +45,7 @@ import { getMenuItems, ThreeDotMenu } from "./threedotmenu";
 import ExcelJS from "exceljs";
 import { Plus, X } from "lucide-react";
 import ProfileImage from "./ProfileImage";
+import { NAVY_BTN } from "../navyButton";
 
 const SetTd = React.memo((props) => {
   if (props.viewMode === "table") {
@@ -2051,7 +2052,7 @@ const ListItems = React.memo(
           <div ref={mobileMenuRef} className={`fixed bottom-[70px] right-4 sm:hidden z-50 ${mobileActionsThemeClass}`}>
             {/* If only add button is available, directly trigger add action */}
             {additionalButtons.length === 0 && addPrivilege && !bulkUplaod ? (
-              <button type="button" aria-label={`Add ${addLabel?.label ?? shortName}`} title={`Add ${addLabel?.label ?? shortName}`} onClick={() => isCreatingHandler(true, refreshView)} className="w-12 h-12 bg-primary-base text-white rounded-full shadow-lg flex items-center justify-center">
+              <button type="button" aria-label={`Add ${addLabel?.label ?? shortName}`} title={`Add ${addLabel?.label ?? shortName}`} onClick={() => isCreatingHandler(true, refreshView)} className={`w-12 h-12 ${NAVY_BTN} rounded-full shadow-lg flex items-center justify-center`}>
                 <Plus />
               </button>
             ) : (
@@ -2062,7 +2063,7 @@ const ListItems = React.memo(
                   aria-expanded={showMobileActions}
                   title={showMobileActions ? "Close actions" : "More actions"}
                   onClick={() => setShowMobileActions((prev) => !prev)}
-                  className="w-12 h-12 bg-primary-base text-white rounded-full shadow-lg flex items-center justify-center"
+                  className={`w-12 h-12 ${NAVY_BTN} rounded-full shadow-lg flex items-center justify-center`}
                 >
                   {showMobileActions ? <X /> : <Plus />}
                 </button>

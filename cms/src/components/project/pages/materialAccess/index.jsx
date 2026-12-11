@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { NAVY_BTN } from "../../../core/navyButton";
 import { useSelector } from "react-redux";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
@@ -127,7 +128,8 @@ const MaterialAccess = (props) => {
             <button
               onClick={downloadPasswordsPdf}
               disabled={downloading}
-              className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-busy={downloading}
+              className={`flex items-center gap-2 ${NAVY_BTN} px-4 py-2 rounded`}
             >
               <Download size={16} />
               {downloading ? "Generating..." : "Download"}

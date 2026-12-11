@@ -3,18 +3,26 @@
 
 /* ─── Register Now pulse animation ─── */
 @keyframes landing-reg-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.45), 0 18px 36px rgba(29, 78, 216, 0.28); }
-  50%       { box-shadow: 0 0 0 10px rgba(29, 78, 216, 0),  0 18px 36px rgba(29, 78, 216, 0.28); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(41, 74, 150, 0.45), 0 18px 36px rgba(41, 74, 150, 0.28); }
+  50%       { box-shadow: 0 0 0 10px rgba(41, 74, 150, 0),  0 18px 36px rgba(41, 74, 150, 0.28); }
 }
 /* ─── Highlighted Register Now button (navbar + mobile nav) ─── */
 .landing-register-highlight {
-  background: linear-gradient(135deg, #1d4ed8, #3b6ff0) !important;
+  background: #294a96 !important;
   color: #ffffff !important;
   font-weight: 900 !important;
   animation: landing-reg-pulse 2.2s ease-in-out infinite;
+  -webkit-tap-highlight-color: transparent;
 }
 .landing-register-highlight:hover {
   transform: translateY(-2px) scale(1.04) !important;
+}
+.landing-register-highlight:hover,
+.landing-register-highlight:focus-visible {
+  background: #223d7b !important;
+}
+.landing-register-highlight:active {
+  background: #1b3164 !important;
 }
 
 :root {
@@ -211,8 +219,37 @@
 .landing-chip-button.primary,
 .landing-help-close {
   color: #ffffff;
-  background: linear-gradient(135deg, var(--landing-blue), #3b6ff0);
-  box-shadow: 0 18px 36px rgba(29, 78, 216, 0.24);
+  background: #294a96;
+  box-shadow: 0 18px 36px rgba(41, 74, 150, 0.24);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.landing-header-btn.primary:hover,
+.landing-header-btn.primary:focus-visible,
+.landing-register-btn:hover,
+.landing-register-btn:focus-visible,
+.landing-chip-button.primary:hover,
+.landing-chip-button.primary:focus-visible,
+.landing-help-close:hover,
+.landing-help-close:focus-visible {
+  color: #ffffff;
+  background: #223d7b;
+}
+
+.landing-header-btn.primary:active,
+.landing-register-btn:active,
+.landing-chip-button.primary:active,
+.landing-help-close:active {
+  background: #1b3164;
+}
+
+.landing-header-btn.primary:focus-visible,
+.landing-register-btn:focus-visible,
+.landing-chip-button.primary:focus-visible,
+.landing-help-close:focus-visible,
+.landing-register-highlight:focus-visible {
+  outline: 2px solid #223d7b !important;
+  outline-offset: 2px !important;
 }
 
 .landing-header-btn.secondary,

@@ -244,15 +244,31 @@ export const FormContainer = styled.div`
     width: 100%;
     padding: 12px;
     margin-top: 20px;
-    background-color: #007bff;
+    background-color: #294a96;
     color: white;
     border: none;
     border-radius: 4px;
     font-size: 16px;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 
-    &:hover {
-      background-color: #0056b3;
+    &:not(:disabled):hover,
+    &:not(:disabled):focus-visible {
+      background-color: #223d7b;
+    }
+    &:not(:disabled):active,
+    &[aria-busy="true"] {
+      background-color: #1b3164;
+    }
+    &:focus-visible {
+      outline: 2px solid #223d7b !important;
+      outline-offset: 2px !important;
+    }
+    &:disabled:not([aria-busy="true"]) {
+      background-color: #294a96;
+      color: white;
+      opacity: 0.5;
+      cursor: not-allowed;
     }
   }
 `;

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { NAVY_BTN } from "../../../core/navyButton";
 import Layout from "../../../core/layout";
 import { Container } from "../../../core/layout/styels";
 import { getData, patchJson } from "../../../../backend/api";
@@ -128,14 +129,13 @@ const ExamSettingsPage = (props) => {
         <button
           onClick={save}
           disabled={saving}
+          aria-busy={saving}
+          className={NAVY_BTN}
           style={{
             marginTop: 16,
             padding: "10px 18px",
-            background: "#2b6cb0",
-            color: "#fff",
             border: 0,
             borderRadius: 6,
-            cursor: "pointer",
           }}
         >
           {saving ? "Saving…" : "Save Settings"}

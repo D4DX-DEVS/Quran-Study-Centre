@@ -686,35 +686,39 @@ const Page = styled.div`
     margin-top: 8px;
     border: 0;
     border-radius: 10px;
-    background: linear-gradient(180deg, #1c4fb8 0%, var(--blue) 100%);
+    background: #294a96;
     color: #ffffff;
+    -webkit-tap-highlight-color: transparent;
     font: inherit;
     font-size: 15.5px;
     font-weight: 700;
     letter-spacing: 0.01em;
     cursor: pointer;
-    box-shadow: 0 8px 18px -8px rgba(23, 69, 168, 0.65);
+    box-shadow: 0 8px 18px -8px rgba(41, 74, 150, 0.65);
     transition: background-color 0.15s ease, box-shadow 0.2s ease, transform 0.15s ease;
   }
 
   .submit:hover:not(:disabled) {
-    background: linear-gradient(180deg, #1a47a3 0%, var(--blue-dark) 100%);
-    box-shadow: 0 12px 22px -8px rgba(23, 69, 168, 0.7);
+    background: #223d7b;
+    box-shadow: 0 12px 22px -8px rgba(41, 74, 150, 0.7);
     transform: translateY(-1px);
   }
 
   .submit:active:not(:disabled) {
+    background: #1b3164;
     transform: none;
   }
 
   .submit:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(23, 69, 168, 0.32);
+    background: #223d7b;
+    outline: 2px solid #223d7b !important;
+    outline-offset: 2px !important;
   }
 
+  /* Disabled only while signing in: show the "saving" navy, not a fade. */
   .submit:disabled {
+    background: #1b3164;
     cursor: progress;
-    opacity: 0.88;
   }
 
   .spinner {

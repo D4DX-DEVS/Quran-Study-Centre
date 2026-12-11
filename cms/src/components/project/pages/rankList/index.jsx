@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { NAVY_BTN } from "../../../core/navyButton";
 import Layout from "../../../core/layout";
 import { Container } from "../../../core/layout/styels";
 import CustomSelect from "../../../core/select";
@@ -259,14 +260,16 @@ const RankList = (props) => {
           <button
             onClick={load}
             disabled={loading || !canLoad}
-            style={{ padding: "8px 14px", background: "#2b6cb0", color: "#fff", border: 0, borderRadius: 6 }}
+            className={NAVY_BTN}
+            style={{ padding: "8px 14px", border: 0, borderRadius: 6 }}
           >
             {loading ? "Loading…" : "Load Rank List"}
           </button>
           <button
             onClick={downloadPdf}
             disabled={!rows.length}
-            style={{ padding: "8px 14px", background: "#38a169", color: "#fff", border: 0, borderRadius: 6 }}
+            className={NAVY_BTN}
+            style={{ padding: "8px 14px", border: 0, borderRadius: 6 }}
           >
             Download PDF
           </button>

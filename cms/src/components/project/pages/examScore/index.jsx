@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { NAVY_BTN } from "../../../core/navyButton";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import {
@@ -620,7 +621,7 @@ const ExamScore = (props) => {
               <button
                 type="button"
                 onClick={openAdd}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm"
+                className={`inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md ${NAVY_BTN} shadow-sm`}
               >
                 <Plus size={14} />
                 Add Result
@@ -1236,7 +1237,8 @@ const ScoreDrawer = ({ editing, examTypes, onClose, onSaved, setMessage }) => {
             type="button"
             onClick={save}
             disabled={saving}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+            aria-busy={saving}
+            className={`inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md ${NAVY_BTN}`}
           >
             <Save size={14} />
             {saving ? "Saving…" : editing ? "Save changes" : "Add result"}

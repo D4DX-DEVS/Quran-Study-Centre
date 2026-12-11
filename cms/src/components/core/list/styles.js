@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { appTheme } from "../../project/brand/project";
+import { NAVY } from "../navyButton";
 export const Table = styled.div`
   border-collapse: collapse;
   display: flex;
@@ -818,9 +819,31 @@ export const AddButton = styled.button`
       background: ${(props) => props.theme.secBackground};
     } */
   }
-  &:hover {
+  &.skip:hover {
     color: ${(props) => props.theme.themeForeground};
     background-color: ${(props) => props.theme.theme};
+  }
+  /* Navy palette for the action buttons (the "skip" variant keeps its look). */
+  &:not(.skip) {
+    background: ${NAVY.base};
+    color: ${NAVY.text};
+    -webkit-tap-highlight-color: transparent;
+    &:not(:disabled):hover,
+    &:not(:disabled):focus-visible {
+      background: ${NAVY.hover};
+      color: ${NAVY.text};
+    }
+    &:not(:disabled):active {
+      background: ${NAVY.active};
+    }
+    &:focus-visible {
+      outline: 2px solid ${NAVY.hover} !important;
+      outline-offset: 2px !important;
+    }
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
   }
   .toolbar-theme-district & {
     border-radius: 12px;

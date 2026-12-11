@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { NAVY_BTN } from "../../../core/navyButton";
 import {
   Save,
   RefreshCw,
@@ -254,7 +255,8 @@ const AboutUs = (props) => {
               type="button"
               onClick={save}
               disabled={saving || loading || !isDirty}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+              aria-busy={saving}
+              className={`inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md ${NAVY_BTN} shadow-sm`}
             >
               <Save size={14} />
               {saving ? "Saving…" : recordId ? "Save changes" : "Create About Us"}
@@ -457,7 +459,8 @@ const AboutUs = (props) => {
                     type="button"
                     onClick={save}
                     disabled={saving}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold disabled:opacity-50"
+                    aria-busy={saving}
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full ${NAVY_BTN} text-xs font-semibold`}
                   >
                     <Save size={13} />
                     {saving ? "Saving…" : "Save"}

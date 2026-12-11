@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { NAVY_BTN } from "../../../core/navyButton";
 import { Filter, RotateCcw, Download } from "lucide-react";
 import { useSelector } from "react-redux";
 import jsPDF from "jspdf";
@@ -123,7 +124,7 @@ const MarkEntryReport = (props) => {
             type="button"
             onClick={downloadReportPdf}
             disabled={!reportData}
-            className="flex items-center gap-1 text-sm px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className={`flex items-center gap-1 text-sm px-3 py-2 ${NAVY_BTN} rounded-md`}
           >
             <Download className="w-3.5 h-3.5" /> Download PDF
           </button>

@@ -18,8 +18,20 @@ import { isQuestionBankOn } from "./defaults";
 // import { tr } from "date-fns/locale";
 
 const RegisterBtn = styled.button`
-  background: linear-gradient(135deg, #1d4ed8, #3b6ff0);
+  background: #294a96;
   color: white;
+  -webkit-tap-highlight-color: transparent;
+  &:hover,
+  &:focus-visible {
+    background: #223d7b;
+  }
+  &:active {
+    background: #1b3164;
+  }
+  &:focus-visible {
+    outline: 2px solid #223d7b !important;
+    outline-offset: 2px !important;
+  }
   border-radius: 999px;
   border: none;
   padding: 14px 20px;
