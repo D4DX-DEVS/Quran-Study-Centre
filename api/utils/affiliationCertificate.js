@@ -38,14 +38,21 @@ async function checkTemplateFile(file) {
     }
     return { error: "This file could not be read as a PDF. Please export the design as a PDF again and upload it." };
   }
-  if (doc.getPageCount() < 1) return { error: "The design PDF has no pages." };
+  // FR-10.1: a damaged PDF can open but fail on its page tree. That used to
+  // throw outside any try and crash the API; it is now refused like any bad file.
+  let width, height;
+  try {
+    if (doc.getPageCount() < 1) return { error: "The design PDF has no pages." };
+    ({ width, height } = doc.getPages()[0].getSize());
+  } catch (_) {
+    return { error: "This file could not be read as a PDF. Please export the design as a PDF again and upload it." };
+  }
   // A trial draw catches files that open but can't be written on.
   try {
     await drawAffiliationCertificate(fs.readFileSync(file.path), SAMPLE_VALUES);
   } catch (err) {
     return { error: "Certificate details could not be printed on this PDF. Please export the design as a standard PDF and upload it again." };
   }
-  const { width, height } = doc.getPages()[0].getSize();
   return { pages: doc.getPageCount(), width: Math.round(width), height: Math.round(height) };
 }
 

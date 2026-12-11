@@ -5,6 +5,7 @@ import { deleteData, getBlobData, getData, putData } from "../../../../backend/a
 import { GetIcon } from "../../../../icons";
 import { dateFormat } from "../../../core/functions/date";
 import styled, { createGlobalStyle } from "styled-components";
+import DocumentTemplates from "./documentTemplates";
 //src/components/styles/page/index.js
 //if you want to write custom style wirte in above file
 
@@ -661,6 +662,11 @@ const CertificateManagement = (props) => {
         Affiliation Certificate: upload the design as a PDF (up to {AFFILIATION_MAX_MB} MB). The newest design is used for every affiliation certificate downloaded from now on;
         certificates already downloaded keep their old design. Use Preview to check where the centre details are printed.
       </DesignNote>
+      <DesignNote>
+        The other rows keep uploaded files for reference only. The designs actually used for generated hall tickets and exam certificates are managed below.
+      </DesignNote>
+      {/* FR-10.1: State Admin management of the Hall Ticket / Exam Certificate designs. */}
+      <DocumentTemplates setMessage={props.setMessage} />
     </Container>
   );
 };

@@ -36,6 +36,20 @@ const SIGN = dataUri("signature.jpg");
 const EXAM_DATE = "2026 August 02";
 const EXAM_TIME = "10am to 11.30am";
 
+// FR-10.1: the logo, seal, signature and exam year/date/time can be replaced
+// by the State Admin (Certificate Management). These originals are used for
+// anything not replaced — and for everything if the replacements can't be read.
+const { getHallTicketTemplate } = require("../utils/documentTemplates");
+const DEFAULT_TEMPLATE = { logo: LOGO, seal: SEAL, signature: SIGN, examYear: "2026", examDate: EXAM_DATE, examTime: EXAM_TIME };
+const loadTemplate = async () => {
+  try {
+    return { ...DEFAULT_TEMPLATE, ...(await getHallTicketTemplate()) };
+  } catch (err) {
+    console.error("Hall ticket template could not be loaded; using the original design:", err?.message || err);
+    return DEFAULT_TEMPLATE;
+  }
+};
+
 const ROWS = [
   { en: "REGISTER NUMBER", ml: "രജിസ്റ്റർ നമ്പർ" },
   { en: "NAME OF STUDENT", ml: "പഠിതാവിന്റെ പേര്" },
@@ -148,7 +162,7 @@ const valueText = (v, st) => {
 
 // The ticket content (header + table + instructions), without a Page wrapper,
 // styled with sheetStyles so it fits within half of an A4 page.
-const ticketBody = (props, key, st = sheetStyles) =>
+const ticketBody = (props, key, st = sheetStyles, tpl = props.template || DEFAULT_TEMPLATE) =>
   e(
     View,
     { key },
@@ -156,20 +170,20 @@ const ticketBody = (props, key, st = sheetStyles) =>
     e(
       View,
       { style: st.header },
-      e(Image, { src: LOGO, style: st.logo }),
+      e(Image, { src: tpl.logo, style: st.logo }),
       e(
         View,
         { style: st.titleCol },
         e(Text, { style: st.titleMl }, "ഖുർആൻ സ്റ്റഡി സെന്റർ കേരള"),
-        e(Text, { style: st.subTitleMl }, "വാർഷിക പരീക്ഷ 2026"),
+        e(Text, { style: st.subTitleMl }, `വാർഷിക പരീക്ഷ ${tpl.examYear}`),
         e(View, { style: st.banner }, e(Text, { style: st.bannerText }, "ഹാൾ ടിക്കറ്റ്"))
       ),
       e(
         View,
         { style: st.dateBox },
         e(Text, { style: st.dateHead }, "Date & Time of Exam"),
-        e(Text, { style: st.dateLine }, EXAM_DATE),
-        e(Text, { style: st.dateLine }, EXAM_TIME)
+        e(Text, { style: st.dateLine }, tpl.examDate),
+        e(Text, { style: st.dateLine }, tpl.examTime)
       )
     ),
 
@@ -213,11 +227,11 @@ const ticketBody = (props, key, st = sheetStyles) =>
       e(
         View,
         { style: st.signCol },
-        e(Image, { src: SEAL, style: st.seal }),
+        e(Image, { src: tpl.seal, style: st.seal }),
         e(
           View,
           { style: st.signInner },
-          e(Image, { src: SIGN, style: st.sign }),
+          e(Image, { src: tpl.signature, style: st.sign }),
           e(Text, { style: st.caption }, "കൺട്രോളർ ഓഫ് എക്സാമിനേഷൻ")
         )
       )
@@ -321,17 +335,33 @@ const buildProps = (user) => ({
 });
 
 // Renders one student's hall ticket and returns the PDF as a Buffer.
-const renderHallTicketPdf = async (user) => {
+// `template` (FR-10.1) is normally left out: the active design is used.
+const renderHallTicketPdf = async (user, template) => {
   await init();
-  const props = buildProps(user);
+  const props = { ...buildProps(user), template: template || (await loadTemplate()) };
   return renderToBuffer(e(HallTicketDoc, props));
 };
 
 // Renders a two-up print sheet (2 students per A4 page) for a list of students.
-const renderHallTicketSheet = async (users) => {
+const renderHallTicketSheet = async (users, template) => {
   await init();
-  const propsList = users.map(buildProps);
+  const tpl = template || (await loadTemplate());
+  const propsList = users.map((user) => ({ ...buildProps(user), template: tpl }));
   return renderToBuffer(e(HallTicketSheetDoc, { propsList }));
 };
 
-module.exports = { renderHallTicketPdf, renderHallTicketSheet, HallTicketDoc, buildProps };
+// FR-10.1: a sample ticket (no real student) for the State Admin to check a
+// design — the same layout and fonts as a real ticket, Malayalam included.
+const SAMPLE_PROPS = {
+  regno: "SAMPLE-0001",
+  name: "SAMPLE STUDENT NAME",
+  district: "SAMPLE DISTRICT, SAMPLE AREA",
+  examCentre: "SAMPLE EXAM CENTRE",
+  examName: "PRELIMINARY I: സൂറ അൽ ഫാതിഹ മുതൽ സൂറ അന്നാസ് വരെ",
+};
+const renderSampleHallTicket = async (template) => {
+  await init();
+  return renderToBuffer(e(HallTicketDoc, { ...SAMPLE_PROPS, template: template || (await loadTemplate()) }));
+};
+
+module.exports = { renderHallTicketPdf, renderHallTicketSheet, renderSampleHallTicket, HallTicketDoc, buildProps, DEFAULT_TEMPLATE };

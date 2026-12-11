@@ -147,6 +147,8 @@ const youtubeVideos = require("./routes/youtubeVideos.js");
 const leadership = require("./routes/leadership.js");
 // FR-09: allied initiatives (Aayath Darse Quran, QSPOT) and their coordinators.
 const alliedInitiatives = require("./routes/alliedInitiatives.js");
+// FR-10.1: State Admin management of the Hall Ticket / Exam Certificate designs
+const documentTemplates = require("./routes/documentTemplates.js");
 const modelQuestionPapers = require("./routes/modelQuestionPapers.js");
 const live = require("./routes/live.js");
 const { clearLiveVersionCache } = require("./utils/liveVersion");
@@ -208,6 +210,7 @@ app.use("/api/v1/exam-center-stickers", examCenterStickers);
 app.use("/api/v1/youtube-videos", youtubeVideos);
 app.use("/api/v1/leadership", leadership);
 app.use("/api/v1/allied-initiatives", alliedInitiatives);
+app.use("/api/v1/document-templates", documentTemplates);
 app.use("/api/v1/model-question-papers", modelQuestionPapers);
 // FR-05.1: settings / menu change fingerprint that open pages poll.
 app.use("/api/v1/live", live);
