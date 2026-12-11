@@ -31,6 +31,17 @@ import { deleteData, getData, postData, putData } from "../../../../backend/api"
 import { normalizeLandingSettings } from "../../../public/landing/defaults";
 import { useSettingsVersion } from "../../liveSync";
 
+// FR-11: navy Save buttons (#294A96 base, #223D7B hover/focus, #1B3164 pressed
+// and while saving). Faded only when disabled (nothing to save).
+const NAVY_SAVE_BTN = [
+  "text-white bg-[#294A96] [-webkit-tap-highlight-color:transparent]",
+  "focus:outline-none enabled:hover:bg-[#223D7B] enabled:focus:bg-[#223D7B] enabled:focus-visible:bg-[#223D7B]",
+  "focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#223D7B]",
+  "enabled:active:bg-[#1B3164]",
+  "disabled:opacity-50 disabled:cursor-not-allowed",
+].join(" ");
+const NAVY_SAVING = "!bg-[#1B3164] cursor-wait";
+
 const MENU_ITEMS = [
   {
     key: "centerRegistration",
@@ -486,6 +497,8 @@ const FloatingMenuSettings = (props) => {
   };
 
   const save = async () => {
+    // The Save buttons stay enabled while saving (shown dark navy), so ignore repeat clicks.
+    if (saving) return;
     setSaving(true);
     try {
       const missing = validateAbout();
@@ -625,8 +638,9 @@ const FloatingMenuSettings = (props) => {
             <button
               type="button"
               onClick={save}
-              disabled={saving || loading || !isDirty}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+              disabled={!saving && (loading || !isDirty)}
+              aria-busy={saving || undefined}
+              className={`inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md shadow-sm enabled:active:shadow-none ${NAVY_SAVE_BTN} ${saving ? NAVY_SAVING : ""}`}
             >
               <Save size={14} />
               {saving ? "Saving…" : "Save all changes"}
@@ -1188,8 +1202,8 @@ const FloatingMenuSettings = (props) => {
               <button
                 type="button"
                 onClick={save}
-                disabled={saving}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold disabled:opacity-50"
+                aria-busy={saving || undefined}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold ${NAVY_SAVE_BTN} ${saving ? NAVY_SAVING : ""}`}
               >
                 <Save size={13} />
                 {saving ? "Saving…" : "Save all"}

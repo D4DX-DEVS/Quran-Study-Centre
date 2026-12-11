@@ -155,7 +155,8 @@ const FileLink = styled.a`
   gap: 8px;
   align-self: flex-start;
   max-width: 100%;
-  background: linear-gradient(135deg, #1d4ed8, #3b6ff0);
+  /* FR-11: navy palette (#294A96 / #223D7B / #1B3164), like the Syllabus page. */
+  background: #294a96;
   color: #ffffff;
   font-family: "Manrope", sans-serif;
   font-weight: 700;
@@ -164,9 +165,22 @@ const FileLink = styled.a`
   border-radius: 999px;
   text-decoration: none;
   word-break: break-word;
+  -webkit-tap-highlight-color: transparent;
 
-  &:hover {
-    filter: brightness(1.08);
+  &:hover,
+  &:focus-visible {
+    background: #223d7b;
+    color: #ffffff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #223d7b !important;
+    outline-offset: 2px;
+  }
+
+  &:active {
+    background: #1b3164;
+    color: #ffffff;
   }
 `;
 

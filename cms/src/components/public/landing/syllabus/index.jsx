@@ -276,12 +276,13 @@ const CardFooter = styled.div`
   padding-top: 4px;
 `;
 
+// FR-11: navy palette, same states as the Download Syllabus button.
 const QpButton = styled.a`
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(135deg, #1d4ed8, #3b6ff0);
+  background: #294a96;
   color: #ffffff;
   font-family: "Noto Sans Malayalam", sans-serif;
   font-weight: 700;
@@ -289,6 +290,23 @@ const QpButton = styled.a`
   padding: 10px 18px;
   border-radius: 999px;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover,
+  &:focus-visible {
+    background: #223d7b;
+    color: #ffffff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #223d7b !important;
+    outline-offset: 2px;
+  }
+
+  &:active {
+    background: #1b3164;
+    color: #ffffff;
+  }
 `;
 
 const ComingSoon = styled.span`
