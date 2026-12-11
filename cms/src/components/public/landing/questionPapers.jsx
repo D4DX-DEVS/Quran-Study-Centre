@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import styled from "styled-components";
 import { getData } from "../../../backend/api";
 import { useEffect } from "react";
+import { Download } from "lucide-react";
 import { useSettingsVersion } from "../../project/liveSync";
 import { examOrderOf } from "./examCategories";
 import withLayout from "../layout";
@@ -63,31 +64,55 @@ const ContentBox = styled.div`
 const ListItem = styled.div`
   display: flex;
   align-items: center;
-  padding: 0 24px;
+  gap: 12px;
+  padding: 6px 24px;
   color: #005ca3;
   font-weight: 700;
-  transition: color 0.2s;
   font-size: 15px;
 
-  &:hover {
-    color: #1d4ed8;
-  }
-
-  a {
-    display: block;
-    flex: 1;
-    min-width: 0;
-  }
-
-  p {
-    margin: 0;
-    padding: 9px 4px;
-    word-break: break-word;
-  }
-
   @media (max-width: 768px) {
-    padding: 0 14px;
+    padding: 6px 14px;
     font-size: 14px;
+  }
+`;
+
+const PaperTitle = styled.span`
+  flex: 1;
+  min-width: 0;
+  color: #0f2743;
+  word-break: break-word;
+`;
+
+// FR-11: each paper downloads from a navy button (#294A96 / #223D7B / #1B3164).
+const DownloadButton = styled.a`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  background: #294a96;
+  color: #ffffff;
+  font-family: "Manrope", sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover,
+  &:focus-visible {
+    background: #223d7b;
+    color: #ffffff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #223d7b !important;
+    outline-offset: 2px;
+  }
+
+  &:active {
+    background: #1b3164;
+    color: #ffffff;
   }
 `;
 
@@ -153,9 +178,17 @@ const QuestionPapersComponent = (props) => {
                   papers.map((item) => (
                     <ListItem key={item._id}>
                       <Arrow>&#11208;</Arrow>
-                      <a href={import.meta.env.VITE_APP_CDN + item.attachment} target="_blank" rel="noopener noreferrer" download={import.meta.env.VITE_APP_CDN + item.attachment} style={{ color: "#1a4993" }}>
-                        <p>{item.title}</p>
-                      </a>
+                      <PaperTitle>{item.title}</PaperTitle>
+                      <DownloadButton
+                        href={import.meta.env.VITE_APP_CDN + item.attachment}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download={import.meta.env.VITE_APP_CDN + item.attachment}
+                        aria-label={`Download ${item.title || "question paper"}`}
+                      >
+                        <Download size={14} aria-hidden="true" />
+                        Download
+                      </DownloadButton>
                     </ListItem>
                   ))
                 )}

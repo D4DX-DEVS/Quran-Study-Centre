@@ -309,12 +309,16 @@ const QpButton = styled.a`
   }
 `;
 
+// FR-11: the unavailable state is the navy button faded (disabled look).
 const ComingSoon = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(89, 113, 138, 0.12);
-  color: #59718a;
+  background: #294a96;
+  color: #ffffff;
+  opacity: 0.5;
+  cursor: not-allowed;
+  user-select: none;
   font-family: "Noto Sans Malayalam", sans-serif;
   font-weight: 700;
   font-size: 13px;
@@ -406,7 +410,7 @@ const SyllabusPage = (props) => {
                             Question Bank
                           </QpButton>
                         ) : (
-                          <ComingSoon>Coming Soon</ComingSoon>
+                          <ComingSoon aria-disabled="true">Coming Soon</ComingSoon>
                         )}
                       </CardFooter>
                     </Card>

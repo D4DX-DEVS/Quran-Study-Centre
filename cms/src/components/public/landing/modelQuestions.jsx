@@ -184,10 +184,14 @@ const FileLink = styled.a`
   }
 `;
 
+// FR-11: the unavailable state is the navy button faded (disabled look).
 const NotAvailable = styled.span`
   align-self: flex-start;
-  background: rgba(89, 113, 138, 0.12);
-  color: #59718a;
+  background: #294a96;
+  color: #ffffff;
+  opacity: 0.5;
+  cursor: not-allowed;
+  user-select: none;
   font-family: "Manrope", sans-serif;
   font-weight: 700;
   font-size: 13px;
@@ -315,7 +319,7 @@ const ModelQuestionsPage = (props) => {
                             {kind} · {year}
                           </KindLabel>
                           {files.length === 0 ? (
-                            <NotAvailable>Not available yet</NotAvailable>
+                            <NotAvailable aria-disabled="true">Not available yet</NotAvailable>
                           ) : (
                             files.map((file) => (
                               <FileLink
