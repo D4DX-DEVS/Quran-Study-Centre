@@ -13,8 +13,14 @@ const SubMenu = require("../models/subMenu");
 const MenuRole = require("../models/menuRole");
 const SubMenuRole = require("../models/subMenuRole");
 const UserType = require("../models/userTypes");
+const OldQuestionPaper = require("../models/oldQuestionPapers");
+const Syllabus = require("../models/syllabus");
+const ModelQuestionPaper = require("../models/modelQuestionPapers");
 
-const SETTINGS_MODELS = [FloatingSettings];
+// FR-11: the Syllabus, Question Bank and Model Question & Answer Key files count
+// as public settings too, so their pages refresh when an Admin uploads, edits
+// or removes one, without a reload or a new sign-in.
+const SETTINGS_MODELS = [FloatingSettings, OldQuestionPaper, Syllabus, ModelQuestionPaper];
 const MENU_MODELS = [Menu, SubMenu, MenuRole, SubMenuRole, UserType];
 const CACHE_MS = 2000;
 

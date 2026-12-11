@@ -55,26 +55,28 @@ const MENU_ITEMS = [
     icon: ClipboardList,
     tone: "bg-emerald-50 text-emerald-600 ring-emerald-100",
   },
+  // FR-11: Downloads is no longer a main-menu option. Its switch became the
+  // Question Bank switch (follows the old Downloads value until first saved).
   {
-    key: "downloads",
-    label: "Downloads",
-    description: "Shows question papers and other public files.",
+    key: "syllabus",
+    label: "Syllabus",
+    description: "Shows the Syllabus menu option: the exam syllabus page and the latest syllabus file. Fixed, not set per year.",
+    icon: Library,
+    tone: "bg-cyan-50 text-cyan-600 ring-cyan-100",
+  },
+  {
+    key: "questionBank",
+    label: "Question Bank",
+    description: "Shows the Question Bank menu option: question papers for each exam. Fixed, not set per year.",
     icon: Download,
     tone: "bg-sky-50 text-sky-600 ring-sky-100",
   },
   {
     key: "modelQuestions",
     label: "Model Question & Answer Key",
-    description: "Shows the Model Question & Answer Key menu option with model papers and answer keys for the ten exams. Separate from Downloads (Question Bank).",
+    description: "Shows the Model Question & Answer Key menu option with model papers and answer keys for the ten exams, chosen by year. Separate from the Question Bank.",
     icon: FileCheck2,
     tone: "bg-lime-50 text-lime-700 ring-lime-100",
-  },
-  {
-    key: "syllabus",
-    label: "Syllabus",
-    description: "Shows the exam syllabus page from the landing page.",
-    icon: Library,
-    tone: "bg-cyan-50 text-cyan-600 ring-cyan-100",
   },
   {
     key: "material",

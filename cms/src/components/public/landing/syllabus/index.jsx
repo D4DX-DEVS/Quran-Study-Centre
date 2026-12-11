@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import styled from "styled-components";
-import { Globe } from "lucide-react";
+import { Download, Globe } from "lucide-react";
 import withLayout from "../../layout";
 import { getData } from "../../../../backend/api";
 import Header from "../Header";
@@ -9,6 +9,7 @@ import { thafheem } from "../../../project/brand";
 import { AppleLogo, PlayStoreLogo, StoreBadge } from "../storeBadges";
 import { reveal } from "../scrollReveal";
 import { usePageSeo } from "../../../../utils/seo";
+import { useSettingsVersion } from "../../../project/liveSync";
 
 const CDN = import.meta.env.VITE_APP_CDN || "";
 
@@ -139,8 +140,50 @@ const findPreviousQuestionPaper = (papers, section) => {
     patterns.some((pattern) => pattern.test(paper.title || ""))
   );
   if (!matches.length) return null;
-  return matches.sort((a, b) => String(b.year).localeCompare(String(a.year)))[0];
+  // FR-11.3: the Question Bank is fixed, not year-wise — the latest upload wins.
+  return matches.sort((a, b) => String(b._id).localeCompare(String(a._id)))[0];
 };
+
+// FR-11.3: the syllabus is fixed — the most recently saved syllabus file is the
+// one offered, whatever year (if any) an older record was saved with.
+const newestSyllabus = (records) =>
+  records
+    .filter((item) => item.attachment)
+    .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")) || String(b._id).localeCompare(String(a._id)))[0] || null;
+
+// FR-11 primary action, navy palette.
+const SyllabusDownload = styled.a`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  background: #294a96;
+  color: #ffffff;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover,
+  &:focus-visible {
+    background: #223d7b;
+    color: #ffffff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #223d7b !important;
+    outline-offset: 2px;
+  }
+
+  &:active {
+    background: #1b3164;
+    color: #ffffff;
+  }
+`;
 
 const Intro = styled.section`
   padding: var(--landing-page-pad-top) 0 4px;
@@ -273,20 +316,32 @@ const SECTION_GROUPS = SECTIONS.reduce((groups, section) => {
 
 const SyllabusPage = (props) => {
   const [papers, setPapers] = useState([]);
+  const [syllabusFile, setSyllabusFile] = useState(null);
+  const settingsVersion = useSettingsVersion();
 
   usePageSeo({ title: "Exam Syllabus - Quran Study Centre Kerala", description: "Annual exam syllabus for Preliminary I-VI and Secondary I-IV of Quran Study Centre Kerala (QSC)." });
 
   useEffect(() => {
+    let cancelled = false;
     getData({}, "old-question-papers")
       .then((res) => {
-        if (res && res.data.response) {
+        if (!cancelled && res && res.data.response) {
           setPapers(res.data.response);
         }
       })
       .catch((error) => {
         console.error("Error fetching question papers:", error);
       });
-  }, []);
+    getData({}, "syllabus")
+      .then((res) => {
+        if (!cancelled && Array.isArray(res?.data?.response)) setSyllabusFile(newestSyllabus(res.data.response));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // FR-11: re-read when an Admin changes the syllabus or Question Bank files.
+  }, [settingsVersion]);
 
   return (
     <>
@@ -295,6 +350,12 @@ const SyllabusPage = (props) => {
         <div className="landing-page-shell">
           <Intro ref={reveal}>
             <PageTitle>പരീക്ഷ സിലബസ്</PageTitle>
+            {syllabusFile && (
+              <SyllabusDownload href={CDN + syllabusFile.attachment} target="_blank" rel="noopener noreferrer">
+                <Download size={16} aria-hidden="true" />
+                Download Syllabus
+              </SyllabusDownload>
+            )}
           </Intro>
 
           {SECTION_GROUPS.map((groupBlock) => (

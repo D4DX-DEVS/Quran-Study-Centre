@@ -3,6 +3,7 @@ export const LANDING_MENU_DEFAULTS = {
   hallTicket: false,
   examRegistration: false,
   downloads: true,
+  questionBank: true,
   modelQuestions: false,
   syllabus: true,
   material: true,
@@ -73,9 +74,17 @@ const mergeItems = (defaults, items = []) =>
     ...(Array.isArray(items) ? items[index] || {} : {}),
   }));
 
+// FR-11.2: the Question Bank switch. Settings saved before FR-11 have no
+// `questionBank` value, so they keep following the old Downloads switch.
+export const isQuestionBankOn = (settings = {}) =>
+  typeof settings.questionBank === "boolean"
+    ? settings.questionBank
+    : settings.downloads !== false;
+
 export const normalizeLandingSettings = (settings = {}) => ({
   ...LANDING_MENU_DEFAULTS,
   ...settings,
+  questionBank: isQuestionBankOn(settings),
   showPublicSnapshot: settings.showPublicSnapshot ?? true,
   copy: {
     ...LANDING_COPY_DEFAULTS,

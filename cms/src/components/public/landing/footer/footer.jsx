@@ -79,19 +79,20 @@ const Footer = () => {
 
         <div className="landing-footer-block landing-footer-links">
           <span className="landing-footer-label">{copy.footerLinksLabel}</span>
-          {landingSettings.downloads !== false && (
-            <a href="/question-papers" className="landing-footer-link">
-              Downloads
+          {/* FR-11: same order as the main menu; Downloads became Question Bank. */}
+          {landingSettings.syllabus !== false && (
+            <a href="/syllabus" className="landing-footer-link">
+              Syllabus
+            </a>
+          )}
+          {landingSettings.questionBank !== false && (
+            <a href="/question-bank" className="landing-footer-link">
+              Question Bank
             </a>
           )}
           {landingSettings.modelQuestions === true && (
             <a href="/model-questions" className="landing-footer-link">
               Model Question &amp; Answer Key
-            </a>
-          )}
-          {landingSettings.syllabus !== false && (
-            <a href="/syllabus" className="landing-footer-link">
-              Syllabus
             </a>
           )}
           {landingSettings.about !== false && (

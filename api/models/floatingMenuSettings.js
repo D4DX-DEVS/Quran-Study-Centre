@@ -81,9 +81,16 @@ const FloatingSettingsSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Legacy "Downloads" switch. FR-11.1 removed Downloads from the main menu;
+    // the value is kept so the Question Bank switch can fall back to it.
     downloads: {
       type: Boolean,
       default: true,
+    },
+    // FR-11.2: "Question Bank" main-menu option. No default on purpose: a record
+    // saved before FR-11 has no value, and the site then follows `downloads`.
+    questionBank: {
+      type: Boolean,
     },
     // "Model Question & Answer Key" menu option. Off until an admin switches it on.
     modelQuestions: {

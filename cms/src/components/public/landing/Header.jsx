@@ -14,6 +14,7 @@ import HallTicketChooser from "./HallTicketChooser";
 import MaterialAccessGate from "./MaterialAccessGate";
 import NavDropdown from "./NavDropdown";
 import { useSettingsVersion } from "../../project/liveSync";
+import { isQuestionBankOn } from "./defaults";
 // import { tr } from "date-fns/locale";
 
 const RegisterBtn = styled.button`
@@ -398,7 +399,7 @@ function Header(props) {
   const [showCenterRegistration, setCenterRegistration] = useState(false);
   const [showHallTicket, setHallTicket] = useState(false);
   const [showExamRegistration, setExamRegistration] = useState(false);
-  const [showDownloads, setDownloads] = useState(false);
+  const [showQuestionBank, setQuestionBank] = useState(false);
   const [showModelQuestions, setModelQuestions] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [showSyllabus, setSyllabus] = useState(true);
@@ -419,7 +420,7 @@ function Header(props) {
       setCenterRegistration(!!settings.centerRegistration);
       setHallTicket(!!settings.hallTicket);
       setExamRegistration(!!settings.examRegistration);
-      setDownloads(!!settings.downloads);
+      setQuestionBank(isQuestionBankOn(settings));
       setModelQuestions(settings.modelQuestions === true);
       // The Result toggle in Landing Page Settings controls the link. Prefer the
       // server's own verdict (the same check the result API enforces).
@@ -475,9 +476,12 @@ function Header(props) {
         { label: "QSPOT", href: "/allied-initiatives#qspot" },
       ],
     },
-    showDownloads ? { label: "Downloads", href: "/question-papers" } : null,
-    showModelQuestions ? { label: "Model Question & Answer Key", href: "/model-questions" } : null,
+    // FR-11: Downloads is no longer a main-menu option (its old page still opens
+    // at /question-papers). Syllabus and Question Bank are fixed resources shown
+    // as their own options beside the year-wise Model Question & Answer Key.
     showSyllabus ? { label: "Syllabus", href: "/syllabus" } : null,
+    showQuestionBank ? { label: "Question Bank", href: "/question-bank" } : null,
+    showModelQuestions ? { label: "Model Question & Answer Key", href: "/model-questions" } : null,
     showMaterial ? { label: "Material", action: "material" } : null,
     // Shown only while the Result toggle is ON. The Result page and its API enforce
     // the same switch, so hiding the link is not the only guard.

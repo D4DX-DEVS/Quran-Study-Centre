@@ -24,21 +24,8 @@ const OldQuestionPaper = (props) => {
       add: true,
       update: true,
     },
-    {
-      type: "select",
-      placeholder: "Year",
-      apiType: "CSV",
-      selectApi: "2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026",
-      name: "year",
-      validation: "",
-      default: "",
-      label: "Year",
-      required: true,
-      view: true,
-      add: true,
-      update: true,
-      tag: true,
-    },
+    // FR-11.3: the Question Bank is fixed, not set per year — no Year to choose.
+    // Older records keep the year they were saved with; the site ignores it.
     {
       type: "file",
       placeholder: "Attachment",
