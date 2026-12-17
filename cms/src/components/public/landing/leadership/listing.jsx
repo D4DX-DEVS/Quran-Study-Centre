@@ -86,7 +86,8 @@ const SearchBox = styled.label`
   }
 `;
 
-const Select = styled.select`
+// Exported so the Leadership page's level selector uses the same dropdown style.
+export const Select = styled.select`
   flex: 0 1 auto;
   min-width: 0;
   max-width: 220px;
@@ -139,8 +140,11 @@ const Count = styled.span`
   }
 `;
 
-export const FilterBar = ({ search, onSearch, gender, onGender, district, onDistrict, districts = [], shown, total, placeholder }) => {
-  const active = !!(search || gender || district);
+// `onClear` / `clearActive` are optional: a page with its own extra filters (the
+// Leadership level selector) can make Clear reset those too. Pages that do not pass
+// them (Coordinators) behave exactly as before.
+export const FilterBar = ({ search, onSearch, gender, onGender, district, onDistrict, districts = [], shown, total, placeholder, onClear, clearActive = false }) => {
+  const active = !!(search || gender || district || clearActive);
   return (
     <Bar role="search">
       <SearchBox>
@@ -172,6 +176,7 @@ export const FilterBar = ({ search, onSearch, gender, onGender, district, onDist
             onSearch("");
             onGender("");
             onDistrict?.("");
+            onClear?.();
           }}
         >
           <X size={13} />

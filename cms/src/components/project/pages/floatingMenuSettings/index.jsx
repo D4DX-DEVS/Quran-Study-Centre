@@ -12,7 +12,9 @@ import {
   Eye,
   EyeOff,
   FileText,
+  CheckCircle2,
   Globe2,
+  Handshake,
   ImagePlus,
   Info,
   Library,
@@ -33,7 +35,13 @@ import Layout from "../../../core/layout";
 import { confirmDialog } from "../../../core/confirm";
 import { Container } from "../../../core/layout/styels";
 import { deleteData, getData, postData, putData } from "../../../../backend/api";
-import { EXAM_INSTRUCTIONS_DEFAULTS, normalizeLandingSettings } from "../../../public/landing/defaults";
+import {
+  BUILT_IN_INITIATIVES,
+  EXAM_INSTRUCTIONS_DEFAULTS,
+  INITIATIVE_KEY_REGEX,
+  MAX_ALLIED_INITIATIVES,
+  normalizeLandingSettings,
+} from "../../../public/landing/defaults";
 import { useSettingsVersion } from "../../liveSync";
 
 // FR-11: navy Save buttons (#294A96 base, #223D7B hover/focus, #1B3164 pressed
@@ -159,12 +167,51 @@ const PAGE_SECTIONS = [
   { id: "lps-about", label: "About & banners" },
   { id: "lps-actions", label: "Quick actions" },
   { id: "lps-instructions", label: "Exam Instructions" },
+  { id: "lps-allied", label: "Allied Initiatives" },
   { id: "lps-homepage", label: "Homepage highlights" },
   { id: "lps-footer", label: "Footer" },
   { id: "lps-snapshot", label: "Public snapshot" },
 ];
 
 const MAX_INSTRUCTION_ITEMS = 50;
+
+// FR-09: allied initiatives as they are saved. Rows left completely empty are
+// dropped; a row with text but no name is an error. A new row gets its key from
+// its name ("Youth Wing" -> "youth-wing", "initiative" when the name has no
+// Latin letters or digits), made unique. A saved row keeps its key, so the
+// coordinators saved under it in Leadership -> Allied Initiatives stay attached
+// when the name is edited.
+const ALLIED_NAME_MAX = 80;
+const ALLIED_DESCRIPTION_MAX = 600;
+const slugify = (text) =>
+  String(text || "")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 50)
+    .replace(/-+$/g, "");
+const cleanAlliedInitiatives = (list = []) => {
+  const rows = list
+    .map((item) => ({ key: (item.key || "").trim(), name: (item.name || "").trim(), description: (item.description || "").trim() }))
+    .filter((item) => item.name || item.description);
+  const missing = rows.findIndex((item) => !item.name);
+  if (missing !== -1) return { error: `Allied initiative ${missing + 1} needs a name.` };
+  const taken = new Set(BUILT_IN_INITIATIVES.map((item) => item.key));
+  rows.forEach((item) => {
+    if (INITIATIVE_KEY_REGEX.test(item.key) && !taken.has(item.key)) taken.add(item.key);
+    else item.key = "";
+  });
+  rows.forEach((item) => {
+    if (item.key) return;
+    const base = slugify(item.name) || "initiative";
+    let key = base;
+    for (let n = 2; taken.has(key); n += 1) key = `${base}-${n}`;
+    taken.add(key);
+    item.key = key;
+  });
+  return { rows };
+};
 
 // Exam instructions as they are saved: trimmed, with empty points left out.
 const cleanExamInstructions = (value = {}) => ({
@@ -240,6 +287,8 @@ const FloatingMenuSettings = (props) => {
   const [welcomeImageRemoved, setWelcomeImageRemoved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // Allied Initiatives' own Save: "" | "saving" | "saved".
+  const [alliedSaveState, setAlliedSaveState] = useState("");
   const [cleaning, setCleaning] = useState(false);
 
   const load = async () => {
@@ -400,6 +449,81 @@ const FloatingMenuSettings = (props) => {
       [items[index], items[target]] = [items[target], items[index]];
       return { ...current, examInstructions: { ...current.examInstructions, items } };
     });
+
+  // FR-09: allied initiatives defined on this page.
+  const addAlliedInitiative = () =>
+    setValues((current) =>
+      current.alliedInitiatives.length >= MAX_ALLIED_INITIATIVES
+        ? current
+        : { ...current, alliedInitiatives: [...current.alliedInitiatives, { key: "", name: "", description: "" }] }
+    );
+  const updateAlliedInitiative = (index, field, value) =>
+    setValues((current) => ({
+      ...current,
+      alliedInitiatives: current.alliedInitiatives.map((item, itemIndex) => (itemIndex === index ? { ...item, [field]: value } : item)),
+    }));
+  const moveAlliedInitiative = (index, direction) =>
+    setValues((current) => {
+      const items = [...current.alliedInitiatives];
+      const target = index + direction;
+      if (target < 0 || target >= items.length) return current;
+      [items[index], items[target]] = [items[target], items[index]];
+      return { ...current, alliedInitiatives: items };
+    });
+  const removeAlliedInitiative = async (index) => {
+    const item = values.alliedInitiatives[index];
+    if (item?.key) {
+      const ok = await confirmDialog({
+        message: `Remove “${item.name || "this initiative"}” from the website? Its coordinators stay saved, and come back if an initiative with the same name is added again. This only changes the page until you save.`,
+        confirmLabel: "Remove",
+      });
+      if (!ok) return;
+    }
+    setValues((current) => ({ ...current, alliedInitiatives: current.alliedInitiatives.filter((_, itemIndex) => itemIndex !== index) }));
+  };
+
+  // The Allied Initiatives section's own Save: the same cleaning and checks as
+  // "Save all changes", but it sends only this list (the same settings update
+  // request), so unsaved edits in other sections stay as they are, unsaved.
+  const alliedDirty = JSON.stringify(values.alliedInitiatives) !== JSON.stringify(initialValues.alliedInitiatives);
+  const saveAlliedInitiatives = async () => {
+    if (alliedSaveState === "saving" || saving) return;
+    const allied = cleanAlliedInitiatives(values.alliedInitiatives);
+    if (allied.error) {
+      props.setMessage?.({ type: 1, content: allied.error, proceed: "Okay" });
+      return;
+    }
+    if (!settingsRecordId) {
+      props.setMessage?.({ type: 1, content: "Landing Page Settings has not been saved yet. Use “Save all changes” first.", proceed: "Okay" });
+      return;
+    }
+    setAlliedSaveState("saving");
+    try {
+      const response = await putData({ id: settingsRecordId, alliedInitiatives: allied.rows }, "floating-menu-settings");
+      if (!response?.data?.success) {
+        setAlliedSaveState("");
+        props.setMessage?.({
+          type: 1,
+          content: response?.data?.message || (!response?.status ? "Could not reach the server. Allied Initiatives were not saved — please try again." : "Could not save Allied Initiatives."),
+          proceed: "Okay",
+        });
+        return;
+      }
+      // What the server stored becomes both the shown and the saved list, so this
+      // section is no longer "changed" and other sections' changes are untouched.
+      const saved = normalizeLandingSettings(response.data.response || {}).alliedInitiatives;
+      setValues((current) => ({ ...current, alliedInitiatives: clone(saved) }));
+      setInitialValues((current) => ({ ...current, alliedInitiatives: clone(saved) }));
+      setAlliedSaveState("saved");
+    } catch (error) {
+      setAlliedSaveState("");
+      props.setMessage?.({ type: 1, content: error?.response?.data?.message || "Could not save Allied Initiatives.", proceed: "Okay" });
+    }
+  };
+  // "Saved" stays until the list is edited again.
+  useEffect(() => {
+    if (alliedSaveState === "saved" && alliedDirty) setAlliedSaveState("");
+  }, [alliedDirty, alliedSaveState]);
 
   const restoreDefaultInstructions = async () => {
     const ok = await confirmDialog({
@@ -656,9 +780,16 @@ const FloatingMenuSettings = (props) => {
         return;
       }
 
+      const allied = cleanAlliedInitiatives(values.alliedInitiatives);
+      if (allied.error) {
+        props.setMessage?.({ type: 1, content: allied.error, proceed: "Okay" });
+        return;
+      }
+
       if (JSON.stringify(values) !== JSON.stringify(initialValues) || !settingsRecordId) {
         const payload = clone(values);
         payload.examInstructions = instructions;
+        payload.alliedInitiatives = allied.rows;
         const settingsResponse = settingsRecordId
           ? await putData({ id: settingsRecordId, ...payload }, "floating-menu-settings")
           : await postData(payload, "floating-menu-settings");
@@ -1192,6 +1323,124 @@ const FloatingMenuSettings = (props) => {
                     Points are numbered automatically on the website. Empty points are left out when you save.
                   </p>
                 </div>
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              id="lps-allied"
+              title="Allied Initiatives"
+              description="The initiatives listed on the website's Allied Initiatives page and in its Initiatives menu. Add an initiative here, then add its coordinators and web link in Leadership → Allied Initiatives."
+            >
+              <div className="space-y-3">
+                {BUILT_IN_INITIATIVES.map((item) => (
+                  <div key={item.key} className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+                    <Handshake size={15} className="text-slate-500 shrink-0" />
+                    <span className="text-sm font-medium text-slate-700">{item.name}</span>
+                    <span className="ml-auto text-xs text-slate-500">Built in — always shown, with its own page section</span>
+                  </div>
+                ))}
+
+                {values.alliedInitiatives.length === 0 ? (
+                  <div className="p-5 text-center text-sm text-slate-500 bg-slate-50 rounded-lg border border-dashed border-slate-300">
+                    No other initiatives yet. Add one below.
+                  </div>
+                ) : (
+                  <ol className="space-y-3">
+                    {values.alliedInitiatives.map((item, index) => (
+                      <li key={`allied-${index}`} className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3">
+                        <span className="mt-1 flex items-center justify-center w-7 h-7 rounded-full bg-slate-50 ring-1 ring-slate-200 text-xs font-semibold text-slate-600 shrink-0">
+                          {index + 1}
+                        </span>
+                        <div className="flex-1 min-w-0 space-y-2">
+                          <input
+                            type="text"
+                            aria-label={`Allied initiative ${index + 1} name`}
+                            value={item.name}
+                            onChange={(event) => updateAlliedInitiative(index, "name", event.target.value)}
+                            maxLength={ALLIED_NAME_MAX}
+                            placeholder="Initiative name"
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                          />
+                          <textarea
+                            aria-label={`Allied initiative ${index + 1} description`}
+                            value={item.description}
+                            onChange={(event) => updateAlliedInitiative(index, "description", event.target.value)}
+                            maxLength={ALLIED_DESCRIPTION_MAX}
+                            rows={2}
+                            placeholder="Short description shown on the website (optional)"
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-200 resize-y leading-relaxed"
+                          />
+                          {!item.key && <p className="text-[11px] text-slate-400">New — appears in Leadership → Allied Initiatives after you save.</p>}
+                        </div>
+                        <div className="flex flex-col gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => moveAlliedInitiative(index, -1)}
+                            disabled={index === 0}
+                            aria-label={`Move allied initiative ${index + 1} up`}
+                            title="Move up"
+                            className="p-1.5 rounded border border-slate-200 bg-white text-slate-500 hover:text-slate-800 disabled:opacity-40"
+                          >
+                            <ChevronUp size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveAlliedInitiative(index, 1)}
+                            disabled={index === values.alliedInitiatives.length - 1}
+                            aria-label={`Move allied initiative ${index + 1} down`}
+                            title="Move down"
+                            className="p-1.5 rounded border border-slate-200 bg-white text-slate-500 hover:text-slate-800 disabled:opacity-40"
+                          >
+                            <ChevronDown size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeAlliedInitiative(index)}
+                            aria-label={`Remove allied initiative ${index + 1}`}
+                            title="Remove"
+                            className="p-1.5 rounded border border-slate-200 bg-white text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={addAlliedInitiative}
+                    disabled={loading || values.alliedInitiatives.length >= MAX_ALLIED_INITIATIVES}
+                    className={`inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md shadow-sm enabled:active:shadow-none ${NAVY_SAVE_BTN}`}
+                  >
+                    <Plus size={14} />
+                    Add initiative
+                  </button>
+                  <button
+                    type="button"
+                    onClick={saveAlliedInitiatives}
+                    disabled={loading || saving || (!alliedDirty && alliedSaveState !== "saving")}
+                    aria-label="Save Allied Initiatives"
+                    className={`inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md shadow-sm enabled:active:shadow-none ${NAVY_SAVE_BTN} ${alliedSaveState === "saving" ? NAVY_SAVING : ""}`}
+                  >
+                    <Save size={14} />
+                    {alliedSaveState === "saving" ? "Saving…" : "Save initiatives"}
+                  </button>
+                  <span className="text-xs" role="status" aria-live="polite">
+                    {alliedSaveState === "saved" ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-700">
+                        <CheckCircle2 size={13} /> Saved. Leadership → Allied Initiatives and the website now list these.
+                      </span>
+                    ) : alliedDirty && alliedSaveState !== "saving" ? (
+                      <span className="text-amber-700">Unsaved changes in this section.</span>
+                    ) : null}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">
+                  Coordinators and web links are not set here: add them in Leadership → Allied Initiatives once the initiative is saved. “Save initiatives” saves only this section; “Save all changes” saves it together with the rest of the page. Empty rows are left out when you save.
+                </p>
               </div>
             </SectionCard>
 

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import styled from "styled-components";
 import { ExternalLink, PlayCircle, Youtube } from "lucide-react";
 import withLayout from "../../layout";
@@ -154,15 +154,23 @@ const AlliedInitiativesPage = (props) => {
     title: "Allied Initiatives - Quran Study Centre Kerala",
     description: "Aayath Darse Quran and QSPOT — allied initiatives of Quran Study Centre Kerala, with coordinator contacts.",
   });
-  const { status, byKey } = useAlliedInitiatives();
+  const { initiatives, status, byKey } = useAlliedInitiatives();
   const aayath = byKey(AAYATH_KEY);
   const qspot = byKey(QSPOT_KEY);
+  // FR-09: initiatives added in Landing Page Settings (built-ins have their own cards).
+  const extra = initiatives.filter((item) => item.builtIn === false);
 
-  // Opened from the menu as /allied-initiatives#qspot: jump to that card once shown.
+  // Opened from the menu as /allied-initiatives#qspot: jump to that card once
+  // shown. Cards of initiatives added in Landing Page Settings appear only after
+  // the list loads, so a hash not found at first is tried again then.
+  const jumped = useRef(false);
   useEffect(() => {
+    if (jumped.current) return;
     const id = decodeURIComponent(window.location.hash.replace(/^#/, ""));
-    if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
-  }, []);
+    const target = id && document.getElementById(id);
+    if (target) target.scrollIntoView({ block: "start" });
+    if (!id || target || status !== "loading") jumped.current = true;
+  }, [status]);
 
   const aayathActions = [
     <AlliedButton key="videos" href="/videos" className="primary">
@@ -217,6 +225,26 @@ const AlliedInitiativesPage = (props) => {
               initiative={qspot}
               status={status}
             />
+            {extra.map((item) => (
+              <Initiative
+                key={item.key}
+                id={item.key}
+                mark={(item.name.trim()[0] || "•").toUpperCase()}
+                name={item.name}
+                text={item.description || `${item.name}, an allied initiative of Quran Study Centre Kerala. Contact the coordinators below for details.`}
+                actions={
+                  item.link
+                    ? [
+                        <AlliedButton key="link" href={item.link} className="primary" {...external}>
+                          <ExternalLink size={16} /> Visit {item.name}
+                        </AlliedButton>,
+                      ]
+                    : []
+                }
+                initiative={item}
+                status={status}
+              />
+            ))}
           </Grid>
         </Shell>
       </main>

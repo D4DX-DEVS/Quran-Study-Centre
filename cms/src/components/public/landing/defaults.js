@@ -96,6 +96,41 @@ export const normalizeExamInstructions = (value) => {
   };
 };
 
+// FR-09: allied initiatives. Aayath Darse Quran and QSPOT are built into the
+// site; more are defined in Landing Page Settings (key, name, description).
+// Each one's web link and coordinators are managed in admin Leadership ->
+// Allied Initiatives. Mirrors api/utils/alliedInitiatives.js.
+export const BUILT_IN_INITIATIVES = [
+  { key: "aayath-darse-quran", name: "Aayath Darse Quran" },
+  { key: "qspot", name: "QSPOT" },
+];
+export const INITIATIVE_KEY_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const MAX_ALLIED_INITIATIVES = 20;
+
+// The list as edited in Landing Page Settings (a record saved before FR-09 has none).
+export const normalizeAlliedInitiatives = (value) =>
+  (Array.isArray(value) ? value : [])
+    .filter((item) => item && typeof item === "object")
+    .map((item) => ({
+      key: typeof item.key === "string" ? item.key : "",
+      name: typeof item.name === "string" ? item.name : "",
+      description: typeof item.description === "string" ? item.description : "",
+    }));
+
+// The ones the website shows: a valid key and a name, no clash with a built-in,
+// the first of any repeated key — the same rule the API applies.
+export const usableAlliedInitiatives = (value) => {
+  const seen = new Set(BUILT_IN_INITIATIVES.map((item) => item.key));
+  return normalizeAlliedInitiatives(value)
+    .map((item) => ({ ...item, key: item.key.trim(), name: item.name.trim(), description: item.description.trim() }))
+    .filter((item) => {
+      if (!INITIATIVE_KEY_REGEX.test(item.key) || !item.name || seen.has(item.key)) return false;
+      seen.add(item.key);
+      return true;
+    })
+    .slice(0, MAX_ALLIED_INITIATIVES);
+};
+
 const mergeItems = (defaults, items = []) =>
   defaults.map((item, index) => ({
     ...item,
@@ -119,6 +154,7 @@ export const normalizeLandingSettings = (settings = {}) => ({
     ...(settings.copy || {}),
   },
   examInstructions: normalizeExamInstructions(settings.examInstructions),
+  alliedInitiatives: normalizeAlliedInitiatives(settings.alliedInitiatives),
   heroStats: mergeItems(LANDING_HERO_STATS_DEFAULTS, settings.heroStats),
   snapshotCards: mergeItems(
     LANDING_SNAPSHOT_CARD_DEFAULTS,

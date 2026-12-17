@@ -1,4 +1,11 @@
 const mongoose = require("mongoose");
+const {
+  BUILT_IN_KEYS,
+  INITIATIVE_KEY_REGEX,
+  MAX_CONFIGURED_INITIATIVES,
+  INITIATIVE_NAME_MAX,
+  INITIATIVE_DESCRIPTION_MAX,
+} = require("../utils/alliedInitiatives");
 
 const heroStatSchema = new mongoose.Schema(
   {
@@ -61,6 +68,38 @@ const examInstructionsSchema = new mongoose.Schema(
         validator: (items) => items.length <= 50,
         message: "Exam instructions can have at most 50 points.",
       },
+    },
+  },
+  { _id: false }
+);
+
+// FR-09: allied initiatives defined here, on top of the two built-in ones (see
+// utils/alliedInitiatives.js). Their coordinators and web links are managed in
+// admin Leadership -> Allied Initiatives. Optional: a record saved before this
+// has no list, and the site then shows only the built-in initiatives.
+const alliedInitiativeSchema = new mongoose.Schema(
+  {
+    key: {
+      type: String,
+      required: [true, "Allied initiative key is required"],
+      trim: true,
+      maxlength: 60,
+      validate: {
+        validator: (value) => INITIATIVE_KEY_REGEX.test(value) && !BUILT_IN_KEYS.has(value),
+        message: "Allied initiative key is not valid.",
+      },
+    },
+    name: {
+      type: String,
+      required: [true, "Allied initiative name is required"],
+      trim: true,
+      maxlength: [INITIATIVE_NAME_MAX, `Allied initiative name must be ${INITIATIVE_NAME_MAX} characters or fewer`],
+    },
+    description: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: [INITIATIVE_DESCRIPTION_MAX, `Allied initiative description must be ${INITIATIVE_DESCRIPTION_MAX} characters or fewer`],
     },
   },
   { _id: false }
@@ -161,6 +200,15 @@ const FloatingSettingsSchema = new mongoose.Schema(
     examInstructions: {
       type: examInstructionsSchema,
       default: undefined,
+    },
+    alliedInitiatives: {
+      type: [alliedInitiativeSchema],
+      default: undefined,
+      validate: {
+        validator: (items) =>
+          !items || (items.length <= MAX_CONFIGURED_INITIATIVES && new Set(items.map((item) => item.key)).size === items.length),
+        message: `Allied initiatives: at most ${MAX_CONFIGURED_INITIATIVES}, each with its own key.`,
+      },
     },
     copy: {
       heroEyebrow: {

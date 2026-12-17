@@ -14,7 +14,7 @@ import HallTicketChooser from "./HallTicketChooser";
 import MaterialAccessGate from "./MaterialAccessGate";
 import NavDropdown from "./NavDropdown";
 import { useSettingsVersion } from "../../project/liveSync";
-import { isQuestionBankOn, normalizeExamInstructions } from "./defaults";
+import { isQuestionBankOn, normalizeExamInstructions, usableAlliedInitiatives } from "./defaults";
 // import { tr } from "date-fns/locale";
 
 const RegisterBtn = styled.button`
@@ -422,6 +422,8 @@ function Header(props) {
   // Item 2: the popup text comes from Landing Page Settings (built-in text until saved).
   const [examInstructionText, setExamInstructionText] = useState(() => normalizeExamInstructions());
   const [showVerifyRegistration, setShowVerifyRegistration] = useState(true);
+  // FR-09: initiatives added in Landing Page Settings, listed after the built-in ones.
+  const [extraInitiatives, setExtraInitiatives] = useState([]);
   const settingsVersion = useSettingsVersion();
 
   useEffect(() => {
@@ -446,6 +448,7 @@ function Header(props) {
       setExamInstructions(!!settings.examInstruction);
       setExamInstructionText(normalizeExamInstructions(settings.examInstructions));
       setShowVerifyRegistration(settings.verifyRegistration !== false);
+      setExtraInitiatives(usableAlliedInitiatives(settings.alliedInitiatives));
     });
     // FR-05.1: re-read whenever an Admin switches an option ON / OFF.
   }, [settingsVersion]);
@@ -489,6 +492,7 @@ function Header(props) {
       dropdown: [
         { label: "Aayath Darse Quran", href: "/allied-initiatives#aayath-darse-quran" },
         { label: "QSPOT", href: "/allied-initiatives#qspot" },
+        ...extraInitiatives.map((item) => ({ label: item.name, href: `/allied-initiatives#${item.key}` })),
       ],
     },
     // FR-11: Downloads is no longer a main-menu option (its old page still opens

@@ -14,6 +14,7 @@ import {
   X,
   Handshake,
   Link2,
+  Info,
 } from "lucide-react";
 import Layout from "../../../core/layout";
 import { Container } from "../../../core/layout/styels";
@@ -162,7 +163,8 @@ const TABS = [
   { key: "state", label: "State Leadership", icon: Users },
   { key: "districts", label: "District Coordinators", icon: MapPinned },
   { key: "areas", label: "Area Coordinators", icon: Building2 },
-  // FR-09.2: coordinators (and web link) of Aayath Darse Quran and QSPOT.
+  // FR-09.2: coordinators (and web link) of Aayath Darse Quran, QSPOT and the
+  // initiatives defined in Landing Page Settings.
   { key: "allied", label: "Allied Initiatives", icon: Handshake },
 ];
 
@@ -1440,6 +1442,13 @@ const AlliedInitiativesTab = ({ setMessage, updatePrivilege }) => {
       <p className="text-sm text-slate-500 max-w-3xl">
         Coordinators listed here appear under <span className="font-semibold text-slate-700">“For more information”</span> on the public Allied Initiatives page
         (menu: Initiatives), and Aayath Darse Quran’s also on the Videos page.
+      </p>
+      <p className="text-xs text-slate-500 max-w-3xl flex items-start gap-1.5">
+        <Info size={13} className="mt-0.5 shrink-0" />
+        <span>
+          To add, rename or remove an initiative, use <span className="font-semibold text-slate-700">Landing Page Settings → Allied Initiatives</span>. Initiatives saved there
+          appear here for their coordinators and web link.
+        </span>
       </p>
       {items.map((item) => {
         const draft = drafts[item.key] || alliedDraftOf(item);
