@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { NAVY_BTN } from "../../../core/navyButton";
 import { useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import {
   Search,
   Plus,
@@ -18,6 +20,7 @@ import {
   ChevronRight,
   Filter,
   FileDown,
+  BarChart3,
 } from "lucide-react";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
@@ -58,6 +61,7 @@ const gradeInfo = (score) => {
 };
 
 const ExamScore = (props) => {
+  const navigate = useNavigate();
   useEffect(() => {
     document.title = `Results - QSC Automation`;
   }, []);
@@ -597,6 +601,15 @@ const ExamScore = (props) => {
             </button>
             <button
               type="button"
+              onClick={() => navigate("/result-consolidation-report")}
+              className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md bg-[#294A96] hover:bg-[#223D7B] text-white shadow-sm"
+              title="Consolidation report (District / Area / Exam Centre) of candidates who wrote the exam"
+            >
+              <BarChart3 size={14} />
+              Appeared Consolidation
+            </button>
+            <button
+              type="button"
               onClick={downloadFiltered}
               className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md border border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
               title="Download a ZIP with a Private Result and a Regular Result PDF + Excel (all exams in each) with current filters applied"
@@ -608,7 +621,7 @@ const ExamScore = (props) => {
               <button
                 type="button"
                 onClick={openAdd}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm"
+                className={`inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md ${NAVY_BTN} shadow-sm`}
               >
                 <Plus size={14} />
                 Add Result
@@ -1224,7 +1237,8 @@ const ScoreDrawer = ({ editing, examTypes, onClose, onSaved, setMessage }) => {
             type="button"
             onClick={save}
             disabled={saving}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+            aria-busy={saving}
+            className={`inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md ${NAVY_BTN}`}
           >
             <Save size={14} />
             {saving ? "Saving…" : editing ? "Save changes" : "Add result"}

@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { ArrowRight, Building2, MapPinned, PencilLine, Plus, Trash2, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { deleteData, getData, postData, putData } from "../../../../backend/api";
+import { downloadAffiliationCertificate } from "../centerRegistration/affiliationDownload";
 import Layout from "../../../core/layout";
 import { Container } from "../../../core/layout/styels";
 
@@ -1191,15 +1192,11 @@ const District = (props) => {
     async (centerItem) => {
       loaderBoxRef.current?.(true);
       try {
-        const response = await getData({ id: centerItem._id }, "center-registration/download-affiliation");
-        if (response?.status === 200 && response?.data?.url) {
-          showMessage({ type: 2, content: response?.data?.message || "Application certificate ready.", proceed: "Okay" });
-          window.open(`${import.meta.env.VITE_APP_CDN}${response.data.url}`, "_blank");
+        const result = await downloadAffiliationCertificate(centerItem._id, centerItem.nameOfCenter);
+        if (result.ok) {
+          showMessage({ type: 2, content: "Affiliation certificate generated successfully", proceed: "Okay" });
         } else {
-          showMessage({
-            type: 1,
-            content: response?.data?.message || response?.data || response?.customMessage || "Failed to download application certificate.",
-          });
+          showMessage({ type: 1, content: result.message || "Failed to download application certificate." });
         }
       } catch (error) {
         showMessage({ type: 1, content: "Failed to download application certificate." });

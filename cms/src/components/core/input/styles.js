@@ -3,6 +3,7 @@ import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import "./datepicker.css";
 import { appTheme } from "../../project/brand/project";
+import { NAVY } from "../navyButton";
 export const Controls = styled.div`
   display: flex;
   justify-content: space-between;
@@ -847,6 +848,36 @@ export const Button = styled.button`
     background-color: ${(props) => props.theme.disabledBackground};
     color: ${(props) => props.theme.disabledForeground};
     cursor: not-allowed;
+  }
+  /* Navy palette for primary buttons only. The close, secondary, error, red,
+     transparent, link, widget, content-card and event (landing) variants keep
+     their own colours. */
+  &:not(.close):not(.secondary):not(.error):not(.red):not(.transparent):not(.widges):not(.linkbutton):not(.buttonText):not(.landing):not(.contet-card):not(.content-card) {
+    background: ${NAVY.base};
+    color: ${NAVY.text};
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.15s ease, opacity 0.2s ease;
+    &:not(:disabled):hover,
+    &:not(:disabled):focus-visible {
+      background: ${NAVY.hover};
+    }
+    &:not(:disabled):active,
+    &[aria-busy="true"] {
+      background: ${NAVY.active};
+    }
+    &:focus-visible {
+      outline: 2px solid ${NAVY.hover} !important;
+      outline-offset: 2px !important;
+    }
+    &:disabled:not([aria-busy="true"]) {
+      background: ${NAVY.base};
+      color: ${NAVY.text};
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    &[aria-busy="true"] {
+      cursor: wait;
+    }
   }
 `;
 export const InputBox = styled.div`

@@ -102,18 +102,35 @@ const SubmitButton = styled.button`
   font-weight: 800;
   color: #ffffff;
   cursor: pointer;
-  background: linear-gradient(135deg, var(--landing-blue, #1d4ed8), #3b6ff0);
-  box-shadow: 0 18px 36px rgba(29, 78, 216, 0.24);
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  background: #294a96;
+  box-shadow: 0 18px 36px rgba(41, 74, 150, 0.24);
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
 
   &:hover {
     transform: translateY(-1px);
   }
+  &:not(:disabled):hover,
+  &:not(:disabled):focus-visible {
+    background: #223d7b;
+  }
+  &:not(:disabled):active,
+  &[aria-busy="true"] {
+    background: #1b3164;
+  }
+  &:focus-visible {
+    outline: 2px solid #223d7b !important;
+    outline-offset: 2px !important;
+  }
 
   &:disabled {
-    opacity: 0.6;
+    opacity: 0.5;
     cursor: not-allowed;
     transform: none;
+  }
+  &[aria-busy="true"] {
+    opacity: 1;
+    cursor: wait;
   }
 `;
 
@@ -524,7 +541,7 @@ const MaterialAccessGate = ({ onClose }) => {
               maxLength={4}
             />
             {error && <ErrorText>{error}</ErrorText>}
-            <SubmitButton type="submit" disabled={submitting}>
+            <SubmitButton type="submit" disabled={submitting} aria-busy={submitting}>
               {submitting ? "Checking..." : "Submit"}
             </SubmitButton>
             <CancelButton type="button" onClick={onClose}>

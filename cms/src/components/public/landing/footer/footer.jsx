@@ -4,6 +4,7 @@ import "../style.css";
 import logo from "../../../../components/project/brand/logo.png";
 import { getData } from "../../../../backend/api";
 import { normalizeLandingSettings } from "../defaults";
+import { useSettingsVersion } from "../../../project/liveSync";
 
 // TODO: replace "#" with the real QSC Kerala social profile URLs.
 const SOCIAL_LINKS = [
@@ -20,6 +21,7 @@ const defaultFooter = {
 };
 
 const Footer = () => {
+  const settingsVersion = useSettingsVersion();
   const [footerContent, setFooterContent] = useState(defaultFooter);
   const [landingSettings, setLandingSettings] = useState(
     normalizeLandingSettings()
@@ -45,7 +47,8 @@ const Footer = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+    // FR-05.1: re-read when an Admin switches an option ON / OFF.
+  }, [settingsVersion]);
 
   const { copy } = landingSettings;
   const copyrightLine = (copy.copyrightText || "").replace(
@@ -76,19 +79,20 @@ const Footer = () => {
 
         <div className="landing-footer-block landing-footer-links">
           <span className="landing-footer-label">{copy.footerLinksLabel}</span>
-          {landingSettings.downloads !== false && (
-            <a href="/question-papers" className="landing-footer-link">
-              Downloads
+          {/* FR-11: same order as the main menu; Downloads became Question Bank. */}
+          {landingSettings.syllabus !== false && (
+            <a href="/syllabus" className="landing-footer-link">
+              Syllabus
+            </a>
+          )}
+          {landingSettings.questionBank !== false && (
+            <a href="/question-bank" className="landing-footer-link">
+              Question Bank
             </a>
           )}
           {landingSettings.modelQuestions === true && (
             <a href="/model-questions" className="landing-footer-link">
               Model Question &amp; Answer Key
-            </a>
-          )}
-          {landingSettings.syllabus !== false && (
-            <a href="/syllabus" className="landing-footer-link">
-              Syllabus
             </a>
           )}
           {landingSettings.about !== false && (
@@ -101,6 +105,14 @@ const Footer = () => {
               Leadership
             </a>
           )}
+          {landingSettings.leadership !== false && (
+            <a href="/coordinators" className="landing-footer-link">
+              Coordinator Directory
+            </a>
+          )}
+          <a href="/allied-initiatives" className="landing-footer-link">
+            Allied Initiatives
+          </a>
           {landingSettings.resultPublished === true && (
             <a href="/result" className="landing-footer-link">
               Result

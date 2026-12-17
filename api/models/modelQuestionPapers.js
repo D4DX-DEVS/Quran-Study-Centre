@@ -8,8 +8,8 @@ const MODEL_PAPER_KINDS = ["Model Question Paper", "Answer Key"];
 // is ever treated as a model paper or answer key, and vice versa.
 const ModelQuestionPaperSchema = new mongoose.Schema(
   {
-    // One of the nine exam stages, by its exam name: "Preliminary I" ..
-    // "Preliminary VI", "Secondary I" .. "Secondary III". Validated with the
+    // One of the ten exam stages, by its exam name: "Preliminary I" ..
+    // "Preliminary VI", "Secondary I" .. "Secondary IV". Validated with the
     // same stage parser the exam types and registration numbers use.
     category: {
       type: String,
@@ -17,7 +17,7 @@ const ModelQuestionPaperSchema = new mongoose.Schema(
       trim: true,
       validate: {
         validator: (value) => computeExamStageDigit(value) !== null,
-        message: "Category must be one of Preliminary I-VI or Secondary I-III",
+        message: "Category must be one of Preliminary I-VI or Secondary I-IV",
       },
     },
     kind: {

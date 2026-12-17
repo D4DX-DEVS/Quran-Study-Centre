@@ -244,15 +244,31 @@ export const FormContainer = styled.div`
     width: 100%;
     padding: 12px;
     margin-top: 20px;
-    background-color: #007bff;
+    background-color: #294a96;
     color: white;
     border: none;
     border-radius: 4px;
     font-size: 16px;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 
-    &:hover {
-      background-color: #0056b3;
+    &:not(:disabled):hover,
+    &:not(:disabled):focus-visible {
+      background-color: #223d7b;
+    }
+    &:not(:disabled):active,
+    &[aria-busy="true"] {
+      background-color: #1b3164;
+    }
+    &:focus-visible {
+      outline: 2px solid #223d7b !important;
+      outline-offset: 2px !important;
+    }
+    &:disabled:not([aria-busy="true"]) {
+      background-color: #294a96;
+      color: white;
+      opacity: 0.5;
+      cursor: not-allowed;
     }
   }
 `;
@@ -576,7 +592,7 @@ export const formReg = [
     type: "select",
     apiType: "API",
     selectApi: "center-registration/area",
-    placeholder: "Study Center",
+    placeholder: "Home Centre (Study Centre)",
     customClass: "full",
     updateOn: "area",
     name: "centerRegistration",
@@ -585,7 +601,9 @@ export const formReg = [
     showItem: "nameOfCenter",
     default: "",
     tag: false,
-    label: "Study Center (പരീക്ഷാ കേന്ദ്രം കൂടിയാണിത്)",
+    // FR-07.1: the candidate's own study centre. It is also the exam centre,
+    // unless they choose to write the exam in another district below.
+    label: "Home Centre - Study Centre (സ്വന്തം സ്റ്റഡി സെന്റർ)",
     required: true,
     view: true,
     add: true,
@@ -603,6 +621,95 @@ export const formReg = [
     add: true,
     update: false,
     export: false,
+  },
+  // Task #7 — writing the exam at a study centre in ANOTHER district. The
+  // study centre above stays the candidate's own; the centre picked here is
+  // where they write the exam, and both are printed on the hall ticket.
+  {
+    type: "select",
+    placeholder: "Writing the exam in another district?",
+    name: "examInOtherDistrict",
+    validation: "",
+    default: "No",
+    tag: false,
+    label: "Writing the exam in another district? (മറ്റൊരു ജില്ലയിലാണോ പരീക്ഷ എഴുതുന്നത്?)",
+    showItem: "",
+    required: false,
+    view: true,
+    add: true,
+    update: true,
+    apiType: "CSV",
+    selectApi: "No,Yes",
+    export: false,
+    customClass: "full",
+  },
+  {
+    type: "info",
+    content:
+      "താങ്കളുടെ ഹോം സെന്റർ (സ്റ്റഡി സെന്റർ) മാറുന്നില്ല. താഴെ തിരഞ്ഞെടുക്കുന്ന ജില്ലയിലെ എക്സാം സെന്ററിലാണ് പരീക്ഷ എഴുതേണ്ടത്. " +
+      "ഹാൾടിക്കറ്റിൽ ഹോം സെന്ററും എക്സാം സെന്ററും രേഖപ്പെടുത്തും.",
+    add: true,
+    update: true,
+    customClass: "full",
+    condition: {
+      item: "examInOtherDistrict",
+      if: "Yes",
+      then: "enabled",
+      else: "disabled",
+    },
+    export: false,
+  },
+  {
+    type: "select",
+    apiType: "API",
+    selectApi: "exam-registration/districts-excluding-own",
+    placeholder: "Exam District",
+    updateOn: "district",
+    name: "crossDistrictExamDistrict",
+    validation: "",
+    showItem: "district",
+    default: "",
+    tag: false,
+    label: "Exam District (പരീക്ഷ എഴുതുന്ന ജില്ല)",
+    required: true,
+    view: true,
+    add: true,
+    update: true,
+    search: false,
+    export: false,
+    customClass: "full",
+    condition: {
+      item: "examInOtherDistrict",
+      if: "Yes",
+      then: "enabled",
+      else: "disabled",
+    },
+  },
+  {
+    type: "select",
+    apiType: "API",
+    selectApi: "center-registration/by-district",
+    placeholder: "Exam Centre",
+    updateOn: "crossDistrictExamDistrict",
+    name: "crossDistrictExamCenter",
+    validation: "",
+    showItem: "nameOfCenter",
+    default: "",
+    tag: false,
+    label: "Exam Centre (പരീക്ഷ എഴുതുന്ന സെന്റർ)",
+    required: true,
+    view: true,
+    add: true,
+    update: true,
+    search: false,
+    export: false,
+    customClass: "full",
+    condition: {
+      item: "examInOtherDistrict",
+      if: "Yes",
+      then: "enabled",
+      else: "disabled",
+    },
   },
   {
     type: "title",

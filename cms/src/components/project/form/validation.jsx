@@ -20,6 +20,17 @@ export const customValidations = (field, tempformError, value, flag, t) => {
         flag += 1;
       }
       break;
+    case "mobileNumber": {
+      // 10-digit mobile; a 91 / 0 prefix is accepted (the server saves the 10-digit form),
+      // so existing records stored with the country code can still be edited.
+      const digits = String(value ?? "").replace(/\D/g, "");
+      const normalized = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits.length === 11 && digits.startsWith("0") ? digits.slice(1) : digits;
+      if (!/^[0-9]{10}$/.test(normalized)) {
+        tempformError = "Please enter a valid 10-digit mobile number.";
+        flag += 1;
+      }
+      break;
+    }
     case "numeric":
       if ((field.numericLength ?? 0) === 0) {
         // If lengthCount is 0, any number is allowed

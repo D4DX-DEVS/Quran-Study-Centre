@@ -3,18 +3,26 @@
 
 /* ─── Register Now pulse animation ─── */
 @keyframes landing-reg-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.45), 0 18px 36px rgba(29, 78, 216, 0.28); }
-  50%       { box-shadow: 0 0 0 10px rgba(29, 78, 216, 0),  0 18px 36px rgba(29, 78, 216, 0.28); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(41, 74, 150, 0.45), 0 18px 36px rgba(41, 74, 150, 0.28); }
+  50%       { box-shadow: 0 0 0 10px rgba(41, 74, 150, 0),  0 18px 36px rgba(41, 74, 150, 0.28); }
 }
 /* ─── Highlighted Register Now button (navbar + mobile nav) ─── */
 .landing-register-highlight {
-  background: linear-gradient(135deg, #1d4ed8, #3b6ff0) !important;
+  background: #294a96 !important;
   color: #ffffff !important;
   font-weight: 900 !important;
   animation: landing-reg-pulse 2.2s ease-in-out infinite;
+  -webkit-tap-highlight-color: transparent;
 }
 .landing-register-highlight:hover {
   transform: translateY(-2px) scale(1.04) !important;
+}
+.landing-register-highlight:hover,
+.landing-register-highlight:focus-visible {
+  background: #223d7b !important;
+}
+.landing-register-highlight:active {
+  background: #1b3164 !important;
 }
 
 :root {
@@ -211,8 +219,37 @@
 .landing-chip-button.primary,
 .landing-help-close {
   color: #ffffff;
-  background: linear-gradient(135deg, var(--landing-blue), #3b6ff0);
-  box-shadow: 0 18px 36px rgba(29, 78, 216, 0.24);
+  background: #294a96;
+  box-shadow: 0 18px 36px rgba(41, 74, 150, 0.24);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.landing-header-btn.primary:hover,
+.landing-header-btn.primary:focus-visible,
+.landing-register-btn:hover,
+.landing-register-btn:focus-visible,
+.landing-chip-button.primary:hover,
+.landing-chip-button.primary:focus-visible,
+.landing-help-close:hover,
+.landing-help-close:focus-visible {
+  color: #ffffff;
+  background: #223d7b;
+}
+
+.landing-header-btn.primary:active,
+.landing-register-btn:active,
+.landing-chip-button.primary:active,
+.landing-help-close:active {
+  background: #1b3164;
+}
+
+.landing-header-btn.primary:focus-visible,
+.landing-register-btn:focus-visible,
+.landing-chip-button.primary:focus-visible,
+.landing-help-close:focus-visible,
+.landing-register-highlight:focus-visible {
+  outline: 2px solid #223d7b !important;
+  outline-offset: 2px !important;
 }
 
 .landing-header-btn.secondary,
@@ -1057,6 +1094,12 @@
   font-size: 1.1em;
 }
 
+/* Item 2: admin-edited instructions keep the line breaks typed in Landing Page Settings. */
+.help-content .exam-instructions-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 1100px) {
   .landing-navbar {
     display: none;
@@ -1611,6 +1654,117 @@
   height: 100%;
   object-fit: contain;
   border-radius: var(--landing-card-radius);
+}
+
+/* ─── QSC Director spotlight: portrait, badge, name, description (Malayalam) ─── */
+.landing-director-card {
+  display: grid;
+  grid-template-columns: minmax(190px, 250px) minmax(0, 1fr);
+  gap: clamp(24px, 3.5vw, 44px);
+  align-items: center;
+  padding: var(--landing-card-pad);
+  border-left: 5px solid #294a96;
+  border-radius: var(--landing-card-radius);
+  background: linear-gradient(115deg, #ffffff 0%, #ffffff 60%, var(--landing-cream) 100%);
+  box-shadow: var(--landing-card-shadow);
+}
+
+.landing-director-photo {
+  margin: 0;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--landing-card-radius-sm);
+  background: #dce9fb;
+  box-shadow:
+    0 0 0 4px #ffffff,
+    0 0 0 6px rgba(41, 74, 150, 0.35),
+    0 12px 28px rgba(27, 49, 100, 0.18);
+}
+
+.landing-director-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.landing-director-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-family: "Noto Sans Malayalam", sans-serif;
+}
+
+/* No uppercase or letter-spacing: both break Malayalam conjuncts. */
+.landing-director-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: #294a96;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.landing-director-name {
+  margin: 0;
+  color: var(--landing-ink);
+  font-family: inherit;
+  font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.landing-director-rule {
+  width: 56px;
+  height: 3px;
+  border-radius: 3px;
+  background: #294a96;
+}
+
+/* font-family: inherit, because a base rule gives every <p> a Latin-only font. */
+.landing-director-description {
+  margin: 0;
+  color: #444444;
+  font-family: inherit;
+  font-size: clamp(15px, 1.2vw, 16.5px);
+  font-weight: 400;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .landing-director-card {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 20px;
+    border-left: 0;
+    border-top: 5px solid #294a96;
+    text-align: center;
+  }
+
+  .landing-director-photo {
+    width: min(220px, 72%);
+  }
+
+  .landing-director-copy {
+    align-items: center;
+    gap: 12px;
+  }
+
+  /* Keeps the name on one line down to 320px wide. */
+  .landing-director-name {
+    font-size: clamp(1.2rem, 5.9vw, 1.55rem);
+  }
+
+  .landing-director-description {
+    line-height: 1.75;
+  }
 }
 
 /* ─── App promo banner: ready-made Thafheem creative ─── */

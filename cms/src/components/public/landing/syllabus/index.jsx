@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import styled from "styled-components";
-import { Globe } from "lucide-react";
+import { Download, Globe } from "lucide-react";
 import withLayout from "../../layout";
 import { getData } from "../../../../backend/api";
 import Header from "../Header";
@@ -9,6 +9,7 @@ import { thafheem } from "../../../project/brand";
 import { AppleLogo, PlayStoreLogo, StoreBadge } from "../storeBadges";
 import { reveal } from "../scrollReveal";
 import { usePageSeo } from "../../../../utils/seo";
+import { useSettingsVersion } from "../../../project/liveSync";
 
 const CDN = import.meta.env.VITE_APP_CDN || "";
 
@@ -27,7 +28,7 @@ const SECTIONS = [
     num: 1,
     roman: "I",
     heading: "ഒന്നാം വർഷം (PR I)",
-    portion: "സൂറ അൽഫാതിഹ, സൂറ അൽഅഅ്ല മുതൽ സൂറ അന്നാസ് വരെ",
+    portion: "ഖുർആൻ പഠനത്തിന് ഒരു മുഖവുര (തഫ്ഹീമുൽ ഖുർആൻ വാള്യം 1), സൂറ അൽ ഫാതിഹ, സൂറ അൽ അഅ്‌ലാ മുതൽ സൂറ അന്നാസ് വരെ",
     prayers:
       "പാഠഭാഗവുമായി ബന്ധപ്പെട്ട പ്രാർത്ഥനകൾ, ഹദീസുകൾ (ഖുർആൻ സ്റ്റഡി സെന്റർ തയ്യാറാക്കിയ ഒന്നാം വർഷ കൈപുസ്തകത്തിൽ പ്രതിപാദിക്കുന്നത്)",
     special:
@@ -39,8 +40,7 @@ const SECTIONS = [
     num: 2,
     roman: "II",
     heading: "രണ്ടാം വർഷം (PR II)",
-    portion:
-      "സൂറ അന്നബഅ് മുതൽ സൂറ അത്വാരിഖ് വരെ, സൂറ യാസീൻ, സൂറ അസ്സജദ, സൂറ അൽ ജുമുഅ, സൂറ അൽ മുനാഫിഖൂൻ, സൂറ അൽ ഇൻസാൻ",
+    portion: "സൂറ അത്തഹ്‌രീം മുതൽ സൂറ അത്താരിഖ് വരെ",
     prayers:
       "പാഠഭാഗവുമായി ബന്ധപ്പെട്ട പ്രാർത്ഥനകൾ, ഹദീസുകൾ (ഖുർആൻ സ്റ്റഡി സെന്റർ തയ്യാറാക്കിയ രണ്ടാം വർഷ കൈപുസ്തകത്തിൽ പ്രതിപാദിക്കുന്നത്)",
     special:
@@ -52,7 +52,7 @@ const SECTIONS = [
     num: 3,
     roman: "III",
     heading: "മൂന്നാം വർഷം (PR III)",
-    portion: "സൂറ അൽബഖറ",
+    portion: "സൂറ അൽ ബഖറ",
     special: "ഖിലാഫത്ത്, ത്വലാഖ്, ശഹാദത്തുൽ ഹഖ്",
   },
   {
@@ -61,7 +61,7 @@ const SECTIONS = [
     num: 4,
     roman: "IV",
     heading: "നാലാം വർഷം (PR IV)",
-    portion: "സൂറ ആലു ഇംറാൻ, അന്നിസാഅ്",
+    portion: "സൂറ ആലു ഇംറാൻ, സൂറ അന്നിസാഅ്",
     special: "സ്വബ്ർ, ഹാകിമിയ്യത്",
   },
   {
@@ -70,7 +70,7 @@ const SECTIONS = [
     num: 5,
     roman: "V",
     heading: "അഞ്ചാം വർഷം (PR V)",
-    portion: "സൂറ അൽ മാഇദ, സൂറ അൽ അൻആം, സൂറ അൽ അഅ്റാഫ്",
+    portion: "സൂറ അൽ മാഇദ, സൂറ അൽ അൻആം, സൂറ അൽ അഅ്‌റാഫ്",
     special: "രിസാലത്തു റസുൽ, തൗഹീദു റുബൂബിയ്യ, തൗഹീദു ഉലൂഹിയ്യ",
   },
   {
@@ -79,7 +79,7 @@ const SECTIONS = [
     num: 6,
     roman: "VI",
     heading: "ആറാം വർഷം (PR VI - FINAL)",
-    portion: "സൂറ അൽ അൻഫാൽ മുതൽ സൂറ യൂസുഫ് വരെ, സൂറ അൽ കഹ്ഫ്",
+    portion: "സൂറ അൽ അൻഫാൽ മുതൽ സൂറ യൂസുഫ് വരെ",
     special: "ജിഹാദ്",
   },
   {
@@ -88,7 +88,7 @@ const SECTIONS = [
     num: 1,
     roman: "I",
     heading: "ഒന്നാം വർഷം (SEC I)",
-    portion: "സൂറ അറഅ്ദ് മുതൽ അൽ മുഅ്മിനൂൻ വരെ (സൂറ അൽ കഹ്ഫ് ഒഴികെ)",
+    portion: "സൂറ അർറഅ്ദ് മുതൽ സൂറ അൽ മുഅ്‌മിനൂൻ വരെ",
     special: "ദഅ് വത്ത്, ഉമ്മത്ത്",
   },
   {
@@ -97,7 +97,7 @@ const SECTIONS = [
     num: 2,
     roman: "II",
     heading: "രണ്ടാം വർഷം (SEC II)",
-    portion: "സൂറ അന്നൂർ മുതൽ സൂറ അസ്സുമർ വരെ (സൂറ യാസീൻ, സൂറ അസ്സജദ എന്നിവ ഒഴികെ)",
+    portion: "സൂറ അന്നൂർ മുതൽ സൂറ അസ്സുജ്ദ വരെ",
     special: "സ്ത്രീ പുരുഷ ബന്ധങ്ങളിലെ സദാചാര നിയമങ്ങൾ",
   },
   {
@@ -105,10 +105,17 @@ const SECTIONS = [
     code: "SEC",
     num: 3,
     roman: "III",
-    heading: "മൂന്നാം വർഷം (SEC III - FINAL)",
-    portion:
-      "സൂറ ഗാഫിർ മുതൽ സൂറ അൽമുർസലാത്ത് വരെ (സൂറ അൽ ജുമുഅ, സൂറ അൽ മുനാഫിഖൂൻ, സൂറ അൽ ഇൻസാൻ എന്നിവ ഒഴികെ)",
+    heading: "മൂന്നാം വർഷം (SEC III)",
+    portion: "സൂറ അൽ അഹ്‌സാബ് മുതൽ സൂറ അൽ അഹ്‌ഖാഫ് വരെ",
     special: "ഇഖാമതുദ്ദീൻ",
+  },
+  {
+    group: "സെക്കണ്ടറി വിഭാഗം (SEC)",
+    code: "SEC",
+    num: 4,
+    roman: "IV",
+    heading: "നാലാം വർഷം (SEC IV - FINAL)",
+    portion: "സൂറ മുഹമ്മദ് മുതൽ സൂറ അന്ത്യലാഖ് വരെ",
   },
 ];
 
@@ -133,8 +140,50 @@ const findPreviousQuestionPaper = (papers, section) => {
     patterns.some((pattern) => pattern.test(paper.title || ""))
   );
   if (!matches.length) return null;
-  return matches.sort((a, b) => String(b.year).localeCompare(String(a.year)))[0];
+  // FR-11.3: the Question Bank is fixed, not year-wise — the latest upload wins.
+  return matches.sort((a, b) => String(b._id).localeCompare(String(a._id)))[0];
 };
+
+// FR-11.3: the syllabus is fixed — the most recently saved syllabus file is the
+// one offered, whatever year (if any) an older record was saved with.
+const newestSyllabus = (records) =>
+  records
+    .filter((item) => item.attachment)
+    .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")) || String(b._id).localeCompare(String(a._id)))[0] || null;
+
+// FR-11 primary action, navy palette.
+const SyllabusDownload = styled.a`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  background: #294a96;
+  color: #ffffff;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover,
+  &:focus-visible {
+    background: #223d7b;
+    color: #ffffff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #223d7b !important;
+    outline-offset: 2px;
+  }
+
+  &:active {
+    background: #1b3164;
+    color: #ffffff;
+  }
+`;
 
 const Intro = styled.section`
   padding: var(--landing-page-pad-top) 0 4px;
@@ -227,12 +276,13 @@ const CardFooter = styled.div`
   padding-top: 4px;
 `;
 
+// FR-11: navy palette, same states as the Download Syllabus button.
 const QpButton = styled.a`
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(135deg, #1d4ed8, #3b6ff0);
+  background: #294a96;
   color: #ffffff;
   font-family: "Noto Sans Malayalam", sans-serif;
   font-weight: 700;
@@ -240,14 +290,35 @@ const QpButton = styled.a`
   padding: 10px 18px;
   border-radius: 999px;
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &:hover,
+  &:focus-visible {
+    background: #223d7b;
+    color: #ffffff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #223d7b !important;
+    outline-offset: 2px;
+  }
+
+  &:active {
+    background: #1b3164;
+    color: #ffffff;
+  }
 `;
 
+// FR-11: the unavailable state is the navy button faded (disabled look).
 const ComingSoon = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(89, 113, 138, 0.12);
-  color: #59718a;
+  background: #294a96;
+  color: #ffffff;
+  opacity: 0.5;
+  cursor: not-allowed;
+  user-select: none;
   font-family: "Noto Sans Malayalam", sans-serif;
   font-weight: 700;
   font-size: 13px;
@@ -267,20 +338,32 @@ const SECTION_GROUPS = SECTIONS.reduce((groups, section) => {
 
 const SyllabusPage = (props) => {
   const [papers, setPapers] = useState([]);
+  const [syllabusFile, setSyllabusFile] = useState(null);
+  const settingsVersion = useSettingsVersion();
 
-  usePageSeo({ title: "Exam Syllabus - Quran Study Centre Kerala", description: "Annual exam syllabus for Preliminary I-VI and Secondary I-III of Quran Study Centre Kerala (QSC)." });
+  usePageSeo({ title: "Exam Syllabus - Quran Study Centre Kerala", description: "Annual exam syllabus for Preliminary I-VI and Secondary I-IV of Quran Study Centre Kerala (QSC)." });
 
   useEffect(() => {
+    let cancelled = false;
     getData({}, "old-question-papers")
       .then((res) => {
-        if (res && res.data.response) {
+        if (!cancelled && res && res.data.response) {
           setPapers(res.data.response);
         }
       })
       .catch((error) => {
         console.error("Error fetching question papers:", error);
       });
-  }, []);
+    getData({}, "syllabus")
+      .then((res) => {
+        if (!cancelled && Array.isArray(res?.data?.response)) setSyllabusFile(newestSyllabus(res.data.response));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // FR-11: re-read when an Admin changes the syllabus or Question Bank files.
+  }, [settingsVersion]);
 
   return (
     <>
@@ -289,6 +372,12 @@ const SyllabusPage = (props) => {
         <div className="landing-page-shell">
           <Intro ref={reveal}>
             <PageTitle>പരീക്ഷ സിലബസ്</PageTitle>
+            {syllabusFile && (
+              <SyllabusDownload href={CDN + syllabusFile.attachment} target="_blank" rel="noopener noreferrer">
+                <Download size={16} aria-hidden="true" />
+                Download Syllabus
+              </SyllabusDownload>
+            )}
           </Intro>
 
           {SECTION_GROUPS.map((groupBlock) => (
@@ -321,7 +410,7 @@ const SyllabusPage = (props) => {
                             Question Bank
                           </QpButton>
                         ) : (
-                          <ComingSoon>Coming Soon</ComingSoon>
+                          <ComingSoon aria-disabled="true">Coming Soon</ComingSoon>
                         )}
                       </CardFooter>
                     </Card>

@@ -212,8 +212,10 @@ export default function StoryGallery({ images, label = "Homepage story images", 
   }, [images.length, count, onEmpty]);
 
   // Restarts on every index change, so a manual click also resets the wait.
-  // Held while the pointer is over the gallery, a keyboard user is inside it,
-  // or the lightbox is open.
+  // Held while the pointer is over the arrows or dots, a keyboard user is inside
+  // the gallery, or the lightbox is open. A pointer resting on the poster itself
+  // does not hold it: on wide screens the poster is large, and a cursor left on it
+  // (after reading, clicking an arrow or scrolling) kept one poster on screen.
   useEffect(() => {
     if (!many || hovered || focused || zoomed) return undefined;
     const timer = setTimeout(() => setIndex(wrap(current + 1, count)), AUTO_ADVANCE_MS);
@@ -230,6 +232,8 @@ export default function StoryGallery({ images, label = "Homepage story images", 
 
   const pauseOnMouse = (event) => event.pointerType === "mouse" && setHovered(true);
   const resumeOnMouse = (event) => event.pointerType === "mouse" && setHovered(false);
+  // Hover hold for the navigation controls only (see the auto-advance effect).
+  const holdWhileHovered = { onPointerEnter: pauseOnMouse, onPointerLeave: resumeOnMouse };
 
   // The lightbox is a sibling, not a child: React events from a portal bubble
   // through the component tree, and the gallery's own key/focus handlers must
@@ -241,8 +245,6 @@ export default function StoryGallery({ images, label = "Homepage story images", 
         ref={reveal}
         aria-roledescription="carousel"
         aria-label={label}
-        onPointerEnter={pauseOnMouse}
-        onPointerLeave={resumeOnMouse}
         onFocus={() => usingKeyboard.current && setFocused(true)}
         onBlur={() => setFocused(false)}
         onKeyDown={(event) => {
@@ -288,6 +290,7 @@ export default function StoryGallery({ images, label = "Homepage story images", 
                 type="button"
                 className="landing-story-arrow prev"
                 onClick={goPrev}
+                {...holdWhileHovered}
                 aria-label="Previous image"
               >
                 <ChevronLeft size={22} />
@@ -296,6 +299,7 @@ export default function StoryGallery({ images, label = "Homepage story images", 
                 type="button"
                 className="landing-story-arrow next"
                 onClick={goNext}
+                {...holdWhileHovered}
                 aria-label="Next image"
               >
                 <ChevronRight size={22} />
@@ -308,7 +312,7 @@ export default function StoryGallery({ images, label = "Homepage story images", 
         </div>
 
         {many && (
-          <div className="landing-story-dots">
+          <div className="landing-story-dots" {...holdWhileHovered}>
             {list.map((src, position) => (
               <button
                 key={src}

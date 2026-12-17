@@ -31,6 +31,13 @@ const certificateManagementSchema = new mongoose.Schema(
     affiliationCertificate: {
       type: String,
     },
+    // FR-04.2: details of the active affiliation design (shown on Certificate Management).
+    affiliationCertificateName: {
+      type: String,
+    },
+    affiliationCertificateUpdatedAt: {
+      type: Date,
+    },
   },
   { timestamps: true }
 );

@@ -42,6 +42,31 @@ const normalizeStudentMenu = (menu = []) =>
       : [],
   }));
 
+// Sidebar links use each path as-is, so a path saved without a leading "/" (e.g. Settings → Menu
+// stored as "menu") resolves relative to the current page (/dashboard/menu → 404). Make such
+// internal paths absolute; paths that already start with "/" or a scheme (https:) are untouched.
+const toAbsolutePath = (path) => (typeof path === "string" && path.trim() && !/^(\/|[a-z][a-z\d+.-]*:)/i.test(path.trim()) ? `/${path.trim()}` : path);
+
+const withAbsolutePaths = (menu = []) =>
+  menu.map((item) =>
+    item
+      ? {
+          ...item,
+          path: toAbsolutePath(item.path),
+          ...(Array.isArray(item.submenus) ? { submenus: item.submenus.map((submenu) => (submenu ? { ...submenu, path: toAbsolutePath(submenu.path) } : submenu)) } : {}),
+        }
+      : item
+  );
+
+// The sidebar/route menu exactly as login builds it: server menu + custom routes, and for
+// students the Home route plus the flattened "Home" grouping. Shared with the menu refresh
+// (components/project/menuSync) so both always produce the same shape.
+const buildLoginMenu = (serverMenu, responseData) => {
+  const baseMenu = withAbsolutePaths([...(serverMenu ?? []), ...CustomRoutes()]);
+  const isStudent = responseData?.user?.userType?.role === "Student";
+  return isStudent ? [buildStudentHomeRoute(responseData), ...normalizeStudentMenu(baseMenu)] : baseMenu;
+};
+
 const fetchLogin = (data, predata = null) => {
   return async (dispatch) => {
     try {
@@ -54,9 +79,7 @@ const fetchLogin = (data, predata = null) => {
       // Check if the response is successful
       if (response.status === 200) {
         if (response.data.success) {
-          const baseMenu = [...(response.data.menu ?? []), ...CustomRoutes()];
-          const isStudent = response.data?.user?.userType?.role === "Student";
-          const mergedMenu = isStudent ? [buildStudentHomeRoute(response.data), ...normalizeStudentMenu(baseMenu)] : baseMenu;
+          const mergedMenu = buildLoginMenu(response.data.menu, response.data);
           const defaultSelection = getDefaultMenuSelection(mergedMenu);
 
           // Prepare the data to dispatch
@@ -116,4 +139,4 @@ const udpateLogin = (data) => {
     });
   };
 };
-export { fetchLogin, clearLogin, clearLoginSession, udpateLogin };
+export { fetchLogin, clearLogin, clearLoginSession, udpateLogin, buildLoginMenu };

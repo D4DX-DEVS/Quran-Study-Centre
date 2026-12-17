@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
+import { NAVY_BTN } from "../../../core/navyButton";
 import {
   Clock, ChevronLeft, ChevronRight, CheckCircle, XCircle, AlertCircle,
   Send, BookOpen, Timer, ArrowLeft, Flag,
@@ -210,7 +211,7 @@ const TakeExam = (props) => {
             )}
             <button
               onClick={() => { setAttempt(null); setResult(null); loadExams(); }}
-              className="mt-8 inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition"
+              className={`mt-8 inline-flex items-center gap-2 ${NAVY_BTN} px-6 py-2.5 rounded-lg text-sm font-medium transition`}
             >
               <ArrowLeft className="w-4 h-4" /> Back to Exams
             </button>
@@ -235,7 +236,7 @@ const TakeExam = (props) => {
             </div>
             <button
               onClick={() => setConfirmSubmit(true)}
-              className="flex items-center gap-1.5 bg-blue-600 text-white px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700"
+              className={`flex items-center gap-1.5 ${NAVY_BTN} px-4 py-1.5 rounded-lg text-sm font-medium`}
             >
               <Send className="w-3.5 h-3.5" /> Submit
             </button>
@@ -293,7 +294,7 @@ const TakeExam = (props) => {
                     {currentIdx < questions.length - 1 ? (
                       <button
                         onClick={() => goToQuestion(currentIdx + 1)}
-                        className="flex items-center gap-1 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"
+                        className={`flex items-center gap-1 px-4 py-2 rounded-lg ${NAVY_BTN} text-sm`}
                       >
                         Next <ChevronRight className="w-4 h-4" />
                       </button>
@@ -360,7 +361,7 @@ const TakeExam = (props) => {
               )}
               <div className="flex justify-end gap-3 mt-4">
                 <button onClick={() => setConfirmSubmit(false)} className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm">Continue Exam</button>
-                <button onClick={doSubmit} disabled={submitting} className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700">
+                <button onClick={doSubmit} disabled={submitting} aria-busy={submitting} className={`px-4 py-2 rounded-lg ${NAVY_BTN} text-sm`}>
                   {submitting ? "Submitting..." : "Submit Now"}
                 </button>
               </div>
@@ -404,7 +405,7 @@ const TakeExam = (props) => {
                     ) : (
                       <button
                         onClick={() => startExam(exam._id)}
-                        className="bg-blue-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition"
+                        className={`${NAVY_BTN} px-5 py-2 rounded-lg text-sm font-medium transition`}
                       >
                         Start Exam
                       </button>

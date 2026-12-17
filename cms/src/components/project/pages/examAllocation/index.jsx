@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { NAVY_BTN } from "../../../core/navyButton";
 import Layout from "../../../core/layout";
 import { Container } from "../../../core/layout/styels";
 import CustomSelect from "../../../core/select";
@@ -143,7 +144,8 @@ const ExamAllocation = (props) => {
           <button
             onClick={loadSummary}
             disabled={loading || !selDistrict || !selExamType}
-            style={{ padding: "8px 14px", background: "#2b6cb0", color: "#fff", border: 0, borderRadius: 6 }}
+            className={NAVY_BTN}
+            style={{ padding: "8px 14px", border: 0, borderRadius: 6 }}
           >
             {loading ? "Loading…" : "Load Summary"}
           </button>

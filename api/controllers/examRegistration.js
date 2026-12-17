@@ -11,9 +11,36 @@ const { getCertificateType, isCertificateEligible, getExamDisplayName, buildCert
 
 const ExamSettings = require("../models/examSettings");
 const { recomputeAllocation } = require("./examAllocation");
-const { nextRegistrationNumberForNewStudent } = require("./registrationNumber");
-const { resolveExamCenterName, genderRank, modeRank, examSortOrder } = require("../utils/studentSort");
+const { nextNumericRegistrationNumber } = require("../utils/numericRegno");
+const { resolveExamCenterName, genderRank, modeRank, examSortOrder, compareRegno } = require("../utils/studentSort");
 const { regenerateHallTicketForId, markHallTicketPending, deleteHallTicketForRegistration } = require("./hallTicket");
+const { DUPLICATE_MOBILE_MESSAGE, normalizeMobile, isValidMobile, mobileLookupValues, examYearScope, isDuplicateMobileError } = require("../utils/mobileNumber");
+const { applyCrossDistrictChoice, homeOrExamDistrict, isCrossDistrict } = require("../utils/crossDistrict");
+const { checkRegistrationEdit } = require("../utils/registrationEdit");
+
+// True when another registration in `year` already uses this phone (any stored
+// form: 10-digit, 91-prefixed or 0-prefixed). `excludeId` skips the record being edited.
+const isMobileTaken = async (mobile, year, excludeId = null) => {
+  const values = mobileLookupValues(mobile);
+  if (!values.length) return false;
+  const filter = { mobileNumber: { $in: values }, ...examYearScope(year) };
+  if (excludeId) filter._id = { $ne: excludeId };
+  return Boolean(await ExamRegistration.exists(filter));
+};
+
+// District Admin scope for registration lists. Normally the coordinator's own
+// district (as before). Callers that pass `withCrossDistrict=1` — the
+// Registered Students page and its Verification PDF — also get cross-district
+// candidates writing the exam in that district (Task #7); the locked
+// `district` pre-filter is folded into that scope instead of narrowing it.
+const districtScopeFor = (req) => {
+  const withCrossDistrict = req.query?.withCrossDistrict === "1";
+  const { withCrossDistrict: _flag, ...filter } = req.filter || {};
+  if (!req.user?.districts) return { filter, scope: {} };
+  if (!withCrossDistrict) return { filter, scope: { district: req.user.districts } };
+  const { district: _ownDistrict, ...rest } = filter;
+  return { filter: rest, scope: { $and: [homeOrExamDistrict(req.user.districts)] } };
+};
 
 // @desc      ADD EXAM  REGISTRATION
 // @route     POST /api/user/exam-registration
@@ -24,8 +51,11 @@ exports.addExamRegistration = async (req, res) => {
   try {
     const { regno, mobileNumber, nameOfApplicant, address, educationalQualification, age } = req.body;
     console.log(req.body);
-    // Normalize mobile number by removing spaces and trimming
-    const normalizedMobileNumber = Number(String(mobileNumber).replace(/\s+/g, "").trim());
+    // Normalize to the 10-digit form (strips spaces and a 91 / 0 prefix).
+    if (!isValidMobile(mobileNumber)) {
+      return res.status(400).json({ success: false, customMessage: "Please enter a valid 10-digit mobile number." });
+    }
+    const normalizedMobileNumber = Number(normalizeMobile(mobileNumber));
 
     console.log(normalizedMobileNumber);
     /// Helper function to detect Malayalam characters
@@ -44,19 +74,23 @@ exports.addExamRegistration = async (req, res) => {
       return res.status(400).json({ success: false, customMessage: "The educational qualification should be typed in English only. Malayalam or other non-English characters are not allowed." });
     }
 
-    // Check for existing mobile number within the current exam year only.
+    // Check for an existing registration with this phone (any stored form) within the
+    // current exam year, including older records saved before examYear existed.
     // Same number is allowed to register again in a future year.
     const settings = await ExamSettings.getCurrent();
     const currentYear = settings.year;
-    const existingRecord = await ExamRegistration.findOne({ mobileNumber: normalizedMobileNumber, examYear: currentYear });
-    console.log({ existingRecord });
-
-    if (existingRecord) {
-      return res.status(400).json({ success: false, customMessage: "This mobile number is already registered for this year." });
+    if (await isMobileTaken(normalizedMobileNumber, currentYear)) {
+      return res.status(400).json({ success: false, customMessage: DUPLICATE_MOBILE_MESSAGE });
     }
 
     // Create new exam registration if no conflicts are found
     const payload = { ...req.body, mobileNumber: normalizedMobileNumber, examYear: currentYear };
+    // The admin "+ Exam Registration" form sends `_id: null` with a new record.
+    // Mongoose then keeps `_id` as null on the returned document (the database
+    // still assigns a real one), so the hall ticket work below ran for `null`
+    // and the student never got a Hall Ticket row — absent from the Hall Ticket
+    // list and its search. A new registration's id always comes from the database.
+    delete payload._id;
 
     // Phase 2.1/2.2: default assigned exam centre = the student's own study centre.
     // Clubbing / ≥threshold rule runs asynchronously after save (see below).
@@ -64,15 +98,24 @@ exports.addExamRegistration = async (req, res) => {
       payload.assignedExamCenter = payload.centerRegistration;
     }
 
-    // Auto-generate the regno now (area+centre initials, letter "O" skipped,
-    // exam-stage digit, next available sequence) unless one was explicitly
-    // supplied in the request.
+    // Task #7: writing the exam at a centre in another district. Validates the
+    // choice and makes the chosen centre the exam venue; a "No" (or a centre in
+    // the own district) leaves the registration exactly as before.
+    const crossDistrict = await applyCrossDistrictChoice(payload, {
+      homeDistrict: payload.district,
+      homeCentre: payload.centerRegistration,
+    });
+    if (crossDistrict.error) {
+      return res.status(400).json({ success: false, customMessage: crossDistrict.error });
+    }
+
+    // Auto-generate the regno now — digits only, issued centre-wise (centre
+    // block + serial, see utils/numericRegno.js) — unless one was explicitly
+    // supplied in the request. Existing registrations keep their numbers.
     if (!payload.regno) {
-      payload.regno = await nextRegistrationNumberForNewStudent({
-        areaId: payload.area,
+      payload.regno = await nextNumericRegistrationNumber({
         centerRegistrationId: payload.centerRegistration,
         assignedExamCenterId: payload.assignedExamCenter,
-        examTypeId: payload.nameOfExamAppearingNow,
       });
     }
 
@@ -107,6 +150,10 @@ exports.addExamRegistration = async (req, res) => {
             district: response.district,
             examType: response.nameOfExamAppearingNow,
           });
+          // A cross-district candidate is allocated with the exam district's centres.
+          if (crossDistrict.cross && crossDistrict.examDistrict) {
+            await recomputeAllocation({ district: crossDistrict.examDistrict, examType: response.nameOfExamAppearingNow });
+          }
         }
       } catch (e) {
         console.error("post-submit recompute failed:", e.message);
@@ -124,6 +171,11 @@ exports.addExamRegistration = async (req, res) => {
     });
   } catch (err) {
     console.error(err);
+    // FR-03.1: the database refused a second registration for this phone in this
+    // exam year (e.g. the form was submitted twice at the same moment).
+    if (isDuplicateMobileError(err)) {
+      return res.status(400).json({ success: false, customMessage: DUPLICATE_MOBILE_MESSAGE });
+    }
     // Handle MongoDB duplicate key error (code 11000)
     if (err.code === 11000) {
       return res.status(400).json({ success: false, message: "Duplicate entry detected: This mobile number, registration number, or name already exists." });
@@ -144,18 +196,21 @@ exports.getExamRegistration = async (req, res) => {
       return res.status(200).json({ success: true, message: "Retrieved specific ExamRegistration", response });
     }
 
+    const { filter: listFilter, scope: districtScope } = districtScopeFor(req);
     const query = {
-      ...req.filter,
-      ...(req.user.districts ? { district: req.user.districts } : {}),
+      ...listFilter,
+      ...districtScope,
       ...(searchkey && {
-        $or: [{ nameOfApplicant: { $regex: searchkey, $options: "i" } }, { regno: { $regex: searchkey, $options: "i" } }, { mobileNumber: !isNaN(searchkey) ? parseInt(searchkey) : null }].filter((cond) => Object.values(cond)[0] !== null), // Remove conditions with null values
+        // A numeric search matches the phone in any stored form (10-digit, 91- or 0-prefixed),
+        // the same forms the hall-ticket download and student login accept.
+        $or: [{ nameOfApplicant: { $regex: searchkey, $options: "i" } }, { regno: { $regex: searchkey, $options: "i" } }, { mobileNumber: !isNaN(searchkey) && mobileLookupValues(searchkey).length ? { $in: mobileLookupValues(searchkey) } : null }].filter((cond) => Object.values(cond)[0] !== null), // Remove conditions with null values
       }),
       // Mark Entry's "search by last digits" — regno ending with the typed value.
       ...(regnoSuffix && { regno: { $regex: `${regnoSuffix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$` } }),
     };
 
     // Calculate counts when filters are applied or on first page load
-    const shouldCalculateCounts = parseInt(skip) === 0 || Object.keys(req.filter || {}).length > 0;
+    const shouldCalculateCounts = parseInt(skip) === 0 || Object.keys(listFilter).length > 0;
 
     // Unlike Model.find(), Model.aggregate() does not auto-cast query values against the
     // schema, so ObjectId ref fields (district, area, etc.) coming in as plain strings from
@@ -189,18 +244,26 @@ exports.getExamRegistration = async (req, res) => {
     const skipNum = parseInt(skip) || 0;
     const limitNum = parseInt(limit) || 0;
 
+    // FR-07: applicants are counted by their Study Centre (Home Centre) only. A
+    // District Coordinator's list also shows candidates from other districts who
+    // write the exam here (withCrossDistrict), but the count cards leave them out:
+    // they are counted in their own district. Paging still covers every listed row.
+    const countOnlyHome = Boolean(req.user?.districts) && req.query?.withCrossDistrict === "1";
+    const homeStage = countOnlyHome ? [{ $match: castObjectIdFields({ district: String(req.user.districts?._id || req.user.districts) }) }] : [];
+
     const [pageResult] = await ExamRegistration.aggregate([
       { $match: matchQuery },
       { $sort: { _id: -1 } },
       // Records without a mobileNumber fall back to grouping by their own _id so they are
       // never merged with unrelated records.
-      { $group: { _id: { $ifNull: ["$mobileNumber", "$_id"] }, docId: { $first: "$_id" }, gender: { $first: "$gender" } } },
+      { $group: { _id: { $ifNull: ["$mobileNumber", "$_id"] }, docId: { $first: "$_id" }, gender: { $first: "$gender" }, district: { $first: "$district" } } },
       { $sort: { docId: -1 } },
       {
         $facet: {
           page: [{ $skip: skipNum }, ...(limitNum > 0 ? [{ $limit: limitNum }] : []), { $project: { _id: 0, docId: 1 } }],
           filterCount: [{ $count: "count" }],
-          genderCounts: [{ $group: { _id: "$gender", count: { $sum: 1 } } }],
+          homeCount: [...homeStage, { $count: "count" }],
+          genderCounts: [...homeStage, { $group: { _id: "$gender", count: { $sum: 1 } } }],
         },
       },
     ]);
@@ -219,7 +282,9 @@ exports.getExamRegistration = async (req, res) => {
         .populate("examDistrict", "district")
         .populate("outsideExamCenter", "centerName")
         .populate("assignedExamCenter", "nameOfCenter")
-        .select("nameOfApplicant examName examSyllabus district area nameOfExamAppearingNow examCenter centerRegistration examDistrict outsideExamCenter assignedExamCenter assignedByClubbing regno mobileNumber address educationalQualification affiliation whatsappNumber gender outsideCenter status feeDetails age")
+        .populate("crossDistrictExamDistrict", "district")
+        .populate("crossDistrictExamCenter", "nameOfCenter")
+        .select("nameOfApplicant examName examSyllabus district area nameOfExamAppearingNow examCenter centerRegistration examDistrict outsideExamCenter assignedExamCenter assignedByClubbing examInOtherDistrict crossDistrictExamDistrict crossDistrictExamCenter regno mobileNumber address educationalQualification affiliation whatsappNumber gender outsideCenter status feeDetails age")
         .lean(),
     ]);
 
@@ -239,7 +304,7 @@ exports.getExamRegistration = async (req, res) => {
             count: femaleCount,
           },
           "Total Students": {
-            count: filterCount || 0,
+            count: pageResult.homeCount[0]?.count || 0,
           },
         }
       : {};
@@ -279,6 +344,59 @@ exports.updateExamRegistration = async (req, res) => {
       console.log("[updateExamRegistration] Switching to examCenter. Cleared outsideExamCenter and examDistrict.");
     }
 
+    // FR-04: check every changed field (name, gender, age, exam, district →
+    // area → study centre, ...) and drop system fields such as the exam year.
+    if (!mongoose.isValidObjectId(req.body.id)) {
+      return res.status(400).json({ success: false, customMessage: "Invalid registration. Please refresh the list and try again." });
+    }
+    const before = await ExamRegistration.findById(req.body.id).lean();
+    if (!before) {
+      return res.status(404).json({ success: false, message: " ExamRegistration not found" });
+    }
+    const editError = await checkRegistrationEdit(req.body, before);
+    if (editError) {
+      return res.status(400).json({ success: false, customMessage: editError });
+    }
+
+    // Mobile number: only checked (and rewritten to 10 digits) when it actually changes.
+    // Re-sending the same phone in another stored form leaves the record untouched.
+    if (req.body.mobileNumber !== undefined) {
+      const current = await ExamRegistration.findById(req.body.id).select("mobileNumber examYear createdAt").lean();
+      if (!current) {
+        return res.status(404).json({ success: false, message: " ExamRegistration not found" });
+      }
+      if (normalizeMobile(req.body.mobileNumber) === normalizeMobile(current.mobileNumber)) {
+        delete req.body.mobileNumber;
+      } else {
+        if (!isValidMobile(req.body.mobileNumber)) {
+          return res.status(400).json({ success: false, customMessage: "Please enter a valid 10-digit mobile number." });
+        }
+        const year = current.examYear ?? (current.createdAt ? new Date(current.createdAt).getUTCFullYear() : (await ExamSettings.getCurrent()).year);
+        if (await isMobileTaken(req.body.mobileNumber, year, current._id)) {
+          return res.status(400).json({ success: false, customMessage: DUPLICATE_MOBILE_MESSAGE });
+        }
+        req.body.mobileNumber = Number(normalizeMobile(req.body.mobileNumber));
+      }
+    }
+
+    // Task #7: cross-district exam centre. Only acts when the edit mentions the
+    // choice or the record is already cross-district, so ordinary edits of
+    // same-district registrations are untouched.
+    let crossDistrict = { cross: false, changed: false };
+    {
+      const current = await ExamRegistration.findById(req.body.id).select("district centerRegistration crossDistrictExamCenter crossDistrictExamDistrict").lean();
+      if (current) {
+        crossDistrict = await applyCrossDistrictChoice(req.body, {
+          homeDistrict: req.body.district || current.district,
+          homeCentre: req.body.centerRegistration || current.centerRegistration,
+          current,
+        });
+        if (crossDistrict.error) {
+          return res.status(400).json({ success: false, customMessage: crossDistrict.error });
+        }
+      }
+    }
+
     const examRegistration = await ExamRegistration.findByIdAndUpdate(req.body.id, req.body, {
       new: true,
     });
@@ -296,10 +414,21 @@ exports.updateExamRegistration = async (req, res) => {
     // with the stale assignedExamCenter from before the move.
     (async () => {
       try {
-        if (req.body.centerRegistration || req.body.district) {
+        if (req.body.centerRegistration || req.body.district || crossDistrict.changed) {
           const settings = await ExamSettings.getCurrent();
           if (!settings.allocationLocked && examRegistration.district) {
             await recomputeAllocation({ district: examRegistration.district });
+            // Moved to another district: the district they left re-balances too.
+            if (before.district && String(before.district) !== String(examRegistration.district)) {
+              await recomputeAllocation({ district: before.district });
+            }
+            // Cross-district: the district the candidate now writes in, and the
+            // one they left (if any), re-balance with them added / removed.
+            for (const examDistrict of [crossDistrict.examDistrict, crossDistrict.previousExamDistrict]) {
+              if (examDistrict && String(examDistrict) !== String(examRegistration.district)) {
+                await recomputeAllocation({ district: examDistrict });
+              }
+            }
           }
         }
       } catch (err) {
@@ -313,6 +442,9 @@ exports.updateExamRegistration = async (req, res) => {
     res.status(200).json({ success: true, message: "ExamRegistration updated successfully", data: examRegistration });
   } catch (err) {
     console.log(err);
+    if (isDuplicateMobileError(err)) {
+      return res.status(400).json({ success: false, customMessage: DUPLICATE_MOBILE_MESSAGE });
+    }
     res.status(400).json({ success: false, message: err.toString() });
   }
 };
@@ -452,8 +584,9 @@ exports.getPublicResult = async (req, res) => {
 
     if (!(await areResultsPublished())) return res.status(403).json(RESULT_NOT_PUBLISHED);
 
-    const registrations = await ExamRegistration.find(filter).select("_id nameOfApplicant nameOfExamAppearingNow").limit(10).lean();
+    const registrations = await ExamRegistration.find(filter).select("_id nameOfApplicant nameOfExamAppearingNow examYear createdAt").limit(10).lean();
     const nameByStudent = new Map(registrations.map((r) => [String(r._id), r.nameOfApplicant]));
+    const registrationById = new Map(registrations.map((r) => [String(r._id), r]));
 
     const scores = registrations.length
       ? await ExamScore.find({ student: { $in: registrations.map((r) => r._id) } })
@@ -479,7 +612,7 @@ exports.getPublicResult = async (req, res) => {
       exam: getExamDisplayName(score.exam),
       mark: score.score,
       grade: score.grade,
-      certificate: getCertificateType(score.exam),
+      certificate: getCertificateType(score.exam, registrationById.get(String(score.student))),
     }));
 
     return res.status(200).json({ success: true, results });
@@ -515,7 +648,7 @@ exports.downloadCertificate = async (req, res) => {
     const populateScore = (query) =>
       query
         .populate("exam", "examType examShortName stageDigit")
-        .populate({ path: "student", select: "nameOfApplicant regno district" });
+        .populate({ path: "student", select: "nameOfApplicant regno district examYear createdAt" });
 
     let examScore = null;
 
@@ -538,7 +671,10 @@ exports.downloadCertificate = async (req, res) => {
       if (!(await areResultsPublished())) return res.status(403).json(RESULT_NOT_PUBLISHED);
 
       if (role === "Student") {
-        const registration = await ExamRegistration.findOne({ mobileNumber: Number(req.user.mobile) }).select("_id nameOfExamAppearingNow");
+        // Any stored form of the phone; newest registration first (matches the Registered Students search).
+        const registration = await ExamRegistration.findOne({ mobileNumber: { $in: mobileLookupValues(req.user.mobile) } })
+          .sort({ createdAt: -1, _id: -1 })
+          .select("_id nameOfExamAppearingNow");
         if (registration) {
           const own = await ExamScore.find({ student: registration._id }).select("_id exam").lean();
           const chosen = scoresForRegistration(registration, own)[0];
@@ -564,7 +700,7 @@ exports.downloadCertificate = async (req, res) => {
     }
 
     const pdf = await buildCertificatePdf({
-      type: getCertificateType(examScore.exam),
+      type: getCertificateType(examScore.exam, examScore.student),
       name: examScore.student.nameOfApplicant,
       examName: getExamDisplayName(examScore.exam),
       grade: examScore.grade,
@@ -634,6 +770,8 @@ exports.getExamRegistrationList = async (req, res) => {
         $or: [
           { district: new mongoose.Types.ObjectId(district) },
           { examDistrict: new mongoose.Types.ObjectId(district) },
+          // Task #7 — cross-district candidates writing the exam in this district.
+          { crossDistrictExamDistrict: new mongoose.Types.ObjectId(district) },
         ],
       });
     }
@@ -678,6 +816,9 @@ exports.getExamRegistrationList = async (req, res) => {
     // district -> area -> exam center -> exam name -> gender -> mode of study -> reg no
     // -> name, which depends on populated display names — not sortable at the DB level
     // with a simple .sort(), so every match is fetched, sorted in JS, then paginated.
+    // .lean() returns plain objects instead of full Mongoose documents: the response
+    // is built field by field below, so its content is identical, but building
+    // thousands of documents per page request was most of this endpoint's time.
     const registrations = await ExamRegistration.find(query)
       .populate("district", "district")
       .populate("area", "area")
@@ -687,7 +828,8 @@ exports.getExamRegistrationList = async (req, res) => {
       .populate("centerRegistration", "nameOfCenter")
       .populate("assignedExamCenter", "nameOfCenter")
       .populate("nameOfExamAppearingNow", "examType sortOrder")
-      .select("district area examDistrict nameOfApplicant examCenter outsideExamCenter centerRegistration assignedExamCenter nameOfExamAppearingNow regno examName status gender");
+      .select("district area examDistrict nameOfApplicant examCenter outsideExamCenter centerRegistration assignedExamCenter nameOfExamAppearingNow regno examName status gender")
+      .lean();
 
     // Transform the response to flatten nested objects
     const transformedRegistrations = registrations.map((reg) => ({
@@ -730,7 +872,9 @@ exports.getExamRegistrationList = async (req, res) => {
         (a.examTypeSortOrder - b.examTypeSortOrder) ||
         (genderRank(a.gender) - genderRank(b.gender)) ||
         (modeRank(a.status) - modeRank(b.status)) ||
-        collator.compare(a.regno || "", b.regno || "") ||
+        // Older register numbers keep their order; digits-only (newer) ones follow,
+        // so late registrations are listed last in their centre / exam group.
+        compareRegno(a.regno, b.regno, collator.compare) ||
         collator.compare(a.nameOfApplicant || "", b.nameOfApplicant || "")
     );
 
@@ -774,7 +918,11 @@ exports.getAttendanceSheet = async (req, res) => {
       // Post-Phase-2.1: applicants write the exam at `assignedExamCenter` (a study
       // centre). Fall back to the legacy `examCenter`/`outsideExamCenter` fields
       // only if assignedExamCenter is missing (older records).
+      // Only the fields the attendance sheet export (Exam Center Attendance ->
+      // Download, its only caller) reads and filters on, as plain objects: the full
+      // records were about 2 MB per district and slow to build and send.
       const data = await ExamRegistration.find({ district: effectiveDistrict })
+        .select("regno nameOfApplicant gender status district area centerRegistration assignedExamCenter examCenter outsideExamCenter examDistrict nameOfExamAppearingNow")
         .populate("district", "district")
         .populate("area", "area")
         .populate("centerRegistration", "nameOfCenter centerCode")
@@ -782,7 +930,8 @@ exports.getAttendanceSheet = async (req, res) => {
         .populate("examCenter", "centerName")
         .populate("outsideExamCenter", "centerName")
         .populate("examDistrict", "district")
-        .populate("nameOfExamAppearingNow", "examType");
+        .populate("nameOfExamAppearingNow", "examType")
+        .lean();
 
       return res.status(200).json({
         success: true,
@@ -821,10 +970,8 @@ exports.getAttendanceSheet = async (req, res) => {
 // `req.filter` (district, examType, etc.) and the caller's district scope.
 exports.getRegisteredStudentsList = async (req, res) => {
   try {
-    const query = {
-      ...(req.filter || {}),
-      ...(req.user?.districts ? { district: req.user.districts } : {}),
-    };
+    const { filter: listFilter, scope: districtScope } = districtScopeFor(req);
+    const query = { ...listFilter, ...districtScope };
 
     const data = await ExamRegistration.find(query)
       .populate("district", "district")
@@ -832,8 +979,10 @@ exports.getRegisteredStudentsList = async (req, res) => {
       .populate("centerRegistration", "nameOfCenter centerCode")
       .populate("assignedExamCenter", "nameOfCenter centerCode")
       .populate("nameOfExamAppearingNow", "examType")
+      .populate("crossDistrictExamDistrict", "district")
+      .populate("crossDistrictExamCenter", "nameOfCenter centerCode")
       .select(
-        "nameOfApplicant regno mobileNumber whatsappNumber status gender centerRegistration assignedExamCenter area district nameOfExamAppearingNow"
+        "nameOfApplicant regno mobileNumber whatsappNumber status gender centerRegistration assignedExamCenter area district nameOfExamAppearingNow crossDistrictExamDistrict crossDistrictExamCenter"
       )
       .sort({ nameOfApplicant: 1 });
 
@@ -862,6 +1011,16 @@ exports.getRegisteredStudentsList = async (req, res) => {
       studyCentreCode: d.centerRegistration?.centerCode || "",
       examCentre: d.assignedExamCenter?.nameOfCenter || d.centerRegistration?.nameOfCenter || "",
       examCentreCode: d.assignedExamCenter?.centerCode || d.centerRegistration?.centerCode || "",
+      // Task #7 — set only for candidates writing the exam in another district.
+      ...(isCrossDistrict(d)
+        ? {
+            crossDistrict: true,
+            examDistrict: d.crossDistrictExamDistrict?.district || "",
+            chosenExamCentre: d.crossDistrictExamCenter?.nameOfCenter || "",
+            // Registered in another district, writing the exam in the coordinator's district.
+            incoming: Boolean(req.user?.districts) && String(d.district?._id || d.district) !== String(req.user.districts?._id || req.user.districts),
+          }
+        : {}),
     }));
 
     return res.status(200).json({
@@ -894,12 +1053,18 @@ exports.getRegisteredStudentsList = async (req, res) => {
 // shot — used by the PDF export, which needs the full report, not just the
 // visible page. `totals` in the response is always the grand total across
 // ALL groups in scope, independent of the page being returned.
+// Pass appeared=true (Result section, Task #8) for the same report counted
+// over candidates who actually wrote the exam — a registration counts once a
+// mark has been entered for it (ExamScore), the same rule the Mark Entry
+// Report uses. The response then also carries `registered`, the deduped
+// registration count in the same scope, for the "appeared of registered" card.
 exports.getConsolidationReport = async (req, res) => {
   try {
     const { level } = req.query;
     const skip = parseInt(req.query.skip) || 0;
     const limit = parseInt(req.query.limit) || 0;
     const lowStudents = req.query.lowStudents === "true" || req.query.lowStudents === true;
+    const appeared = req.query.appeared === "true" || req.query.appeared === true;
     const groupField = ["district", "area", "studyCentre"].includes(level) ? level : "district";
 
     const query = {
@@ -911,6 +1076,7 @@ exports.getConsolidationReport = async (req, res) => {
     // make the $match look for nonexistent fields and return zero rows.
     delete query.level;
     delete query.lowStudents;
+    delete query.appeared;
     // aggregate() sends $match straight to MongoDB — unlike .find(), it does not
     // auto-cast string ids to ObjectId, so district/area must be cast by hand.
     const castObjectId = (val) =>
@@ -930,8 +1096,18 @@ exports.getConsolidationReport = async (req, res) => {
     // data-entry artifact) are treated as one centre everywhere, not split.
     const groupNameField = groupField === "area" ? "$areaName" : groupField === "studyCentre" ? "$centerName" : "$districtName";
 
+    // Appeared mode keeps only registrations with an entered mark, BEFORE the
+    // dedupe-by-mobile below, so a phone's scored registration is the one kept.
+    const appearedStages = appeared
+      ? [
+          { $lookup: { from: "examscores", localField: "_id", foreignField: "student", as: "scoreDocs" } },
+          { $match: { "scoreDocs.0": { $exists: true } } },
+        ]
+      : [];
+
     const pipeline = [
       { $match: query },
+      ...appearedStages,
       { $sort: { nameOfApplicant: 1 } },
       {
         $group: {
@@ -1032,10 +1208,12 @@ exports.getConsolidationReport = async (req, res) => {
             { $sort: { district: 1, area: 1, center: 1, examName: 1 } },
             ...(limit > 0 ? [{ $skip: skip }, { $limit: limit }] : []),
           ],
-          // Group-row count, kept in sync with "data" (same center+exam
-          // name grouping, so duplicate center ids don't inflate the count).
+          // Group-row count, kept in sync with "data" — the same
+          // (district, area, center, exam) key. Grouping by centre + exam
+          // alone (FR-08 fix) undercounted whenever a centre name repeats in
+          // another district/area, so the last table rows could not be paged to.
           totalCount: [
-            { $group: { _id: { center: "$centerName", examName: "$examName" } } },
+            { $group: { _id: { district: "$districtName", area: "$areaName", center: "$centerName", examName: "$examName" } } },
             { $count: "count" },
           ],
           // Grand totals across every group in scope, independent of paging.
@@ -1097,20 +1275,24 @@ exports.getConsolidationReport = async (req, res) => {
           // groupField so it stays meaningful regardless of the current
           // grouping level. Frontend hides this card once a district is
           // already selected (redundant with "top" at the "area" level).
+          // FR-08: keyed by (district, area) — not the area name alone — so
+          // same-named areas in different districts are never added together.
           topArea: [
-            { $group: { _id: "$areaName", district: { $first: "$districtName" }, total: { $sum: 1 } } },
-            { $sort: { total: -1 } },
+            { $group: { _id: { district: "$districtName", area: "$areaName" }, total: { $sum: 1 } } },
+            { $sort: { total: -1, "_id.district": 1, "_id.area": 1 } },
             { $limit: 1 },
-            { $project: { _id: 0, name: { $ifNull: ["$_id", "Unknown"] }, district: 1, total: 1 } },
+            { $project: { _id: 0, name: { $ifNull: ["$_id.area", "Unknown"] }, district: "$_id.district", total: 1 } },
           ],
           // Top exam center by registrations, with its district + area —
           // independent of groupField. Frontend hides this card once an area
           // is already selected (redundant with "top" at the "studyCentre" level).
+          // FR-08: keyed by (district, area, center), the table's own identity,
+          // so centres sharing a name in different districts/areas stay apart.
           topCenter: [
-            { $group: { _id: "$centerName", district: { $first: "$districtName" }, area: { $first: "$areaName" }, total: { $sum: 1 } } },
-            { $sort: { total: -1 } },
+            { $group: { _id: { district: "$districtName", area: "$areaName", center: "$centerName" }, total: { $sum: 1 } } },
+            { $sort: { total: -1, "_id.district": 1, "_id.area": 1, "_id.center": 1 } },
             { $limit: 1 },
-            { $project: { _id: 0, name: { $ifNull: ["$_id", "Unknown"] }, district: 1, area: 1, total: 1 } },
+            { $project: { _id: 0, name: { $ifNull: ["$_id.center", "Unknown"] }, district: "$_id.district", area: "$_id.area", total: 1 } },
           ],
         },
       },
@@ -1118,8 +1300,17 @@ exports.getConsolidationReport = async (req, res) => {
 
     const [result] = await ExamRegistration.aggregate(pipeline);
 
+    // Appeared mode: registered headcount in the same scope (deduped by mobile
+    // like everywhere else), so the page can show "appeared of registered".
+    let registered;
+    if (appeared) {
+      const [reg] = await ExamRegistration.aggregate([{ $match: query }, { $group: { _id: { $ifNull: ["$mobileNumber", "$_id"] } } }, { $count: "count" }]);
+      registered = reg?.count || 0;
+    }
+
     return res.status(200).json({
       success: true,
+      ...(appeared ? { appeared: true, registered } : {}),
       response: result.data,
       totalCount: result.totalCount[0]?.count || 0,
       totals: result.totals[0] || { total: 0, private: 0, regular: 0, male: 0, female: 0 },
@@ -1297,7 +1488,7 @@ exports.getOutsideExamAttendanceSheet = async (req, res) => {
       outsideCenter: "No", // Students who selected "No" for the question about exam center in their district
       outsideExamCenter: { $ne: null }, // ensure they have a valid outside center
       ...(searchkey && {
-        $or: [{ nameOfApplicant: { $regex: searchkey, $options: "i" } }, { regno: !isNaN(searchkey) ? parseInt(searchkey) : null }, { mobileNumber: !isNaN(searchkey) ? parseInt(searchkey) : null }].filter((cond) => Object.values(cond)[0] !== null),
+        $or: [{ nameOfApplicant: { $regex: searchkey, $options: "i" } }, { regno: !isNaN(searchkey) ? String(searchkey).trim() : null }, { mobileNumber: !isNaN(searchkey) ? parseInt(searchkey) : null }].filter((cond) => Object.values(cond)[0] !== null),
       }),
     };
 
@@ -1364,6 +1555,33 @@ exports.getOutsideExamAttendanceSheet = async (req, res) => {
     res.status(400).json({ success: false, message: err.message });
   }
 };
+// @desc      Exam centres (exam-day venues) for the Registered Students "Exam Centre" filter
+// @route     GET /api/v1/exam-registration/exam-centre-options?district=<id>
+// @access    staff
+// FR-04: every centre that is some registration's assigned exam centre, in the
+// chosen district (all districts when none is chosen), as "Centre (Area)".
+exports.getExamCentreOptions = async (req, res) => {
+  try {
+    const CenterRegistration = require("../models/centerRegistration");
+    const district = req.query.district || req.user?.districts?._id || req.user?.districts;
+    const centreIds = await ExamRegistration.distinct("assignedExamCenter", { assignedExamCenter: { $ne: null } });
+    const centres = await CenterRegistration.find({
+      _id: { $in: centreIds },
+      ...(district && mongoose.isValidObjectId(String(district)) ? { district: String(district) } : {}),
+    })
+      .select("nameOfCenter area")
+      .populate("area", "area")
+      .lean();
+    const items = centres
+      .map((c) => ({ id: c._id, value: c.area?.area ? `${c.nameOfCenter} (${c.area.area})` : c.nameOfCenter || "" }))
+      .sort((a, b) => a.value.localeCompare(b.value));
+    res.status(200).json(items);
+  } catch (err) {
+    console.error(err);
+    res.status(400).json({ success: false, message: err.message });
+  }
+};
+
 // kajsdhwf
 // @desc      Get districts excluding student's own district for examDistrict dropdown
 // @route     GET /api/v1/exam-registration/districts-excluding-own

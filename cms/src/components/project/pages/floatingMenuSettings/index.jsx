@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   BookOpen,
   Building2,
+  ChevronDown,
+  ChevronUp,
   ClipboardCheck,
   ClipboardList,
   Download,
@@ -10,13 +12,18 @@ import {
   Eye,
   EyeOff,
   FileText,
+  CheckCircle2,
   Globe2,
+  Handshake,
   ImagePlus,
   Info,
   Library,
+  ListOrdered,
   Mail,
   Phone,
+  Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Sparkles,
   Ticket,
@@ -28,7 +35,25 @@ import Layout from "../../../core/layout";
 import { confirmDialog } from "../../../core/confirm";
 import { Container } from "../../../core/layout/styels";
 import { deleteData, getData, postData, putData } from "../../../../backend/api";
-import { normalizeLandingSettings } from "../../../public/landing/defaults";
+import {
+  BUILT_IN_INITIATIVES,
+  EXAM_INSTRUCTIONS_DEFAULTS,
+  INITIATIVE_KEY_REGEX,
+  MAX_ALLIED_INITIATIVES,
+  normalizeLandingSettings,
+} from "../../../public/landing/defaults";
+import { useSettingsVersion } from "../../liveSync";
+
+// FR-11: navy Save buttons (#294A96 base, #223D7B hover/focus, #1B3164 pressed
+// and while saving). Faded only when disabled (nothing to save).
+const NAVY_SAVE_BTN = [
+  "text-white bg-[#294A96] [-webkit-tap-highlight-color:transparent]",
+  "focus:outline-none enabled:hover:bg-[#223D7B] enabled:focus:bg-[#223D7B] enabled:focus-visible:bg-[#223D7B]",
+  "focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#223D7B]",
+  "enabled:active:bg-[#1B3164]",
+  "disabled:opacity-50 disabled:cursor-not-allowed",
+].join(" ");
+const NAVY_SAVING = "!bg-[#1B3164] cursor-wait";
 
 const MENU_ITEMS = [
   {
@@ -54,26 +79,28 @@ const MENU_ITEMS = [
     icon: ClipboardList,
     tone: "bg-emerald-50 text-emerald-600 ring-emerald-100",
   },
+  // FR-11: Downloads is no longer a main-menu option. Its switch became the
+  // Question Bank switch (follows the old Downloads value until first saved).
   {
-    key: "downloads",
-    label: "Downloads",
-    description: "Shows question papers and other public files.",
+    key: "syllabus",
+    label: "Syllabus",
+    description: "Shows the Syllabus menu option: the exam syllabus page and the latest syllabus file. Fixed, not set per year.",
+    icon: Library,
+    tone: "bg-cyan-50 text-cyan-600 ring-cyan-100",
+  },
+  {
+    key: "questionBank",
+    label: "Question Bank",
+    description: "Shows the Question Bank menu option: question papers for each exam. Fixed, not set per year.",
     icon: Download,
     tone: "bg-sky-50 text-sky-600 ring-sky-100",
   },
   {
     key: "modelQuestions",
     label: "Model Question & Answer Key",
-    description: "Shows the Model Question & Answer Key menu option with model papers and answer keys for the nine exams. Separate from Downloads (Question Bank).",
+    description: "Shows the Model Question & Answer Key menu option with model papers and answer keys for the ten exams, chosen by year. Separate from the Question Bank.",
     icon: FileCheck2,
     tone: "bg-lime-50 text-lime-700 ring-lime-100",
-  },
-  {
-    key: "syllabus",
-    label: "Syllabus",
-    description: "Shows the exam syllabus page from the landing page.",
-    icon: Library,
-    tone: "bg-cyan-50 text-cyan-600 ring-cyan-100",
   },
   {
     key: "material",
@@ -133,6 +160,65 @@ const EMPTY_ABOUT_FORM = {
 };
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
+
+// Item 2: the sections of this page, in order, for the jump bar at the top.
+const PAGE_SECTIONS = [
+  { id: "lps-hero", label: "Welcome hero" },
+  { id: "lps-about", label: "About & banners" },
+  { id: "lps-actions", label: "Quick actions" },
+  { id: "lps-instructions", label: "Exam Instructions" },
+  { id: "lps-allied", label: "Allied Initiatives" },
+  { id: "lps-homepage", label: "Homepage highlights" },
+  { id: "lps-footer", label: "Footer" },
+  { id: "lps-snapshot", label: "Public snapshot" },
+];
+
+const MAX_INSTRUCTION_ITEMS = 50;
+
+// FR-09: allied initiatives as they are saved. Rows left completely empty are
+// dropped; a row with text but no name is an error. A new row gets its key from
+// its name ("Youth Wing" -> "youth-wing", "initiative" when the name has no
+// Latin letters or digits), made unique. A saved row keeps its key, so the
+// coordinators saved under it in Leadership -> Allied Initiatives stay attached
+// when the name is edited.
+const ALLIED_NAME_MAX = 80;
+const ALLIED_DESCRIPTION_MAX = 600;
+const slugify = (text) =>
+  String(text || "")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 50)
+    .replace(/-+$/g, "");
+const cleanAlliedInitiatives = (list = []) => {
+  const rows = list
+    .map((item) => ({ key: (item.key || "").trim(), name: (item.name || "").trim(), description: (item.description || "").trim() }))
+    .filter((item) => item.name || item.description);
+  const missing = rows.findIndex((item) => !item.name);
+  if (missing !== -1) return { error: `Allied initiative ${missing + 1} needs a name.` };
+  const taken = new Set(BUILT_IN_INITIATIVES.map((item) => item.key));
+  rows.forEach((item) => {
+    if (INITIATIVE_KEY_REGEX.test(item.key) && !taken.has(item.key)) taken.add(item.key);
+    else item.key = "";
+  });
+  rows.forEach((item) => {
+    if (item.key) return;
+    const base = slugify(item.name) || "initiative";
+    let key = base;
+    for (let n = 2; taken.has(key); n += 1) key = `${base}-${n}`;
+    taken.add(key);
+    item.key = key;
+  });
+  return { rows };
+};
+
+// Exam instructions as they are saved: trimmed, with empty points left out.
+const cleanExamInstructions = (value = {}) => ({
+  heading: (value.heading || "").trim(),
+  intro: (value.intro || "").trim(),
+  items: (value.items || []).map((item) => (item || "").trim()).filter(Boolean),
+});
 
 // Homepage story gallery rules — same limits the image uploader states elsewhere
 // in the admin (JPG, JPEG, PNG, GIF, WEBP, up to 5MB) and the API enforces.
@@ -201,6 +287,8 @@ const FloatingMenuSettings = (props) => {
   const [welcomeImageRemoved, setWelcomeImageRemoved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // Allied Initiatives' own Save: "" | "saving" | "saved".
+  const [alliedSaveState, setAlliedSaveState] = useState("");
   const [cleaning, setCleaning] = useState(false);
 
   const load = async () => {
@@ -258,6 +346,36 @@ const FloatingMenuSettings = (props) => {
     load();
   }, []);
 
+  // FR-05.1: another Admin (or another tab) changed Landing Page Settings while
+  // this page is open. Take their values, but keep any switch this Admin has
+  // changed here and not saved yet — so saving never quietly undoes their change.
+  const settingsVersion = useSettingsVersion();
+  const valuesRef = useRef(values);
+  const initialValuesRef = useRef(initialValues);
+  valuesRef.current = values;
+  initialValuesRef.current = initialValues;
+  useEffect(() => {
+    if (!settingsVersion) return;
+    let cancelled = false;
+    getData({}, "floating-menu-settings").then((response) => {
+      const row = response?.status === 200 ? (response.data?.response || [])[0] : null;
+      if (cancelled || !row) return;
+      const latest = normalizeLandingSettings(row);
+      const current = valuesRef.current;
+      const initial = initialValuesRef.current;
+      const merged = clone(latest);
+      Object.keys(current).forEach((key) => {
+        if (JSON.stringify(current[key]) !== JSON.stringify(initial[key])) merged[key] = clone(current[key]);
+      });
+      setSettingsRecordId(row._id || null);
+      setInitialValues(clone(latest));
+      setValues(merged);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [settingsVersion]);
+
   const toggle = (key) =>
     setValues((current) => ({ ...current, [key]: !current[key] }));
 
@@ -287,6 +405,136 @@ const FloatingMenuSettings = (props) => {
         itemIndex === index ? { ...item, [key]: value } : item
       ),
     }));
+
+  // Item 2: Exam Instructions text (heading, intro and numbered points).
+  const updateInstructions = (key, value) =>
+    setValues((current) => ({
+      ...current,
+      examInstructions: { ...current.examInstructions, [key]: value },
+    }));
+
+  const updateInstructionItem = (index, value) =>
+    setValues((current) => ({
+      ...current,
+      examInstructions: {
+        ...current.examInstructions,
+        items: current.examInstructions.items.map((item, itemIndex) => (itemIndex === index ? value : item)),
+      },
+    }));
+
+  const addInstructionItem = () =>
+    setValues((current) =>
+      current.examInstructions.items.length >= MAX_INSTRUCTION_ITEMS
+        ? current
+        : {
+            ...current,
+            examInstructions: { ...current.examInstructions, items: [...current.examInstructions.items, ""] },
+          }
+    );
+
+  const removeInstructionItem = (index) =>
+    setValues((current) => ({
+      ...current,
+      examInstructions: {
+        ...current.examInstructions,
+        items: current.examInstructions.items.filter((_, itemIndex) => itemIndex !== index),
+      },
+    }));
+
+  const moveInstructionItem = (index, step) =>
+    setValues((current) => {
+      const items = [...current.examInstructions.items];
+      const target = index + step;
+      if (target < 0 || target >= items.length) return current;
+      [items[index], items[target]] = [items[target], items[index]];
+      return { ...current, examInstructions: { ...current.examInstructions, items } };
+    });
+
+  // FR-09: allied initiatives defined on this page.
+  const addAlliedInitiative = () =>
+    setValues((current) =>
+      current.alliedInitiatives.length >= MAX_ALLIED_INITIATIVES
+        ? current
+        : { ...current, alliedInitiatives: [...current.alliedInitiatives, { key: "", name: "", description: "" }] }
+    );
+  const updateAlliedInitiative = (index, field, value) =>
+    setValues((current) => ({
+      ...current,
+      alliedInitiatives: current.alliedInitiatives.map((item, itemIndex) => (itemIndex === index ? { ...item, [field]: value } : item)),
+    }));
+  const moveAlliedInitiative = (index, direction) =>
+    setValues((current) => {
+      const items = [...current.alliedInitiatives];
+      const target = index + direction;
+      if (target < 0 || target >= items.length) return current;
+      [items[index], items[target]] = [items[target], items[index]];
+      return { ...current, alliedInitiatives: items };
+    });
+  const removeAlliedInitiative = async (index) => {
+    const item = values.alliedInitiatives[index];
+    if (item?.key) {
+      const ok = await confirmDialog({
+        message: `Remove “${item.name || "this initiative"}” from the website? Its coordinators stay saved, and come back if an initiative with the same name is added again. This only changes the page until you save.`,
+        confirmLabel: "Remove",
+      });
+      if (!ok) return;
+    }
+    setValues((current) => ({ ...current, alliedInitiatives: current.alliedInitiatives.filter((_, itemIndex) => itemIndex !== index) }));
+  };
+
+  // The Allied Initiatives section's own Save: the same cleaning and checks as
+  // "Save all changes", but it sends only this list (the same settings update
+  // request), so unsaved edits in other sections stay as they are, unsaved.
+  const alliedDirty = JSON.stringify(values.alliedInitiatives) !== JSON.stringify(initialValues.alliedInitiatives);
+  const saveAlliedInitiatives = async () => {
+    if (alliedSaveState === "saving" || saving) return;
+    const allied = cleanAlliedInitiatives(values.alliedInitiatives);
+    if (allied.error) {
+      props.setMessage?.({ type: 1, content: allied.error, proceed: "Okay" });
+      return;
+    }
+    if (!settingsRecordId) {
+      props.setMessage?.({ type: 1, content: "Landing Page Settings has not been saved yet. Use “Save all changes” first.", proceed: "Okay" });
+      return;
+    }
+    setAlliedSaveState("saving");
+    try {
+      const response = await putData({ id: settingsRecordId, alliedInitiatives: allied.rows }, "floating-menu-settings");
+      if (!response?.data?.success) {
+        setAlliedSaveState("");
+        props.setMessage?.({
+          type: 1,
+          content: response?.data?.message || (!response?.status ? "Could not reach the server. Allied Initiatives were not saved — please try again." : "Could not save Allied Initiatives."),
+          proceed: "Okay",
+        });
+        return;
+      }
+      // What the server stored becomes both the shown and the saved list, so this
+      // section is no longer "changed" and other sections' changes are untouched.
+      const saved = normalizeLandingSettings(response.data.response || {}).alliedInitiatives;
+      setValues((current) => ({ ...current, alliedInitiatives: clone(saved) }));
+      setInitialValues((current) => ({ ...current, alliedInitiatives: clone(saved) }));
+      setAlliedSaveState("saved");
+    } catch (error) {
+      setAlliedSaveState("");
+      props.setMessage?.({ type: 1, content: error?.response?.data?.message || "Could not save Allied Initiatives.", proceed: "Okay" });
+    }
+  };
+  // "Saved" stays until the list is edited again.
+  useEffect(() => {
+    if (alliedSaveState === "saved" && alliedDirty) setAlliedSaveState("");
+  }, [alliedDirty, alliedSaveState]);
+
+  const restoreDefaultInstructions = async () => {
+    const ok = await confirmDialog({
+      message: "Replace the instructions below with the original built-in text? This only changes the page until you save.",
+      confirmLabel: "Use original text",
+    });
+    if (!ok) return;
+    setValues((current) => ({ ...current, examInstructions: clone(EXAM_INSTRUCTIONS_DEFAULTS) }));
+  };
+
+  const scrollToSection = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const enabledCount = useMemo(
     () => MENU_ITEMS.filter((item) => values[item.key]).length,
@@ -453,6 +701,8 @@ const FloatingMenuSettings = (props) => {
   };
 
   const save = async () => {
+    // The Save buttons stay enabled while saving (shown dark navy), so ignore repeat clicks.
+    if (saving) return;
     setSaving(true);
     try {
       const missing = validateAbout();
@@ -520,8 +770,26 @@ const FloatingMenuSettings = (props) => {
         }
       }
 
+      const instructions = cleanExamInstructions(values.examInstructions);
+      if (values.examInstruction && !instructions.heading && !instructions.intro && !instructions.items.length) {
+        props.setMessage?.({
+          type: 1,
+          content: "Exam Instructions is switched on but has no text. Add the instructions, or switch Exam Instructions off.",
+          proceed: "Okay",
+        });
+        return;
+      }
+
+      const allied = cleanAlliedInitiatives(values.alliedInitiatives);
+      if (allied.error) {
+        props.setMessage?.({ type: 1, content: allied.error, proceed: "Okay" });
+        return;
+      }
+
       if (JSON.stringify(values) !== JSON.stringify(initialValues) || !settingsRecordId) {
         const payload = clone(values);
+        payload.examInstructions = instructions;
+        payload.alliedInitiatives = allied.rows;
         const settingsResponse = settingsRecordId
           ? await putData({ id: settingsRecordId, ...payload }, "floating-menu-settings")
           : await postData(payload, "floating-menu-settings");
@@ -572,10 +840,8 @@ const FloatingMenuSettings = (props) => {
               Landing Page Settings
             </h1>
             <p className="text-sm text-slate-500 max-w-3xl mt-1 leading-6">
-              Manage the full public landing experience from one place: About
-              page content, home banners, footer details, quick actions and the
-              approved public snapshot. Nothing on the public side needs a
-              separate settings page anymore.
+              Everything the public website shows, in one place. Change what you
+              need, then press Save all changes.
             </p>
           </div>
 
@@ -592,8 +858,9 @@ const FloatingMenuSettings = (props) => {
             <button
               type="button"
               onClick={save}
-              disabled={saving || loading || !isDirty}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+              disabled={!saving && (loading || !isDirty)}
+              aria-busy={saving || undefined}
+              className={`inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md shadow-sm enabled:active:shadow-none ${NAVY_SAVE_BTN} ${saving ? NAVY_SAVING : ""}`}
             >
               <Save size={14} />
               {saving ? "Saving…" : "Save all changes"}
@@ -668,6 +935,19 @@ const FloatingMenuSettings = (props) => {
           </div>
         </div>
 
+        <nav aria-label="Landing Page Settings sections" className="flex flex-wrap gap-2 mb-5">
+          {PAGE_SECTIONS.map((section) => (
+            <button
+              key={section.id}
+              type="button"
+              onClick={() => scrollToSection(section.id)}
+              className="px-3 py-1.5 text-xs font-medium rounded-full border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-800"
+            >
+              {section.label}
+            </button>
+          ))}
+        </nav>
+
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
           <div className="space-y-6">
             {duplicateCount > 0 && (
@@ -691,6 +971,7 @@ const FloatingMenuSettings = (props) => {
             )}
 
             <SectionCard
+              id="lps-hero"
               title="Welcome hero (top of homepage)"
               description="The very first section visitors see. Just one full-width image — no headline or description."
             >
@@ -715,6 +996,7 @@ const FloatingMenuSettings = (props) => {
             </SectionCard>
 
             <SectionCard
+              id="lps-about"
               title="About page and landing banners"
               description="This single content block powers the public /about-us page, landing headline, homepage banners and footer contact details."
             >
@@ -864,12 +1146,13 @@ const FloatingMenuSettings = (props) => {
             </SectionCard>
 
             <SectionCard
+              id="lps-actions"
               title="Quick action visibility"
-              description="These toggles decide which public actions are available from the landing page. The old Floating Menu Settings screen now lives here."
+              description="Switch each public action on or off for the website."
             >
-              <div className="space-y-3">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 {loading ? (
-                  <div className="p-10 text-center text-sm text-slate-500 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="lg:col-span-2 p-10 text-center text-sm text-slate-500 bg-slate-50 rounded-lg border border-slate-200">
                     Loading settings…
                   </div>
                 ) : (
@@ -879,14 +1162,14 @@ const FloatingMenuSettings = (props) => {
                     return (
                       <label
                         key={item.key}
-                        className={`flex items-start gap-4 p-4 bg-white rounded-lg border transition cursor-pointer ${
+                        className={`flex items-start gap-3 p-3 bg-white rounded-lg border transition cursor-pointer ${
                           enabled
                             ? "border-indigo-200 shadow-sm"
                             : "border-slate-200 hover:border-slate-300"
                         }`}
                       >
                         <span
-                          className={`flex items-center justify-center w-10 h-10 rounded-lg ring-1 shrink-0 ${item.tone}`}
+                          className={`flex items-center justify-center w-9 h-9 rounded-lg ring-1 shrink-0 ${item.tone}`}
                         >
                           <Icon size={18} />
                         </span>
@@ -923,10 +1206,250 @@ const FloatingMenuSettings = (props) => {
             </SectionCard>
 
             <SectionCard
-              title="Landing copy"
-              description="Every supporting text shown on the public landing page can be edited here."
+              id="lps-instructions"
+              title="Exam Instructions"
+              description="The instructions candidates read before registering. They open from the Instructions button on the website when the Exam Instructions action above is switched on."
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div
+                className={`flex flex-wrap items-center gap-2 mb-4 px-3 py-2 rounded-lg text-sm ring-1 ${
+                  values.examInstruction
+                    ? "bg-emerald-50 text-emerald-700 ring-emerald-100"
+                    : "bg-slate-50 text-slate-600 ring-slate-200"
+                }`}
+              >
+                {values.examInstruction ? <Eye size={14} /> : <EyeOff size={14} />}
+                <span className="flex-1 min-w-[200px]">
+                  {values.examInstruction
+                    ? "Shown on the website."
+                    : "Hidden on the website. Switch on Exam Instructions under Quick action visibility to show it."}
+                </span>
+                <button
+                  type="button"
+                  onClick={restoreDefaultInstructions}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  <RotateCcw size={13} />
+                  Use original text
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <TextField
+                  label="Heading"
+                  value={values.examInstructions.heading}
+                  onChange={(value) => updateInstructions("heading", value)}
+                  placeholder="e.g. നിര്‍ദ്ദേശങ്ങള്‍"
+                />
+                <TextAreaField
+                  label="Introduction (shown above the numbered points)"
+                  value={values.examInstructions.intro}
+                  onChange={(value) => updateInstructions("intro", value)}
+                />
+
+                <div>
+                  <div className="flex items-center justify-between gap-3 mb-2">
+                    <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                      <ListOrdered size={15} />
+                      Instructions ({values.examInstructions.items.length})
+                    </span>
+                  </div>
+
+                  {values.examInstructions.items.length === 0 ? (
+                    <div className="p-6 text-center text-sm text-slate-500 bg-slate-50 rounded-lg border border-dashed border-slate-300">
+                      No instructions yet. Add the first one below.
+                    </div>
+                  ) : (
+                    <ol className="space-y-3">
+                      {values.examInstructions.items.map((item, index) => (
+                        <li key={`instruction-${index}`} className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                          <span className="mt-2 flex items-center justify-center w-7 h-7 rounded-full bg-white ring-1 ring-slate-200 text-xs font-semibold text-slate-600 shrink-0">
+                            {index + 1}
+                          </span>
+                          <textarea
+                            aria-label={`Instruction ${index + 1}`}
+                            value={item}
+                            onChange={(event) => updateInstructionItem(index, event.target.value)}
+                            rows={2}
+                            placeholder="Type the instruction…"
+                            className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-200 resize-y leading-relaxed"
+                          />
+                          <div className="flex flex-col gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => moveInstructionItem(index, -1)}
+                              disabled={index === 0}
+                              aria-label={`Move instruction ${index + 1} up`}
+                              title="Move up"
+                              className="p-1.5 rounded border border-slate-200 bg-white text-slate-500 hover:text-slate-800 disabled:opacity-40"
+                            >
+                              <ChevronUp size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveInstructionItem(index, 1)}
+                              disabled={index === values.examInstructions.items.length - 1}
+                              aria-label={`Move instruction ${index + 1} down`}
+                              title="Move down"
+                              className="p-1.5 rounded border border-slate-200 bg-white text-slate-500 hover:text-slate-800 disabled:opacity-40"
+                            >
+                              <ChevronDown size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeInstructionItem(index)}
+                              aria-label={`Remove instruction ${index + 1}`}
+                              title="Remove"
+                              className="p-1.5 rounded border border-slate-200 bg-white text-red-600 hover:bg-red-50"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={addInstructionItem}
+                    disabled={loading || values.examInstructions.items.length >= MAX_INSTRUCTION_ITEMS}
+                    className={`mt-3 inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md shadow-sm enabled:active:shadow-none ${NAVY_SAVE_BTN}`}
+                  >
+                    <Plus size={14} />
+                    Add instruction
+                  </button>
+                  <p className="text-xs text-slate-500 mt-2">
+                    Points are numbered automatically on the website. Empty points are left out when you save.
+                  </p>
+                </div>
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              id="lps-allied"
+              title="Allied Initiatives"
+              description="The initiatives listed on the website's Allied Initiatives page and in its Initiatives menu. Add an initiative here, then add its coordinators and web link in Leadership → Allied Initiatives."
+            >
+              <div className="space-y-3">
+                {BUILT_IN_INITIATIVES.map((item) => (
+                  <div key={item.key} className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+                    <Handshake size={15} className="text-slate-500 shrink-0" />
+                    <span className="text-sm font-medium text-slate-700">{item.name}</span>
+                    <span className="ml-auto text-xs text-slate-500">Built in — always shown, with its own page section</span>
+                  </div>
+                ))}
+
+                {values.alliedInitiatives.length === 0 ? (
+                  <div className="p-5 text-center text-sm text-slate-500 bg-slate-50 rounded-lg border border-dashed border-slate-300">
+                    No other initiatives yet. Add one below.
+                  </div>
+                ) : (
+                  <ol className="space-y-3">
+                    {values.alliedInitiatives.map((item, index) => (
+                      <li key={`allied-${index}`} className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3">
+                        <span className="mt-1 flex items-center justify-center w-7 h-7 rounded-full bg-slate-50 ring-1 ring-slate-200 text-xs font-semibold text-slate-600 shrink-0">
+                          {index + 1}
+                        </span>
+                        <div className="flex-1 min-w-0 space-y-2">
+                          <input
+                            type="text"
+                            aria-label={`Allied initiative ${index + 1} name`}
+                            value={item.name}
+                            onChange={(event) => updateAlliedInitiative(index, "name", event.target.value)}
+                            maxLength={ALLIED_NAME_MAX}
+                            placeholder="Initiative name"
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                          />
+                          <textarea
+                            aria-label={`Allied initiative ${index + 1} description`}
+                            value={item.description}
+                            onChange={(event) => updateAlliedInitiative(index, "description", event.target.value)}
+                            maxLength={ALLIED_DESCRIPTION_MAX}
+                            rows={2}
+                            placeholder="Short description shown on the website (optional)"
+                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-200 resize-y leading-relaxed"
+                          />
+                          {!item.key && <p className="text-[11px] text-slate-400">New — appears in Leadership → Allied Initiatives after you save.</p>}
+                        </div>
+                        <div className="flex flex-col gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => moveAlliedInitiative(index, -1)}
+                            disabled={index === 0}
+                            aria-label={`Move allied initiative ${index + 1} up`}
+                            title="Move up"
+                            className="p-1.5 rounded border border-slate-200 bg-white text-slate-500 hover:text-slate-800 disabled:opacity-40"
+                          >
+                            <ChevronUp size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveAlliedInitiative(index, 1)}
+                            disabled={index === values.alliedInitiatives.length - 1}
+                            aria-label={`Move allied initiative ${index + 1} down`}
+                            title="Move down"
+                            className="p-1.5 rounded border border-slate-200 bg-white text-slate-500 hover:text-slate-800 disabled:opacity-40"
+                          >
+                            <ChevronDown size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeAlliedInitiative(index)}
+                            aria-label={`Remove allied initiative ${index + 1}`}
+                            title="Remove"
+                            className="p-1.5 rounded border border-slate-200 bg-white text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={addAlliedInitiative}
+                    disabled={loading || values.alliedInitiatives.length >= MAX_ALLIED_INITIATIVES}
+                    className={`inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md shadow-sm enabled:active:shadow-none ${NAVY_SAVE_BTN}`}
+                  >
+                    <Plus size={14} />
+                    Add initiative
+                  </button>
+                  <button
+                    type="button"
+                    onClick={saveAlliedInitiatives}
+                    disabled={loading || saving || (!alliedDirty && alliedSaveState !== "saving")}
+                    aria-label="Save Allied Initiatives"
+                    className={`inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md shadow-sm enabled:active:shadow-none ${NAVY_SAVE_BTN} ${alliedSaveState === "saving" ? NAVY_SAVING : ""}`}
+                  >
+                    <Save size={14} />
+                    {alliedSaveState === "saving" ? "Saving…" : "Save initiatives"}
+                  </button>
+                  <span className="text-xs" role="status" aria-live="polite">
+                    {alliedSaveState === "saved" ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-700">
+                        <CheckCircle2 size={13} /> Saved. Leadership → Allied Initiatives and the website now list these.
+                      </span>
+                    ) : alliedDirty && alliedSaveState !== "saving" ? (
+                      <span className="text-amber-700">Unsaved changes in this section.</span>
+                    ) : null}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">
+                  Coordinators and web links are not set here: add them in Leadership → Allied Initiatives once the initiative is saved. “Save initiatives” saves only this section; “Save all changes” saves it together with the rest of the page. Empty rows are left out when you save.
+                </p>
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              id="lps-homepage"
+              title="Homepage highlights"
+              description="The short label, story badge and the four numbers shown near the top of the homepage."
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <TextField
                   label="Hero eyebrow"
                   value={values.copy.heroEyebrow}
@@ -937,69 +1460,7 @@ const FloatingMenuSettings = (props) => {
                   value={values.copy.heroStoryBadge}
                   onChange={(value) => updateCopy("heroStoryBadge", value)}
                 />
-                <TextField
-                  label="Quick access kicker"
-                  value={values.copy.quickAccessKicker}
-                  onChange={(value) => updateCopy("quickAccessKicker", value)}
-                />
-                <TextAreaField
-                  label="Quick access title"
-                  value={values.copy.quickAccessTitle}
-                  onChange={(value) => updateCopy("quickAccessTitle", value)}
-                />
-                <TextAreaField
-                  label="Quick access description"
-                  value={values.copy.quickAccessDescription}
-                  onChange={(value) => updateCopy("quickAccessDescription", value)}
-                />
-                <TextAreaField
-                  label="Admin note"
-                  value={values.copy.adminNote}
-                  onChange={(value) => updateCopy("adminNote", value)}
-                />
               </div>
-            </SectionCard>
-
-            <SectionCard
-              title="Footer copy"
-              description="Copyright line, powered-by branding and section labels shown in the public footer."
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <TextField
-                  label="Copyright text"
-                  value={values.copy.copyrightText}
-                  onChange={(value) => updateCopy("copyrightText", value)}
-                  placeholder="Use {year} for the current year."
-                />
-                <TextField
-                  label="Powered-by text"
-                  value={values.copy.poweredByText}
-                  onChange={(value) => updateCopy("poweredByText", value)}
-                  placeholder="Brand name shown after 'Powered by'. Leave empty to hide."
-                />
-                <TextField
-                  label="Powered-by URL"
-                  value={values.copy.poweredByUrl}
-                  onChange={(value) => updateCopy("poweredByUrl", value)}
-                  placeholder="https://d4dx.co/"
-                />
-                <TextField
-                  label="Footer links label"
-                  value={values.copy.footerLinksLabel}
-                  onChange={(value) => updateCopy("footerLinksLabel", value)}
-                />
-                <TextField
-                  label="Footer contact label"
-                  value={values.copy.footerContactLabel}
-                  onChange={(value) => updateCopy("footerContactLabel", value)}
-                />
-              </div>
-            </SectionCard>
-
-            <SectionCard
-              title="Hero highlights"
-              description="These four compact numbers appear near the top of the landing page. Enter any approved public values here."
-            >
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                 {values.heroStats.map((item, index) => (
                   <div
@@ -1025,6 +1486,32 @@ const FloatingMenuSettings = (props) => {
             </SectionCard>
 
             <SectionCard
+              id="lps-footer"
+              title="Footer copy"
+              description="Copyright line and section labels shown in the public footer."
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <TextField
+                  label="Copyright text"
+                  value={values.copy.copyrightText}
+                  onChange={(value) => updateCopy("copyrightText", value)}
+                  placeholder="Use {year} for the current year."
+                />
+                <TextField
+                  label="Footer links label"
+                  value={values.copy.footerLinksLabel}
+                  onChange={(value) => updateCopy("footerLinksLabel", value)}
+                />
+                <TextField
+                  label="Footer contact label"
+                  value={values.copy.footerContactLabel}
+                  onChange={(value) => updateCopy("footerContactLabel", value)}
+                />
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              id="lps-snapshot"
               title="Public snapshot"
               description="This section replaces the old live district breakdown. Only state-level, admin-managed numbers should be shown here."
             >
@@ -1155,8 +1642,8 @@ const FloatingMenuSettings = (props) => {
               <button
                 type="button"
                 onClick={save}
-                disabled={saving}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold disabled:opacity-50"
+                aria-busy={saving || undefined}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold ${NAVY_SAVE_BTN} ${saving ? NAVY_SAVING : ""}`}
               >
                 <Save size={13} />
                 {saving ? "Saving…" : "Save all"}
@@ -1173,8 +1660,8 @@ const inputCls =
   "w-full px-3 py-2 text-sm rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400";
 const textareaCls = `${inputCls} resize-y min-h-[96px] leading-relaxed`;
 
-const SectionCard = ({ title, description, children }) => (
-  <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+const SectionCard = ({ id, title, description, children }) => (
+  <section id={id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm scroll-mt-4">
     <div className="mb-4">
       <h2 className="text-lg font-semibold text-slate-800">{title}</h2>
       <p className="text-sm text-slate-500 mt-1 leading-6">{description}</p>

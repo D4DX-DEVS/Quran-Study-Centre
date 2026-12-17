@@ -119,6 +119,7 @@ const setPrivateHeaders = (res) => {
 };
 
 module.exports = {
+  mobileCandidates,
   areResultsPublished,
   scoresForRegistration,
   buildLookupFilter,

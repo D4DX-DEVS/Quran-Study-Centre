@@ -10,13 +10,28 @@ import styled from "styled-components";
 import logo from "../../../components/project/brand/logo-header.png";
 import { FormContainer, formReg } from "./registrationForm";
 import VerifyRegistration from "./VerifyRegistration";
+import HallTicketChooser from "./HallTicketChooser";
 import MaterialAccessGate from "./MaterialAccessGate";
 import NavDropdown from "./NavDropdown";
+import { useSettingsVersion } from "../../project/liveSync";
+import { isQuestionBankOn, normalizeExamInstructions, usableAlliedInitiatives } from "./defaults";
 // import { tr } from "date-fns/locale";
 
 const RegisterBtn = styled.button`
-  background: linear-gradient(135deg, #1d4ed8, #3b6ff0);
+  background: #294a96;
   color: white;
+  -webkit-tap-highlight-color: transparent;
+  &:hover,
+  &:focus-visible {
+    background: #223d7b;
+  }
+  &:active {
+    background: #1b3164;
+  }
+  &:focus-visible {
+    outline: 2px solid #223d7b !important;
+    outline-offset: 2px !important;
+  }
   border-radius: 999px;
   border: none;
   padding: 14px 20px;
@@ -59,6 +74,8 @@ function Header(props) {
   const [mobileDropdownOpen, setMobileDropdownOpen] = useState(null);
   const [openAffiliation, setOpenAffiliation] = useState(false);
   const [openHallTicket, setOpenHallTicket] = useState(false);
+  // FR-03.2: { mobileNumber, choices } when several students share the number.
+  const [hallTicketChoices, setHallTicketChoices] = useState(null);
   const [openVerifyRegistration, setOpenVerifyRegistration] = useState(false);
   const [openMaterialAccess, setOpenMaterialAccess] = useState(false);
   const [showHelpPopup, setShowHelpPopup] = useState(false);
@@ -89,6 +106,7 @@ function Header(props) {
     setOpenMenuSetup(false);
     setOpenAffiliation(false);
     setOpenHallTicket(false);
+    setHallTicketChoices(null);
     setOpenVerifyRegistration(false);
     setOpenMaterialAccess(false);
     setShowHelpPopup(false);
@@ -289,6 +307,7 @@ function Header(props) {
     setOpenMenuSetup(false);
     setOpenAffiliation(false);
     setOpenHallTicket(false);
+    setHallTicketChoices(null);
     setOpenVerifyRegistration(false);
     setOpenMaterialAccess(false);
   };
@@ -297,6 +316,13 @@ function Header(props) {
     props.setLoaderBox(true);
     try {
       const response = await postData({ ...post }, "hall-ticket/download");
+
+      // FR-03.2: several students share this number — let the visitor pick whose ticket.
+      if (response?.data?.code === "MULTIPLE_REGISTRATIONS" && Array.isArray(response.data.choices)) {
+        props.setLoaderBox(false);
+        setHallTicketChoices({ mobileNumber: post.mobileNumber, choices: response.data.choices });
+        return;
+      }
 
       if (response && (response.data?.success || response.success === true)) {
         setOpenHallTicket(false);
@@ -311,7 +337,8 @@ function Header(props) {
         props.setLoaderBox(false);
         props.setMessage({
           type: 3,
-          content: "User not registered for the exam",
+          // FR-05.2: the Hall Ticket option was switched OFF while this form was open.
+          content: response?.data?.code === "FEATURE_CLOSED" ? response.data.customMessage : "User not registered for the exam",
           proceed: "Okay",
         });
       }
@@ -334,6 +361,9 @@ function Header(props) {
           content: "Submitted Successfully",
           proceed: "Okay",
         });
+      } else if (response?.data?.code === "FEATURE_CLOSED") {
+        // FR-05.2: Centre Affiliation was switched OFF while this form was open.
+        props.setMessage({ type: 3, content: response.data.customMessage, proceed: "Okay" });
       }
     });
   };
@@ -381,7 +411,7 @@ function Header(props) {
   const [showCenterRegistration, setCenterRegistration] = useState(false);
   const [showHallTicket, setHallTicket] = useState(false);
   const [showExamRegistration, setExamRegistration] = useState(false);
-  const [showDownloads, setDownloads] = useState(false);
+  const [showQuestionBank, setQuestionBank] = useState(false);
   const [showModelQuestions, setModelQuestions] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [showSyllabus, setSyllabus] = useState(true);
@@ -389,7 +419,12 @@ function Header(props) {
   const [showAboutUs, setAboutUs] = useState(false);
   const [showLeadership, setLeadership] = useState(true);
   const [showExamInstructions, setExamInstructions] = useState(false);
+  // Item 2: the popup text comes from Landing Page Settings (built-in text until saved).
+  const [examInstructionText, setExamInstructionText] = useState(() => normalizeExamInstructions());
   const [showVerifyRegistration, setShowVerifyRegistration] = useState(true);
+  // FR-09: initiatives added in Landing Page Settings, listed after the built-in ones.
+  const [extraInitiatives, setExtraInitiatives] = useState([]);
+  const settingsVersion = useSettingsVersion();
 
   useEffect(() => {
     getData({}, "floating-menu-settings").then((response) => {
@@ -401,7 +436,7 @@ function Header(props) {
       setCenterRegistration(!!settings.centerRegistration);
       setHallTicket(!!settings.hallTicket);
       setExamRegistration(!!settings.examRegistration);
-      setDownloads(!!settings.downloads);
+      setQuestionBank(isQuestionBankOn(settings));
       setModelQuestions(settings.modelQuestions === true);
       // The Result toggle in Landing Page Settings controls the link. Prefer the
       // server's own verdict (the same check the result API enforces).
@@ -411,9 +446,12 @@ function Header(props) {
       setAboutUs(!!settings.about);
       setLeadership(settings.leadership !== false);
       setExamInstructions(!!settings.examInstruction);
+      setExamInstructionText(normalizeExamInstructions(settings.examInstructions));
       setShowVerifyRegistration(settings.verifyRegistration !== false);
+      setExtraInitiatives(usableAlliedInitiatives(settings.alliedInitiatives));
     });
-  }, []);
+    // FR-05.1: re-read whenever an Admin switches an option ON / OFF.
+  }, [settingsVersion]);
 
   useEffect(() => {
     const handleLandingAction = (event) => {
@@ -441,13 +479,28 @@ function Header(props) {
             dropdown: [
               { label: "About Us", href: "/about-us" },
               { label: "Leadership", href: "/leadership" },
+              { label: "Coordinator Directory", href: "/coordinators" },
             ],
           }
         : { label: "About Us", href: "/about-us" }
-      : null,
-    showDownloads ? { label: "Downloads", href: "/question-papers" } : null,
-    showModelQuestions ? { label: "Model Question & Answer Key", href: "/model-questions" } : null,
+      : showLeadership
+        ? { label: "Coordinators", href: "/coordinators" }
+        : null,
+    // FR-09.1: direct access to QSC's allied initiatives.
+    {
+      label: "Initiatives",
+      dropdown: [
+        { label: "Aayath Darse Quran", href: "/allied-initiatives#aayath-darse-quran" },
+        { label: "QSPOT", href: "/allied-initiatives#qspot" },
+        ...extraInitiatives.map((item) => ({ label: item.name, href: `/allied-initiatives#${item.key}` })),
+      ],
+    },
+    // FR-11: Downloads is no longer a main-menu option (its old page still opens
+    // at /question-papers). Syllabus and Question Bank are fixed resources shown
+    // as their own options beside the year-wise Model Question & Answer Key.
     showSyllabus ? { label: "Syllabus", href: "/syllabus" } : null,
+    showQuestionBank ? { label: "Question Bank", href: "/question-bank" } : null,
+    showModelQuestions ? { label: "Model Question & Answer Key", href: "/model-questions" } : null,
     showMaterial ? { label: "Material", action: "material" } : null,
     // Shown only while the Result toggle is ON. The Result page and its API enforce
     // the same switch, so hiding the link is not the only guard.
@@ -728,6 +781,24 @@ function Header(props) {
           )}
 
         {openHallTicket &&
+          hallTicketChoices &&
+          renderModal(
+            <HallTicketChooser
+              mobileNumber={hallTicketChoices.mobileNumber}
+              choices={hallTicketChoices.choices}
+              onBack={() => setHallTicketChoices(null)}
+              onDownloaded={() => {
+                setHallTicketChoices(null);
+                setOpenHallTicket(false);
+                props.setMessage({ type: 3, content: "Downloaded Successfully", proceed: "Okay" });
+              }}
+              setMessage={props.setMessage}
+              setLoaderBox={props.setLoaderBox}
+            />
+          )}
+
+        {openHallTicket &&
+          !hallTicketChoices &&
           renderModal(
             <FormContainer>
               <AutoForm
@@ -763,38 +834,15 @@ function Header(props) {
         {showHelpPopup && (
           <div className="help-popup" onClick={toggleHelpPopup}>
             <div className="help-content" onClick={(event) => event.stopPropagation()}>
-              <h3>നിര്‍ദ്ദേശങ്ങള്‍</h3>
-              <p>
-                ഖുർആൻ സ്റ്റഡി സെന്റർ കേരള വാർഷിക പരീക്ഷയുടെ രജിസ്ട്രേഷൻ ഫോം
-                പൂരിപ്പിക്കുന്നതിന് മുമ്പ് താഴെ നൽകിയ നിർദേശങ്ങൾ ശ്രദ്ധിച്ച്
-                വായിക്കുക.
-              </p>
-              <p>
-                1. ഖുർആൻ സ്റ്റഡി സെന്റർ കേരളയിൽ അഫിലിയേറ്റ് ചെയ്തിട്ടുള്ള
-                പ്രാദേശിക സ്റ്റഡി സെന്ററുകളിൽ പഠിച്ചു പരീക്ഷ എഴുതുന്നവർ റഗുലർ
-                വിഭാഗത്തിലും സ്വന്തമായി പഠിച്ചു പരീക്ഷ എഴുതുന്നവർ പ്രൈവറ്റ്
-                വിഭാഗത്തിലുമാണ് രജിസ്റ്റർ ചെയ്യേണ്ടത്. ഫോമിൽ Mode of Study എന്ന
-                ഓപ്ഷനിൽ Private അല്ലെങ്കിൽ Regular തെരഞ്ഞെടുക്കുക.
-              </p>
-              <p>
-                2. നിശ്ചിത കോളത്തിൽ, ലഭ്യമായ പരീക്ഷകളുടെ ലിസ്റ്റിൽ നിന്ന് നിങ്ങൾ
-                എഴുതുന്നത് കൃത്യമായി തെരഞ്ഞെടുക്കണം.
-              </p>
-              <p>
-                3. റഗുലർ വിഭാഗത്തിൽ ഉള്ളവർ തങ്ങൾ പഠിക്കുന്ന സെന്ററിന്റെ പേര് Study
-                Centre ഓപ്ഷനിലെ ലിസ്റ്റിൽ നിന്ന് തെരഞ്ഞെടുക്കുക. അഫിലിയേഷൻ നമ്പറും
-                ചേർക്കണം.
-              </p>
-              <p>
-                4. നിങ്ങൾ പഠിക്കുന്ന പ്രാദേശിക സെന്ററിന്റെ പേര് ലിസ്റ്റിൽ ഇല്ലെങ്കിൽ
-                Area QSC കോഡിനേറ്ററെ അറിയിക്കേണ്ടതാണ്. അവർ മുഖേന അഫിലിയേഷൻ
-                വിവരങ്ങൾ ലഭ്യമാകുന്നതാണ്.
-              </p>
-              <p>
-                5. രജിസ്ട്രേഷൻ ഫീസ് ഏത് വിഭാഗത്തിലാണോ ബാധകമാകുന്നത്, ആ തുക
-                നിർദേശിച്ച നമ്പറിലേക്ക് അടച്ച ശേഷം ഗൂഗിൾ പേ ചെയ്ത നമ്പർ തന്നെയാണ്
-                ഫോമിൽ നൽകേണ്ടത്.
-              </p>
+              {examInstructionText.heading && <h3>{examInstructionText.heading}</h3>}
+              {examInstructionText.intro && <p className="exam-instructions-text">{examInstructionText.intro}</p>}
+              {examInstructionText.items
+                .filter((item) => item.trim())
+                .map((item, index) => (
+                  <p key={index} className="exam-instructions-text">
+                    {index + 1}. {item}
+                  </p>
+                ))}
               <button className="landing-help-close" onClick={toggleHelpPopup}>
                 Close
               </button>

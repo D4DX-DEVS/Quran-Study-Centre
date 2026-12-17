@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import styled from "styled-components";
 import { appTheme } from "../../project/brand/project";
+import { NAVY } from "../navyButton";
 
 // In-app replacement for window.confirm: `if (await confirmDialog({ message })) ...`
 //
@@ -71,8 +72,15 @@ const Button = styled.button`
 
   &.confirm {
     border-color: transparent;
-    background: ${appTheme.primary.base};
-    color: ${appTheme.bg.white};
+    background: ${NAVY.base};
+    color: ${NAVY.text};
+  }
+  &.confirm:not(.danger):hover,
+  &.confirm:not(.danger):focus-visible {
+    background: ${NAVY.hover};
+  }
+  &.confirm:not(.danger):active {
+    background: ${NAVY.active};
   }
 
   &.confirm.danger {
@@ -80,7 +88,7 @@ const Button = styled.button`
   }
 
   &:focus-visible {
-    outline: 2px solid ${appTheme.primary.base};
+    outline: 2px solid ${NAVY.hover} !important;
     outline-offset: 2px;
   }
 `;

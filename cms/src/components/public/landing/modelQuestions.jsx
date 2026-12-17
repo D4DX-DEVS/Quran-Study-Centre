@@ -8,8 +8,8 @@ import Footer from "./footer/footer";
 import { reveal } from "./scrollReveal";
 import { usePageSeo } from "../../../utils/seo";
 import { EXAM_CATEGORIES, MODEL_PAPER_KINDS } from "./examCategories";
-
-const CDN = import.meta.env.VITE_APP_CDN || "";
+import { useSettingsVersion } from "../../project/liveSync";
+import { downloadModelPaper, modelPaperFileName, modelPaperUrl } from "./modelPaperDownload";
 
 const Intro = styled.section`
   padding: var(--landing-page-pad-top) 0 4px;
@@ -154,7 +154,8 @@ const FileLink = styled.a`
   gap: 8px;
   align-self: flex-start;
   max-width: 100%;
-  background: linear-gradient(135deg, #1d4ed8, #3b6ff0);
+  /* FR-11: navy palette (#294A96 / #223D7B / #1B3164), like the Syllabus page. */
+  background: #294a96;
   color: #ffffff;
   font-family: "Manrope", sans-serif;
   font-weight: 700;
@@ -163,16 +164,33 @@ const FileLink = styled.a`
   border-radius: 999px;
   text-decoration: none;
   word-break: break-word;
+  -webkit-tap-highlight-color: transparent;
 
-  &:hover {
-    filter: brightness(1.08);
+  &:hover,
+  &:focus-visible {
+    background: #223d7b;
+    color: #ffffff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #223d7b !important;
+    outline-offset: 2px;
+  }
+
+  &:active {
+    background: #1b3164;
+    color: #ffffff;
   }
 `;
 
+// FR-11: the unavailable state is the navy button faded (disabled look).
 const NotAvailable = styled.span`
   align-self: flex-start;
-  background: rgba(89, 113, 138, 0.12);
-  color: #59718a;
+  background: #294a96;
+  color: #ffffff;
+  opacity: 0.5;
+  cursor: not-allowed;
+  user-select: none;
   font-family: "Manrope", sans-serif;
   font-weight: 700;
   font-size: 13px;
@@ -190,6 +208,7 @@ const Notice = styled.p`
 const ModelQuestionsPage = (props) => {
   // loading | off (switched off in Landing Page Settings) | ready | error
   const [status, setStatus] = useState("loading");
+  const settingsVersion = useSettingsVersion();
   const [papers, setPapers] = useState([]);
   const [year, setYear] = useState("");
   const [exam, setExam] = useState("");
@@ -197,7 +216,7 @@ const ModelQuestionsPage = (props) => {
   // Switched-off sections stay out of search results (see the `off` effect below).
   usePageSeo({
     title: "Model Question & Answer Key - Quran Study Centre Kerala",
-    description: "Download model question papers and answer keys for Preliminary I-VI and Secondary I-III exams of Quran Study Centre Kerala.",
+    description: "Download model question papers and answer keys for Preliminary I-VI and Secondary I-IV exams of Quran Study Centre Kerala.",
     noindex: status === "off",
   });
 
@@ -224,7 +243,8 @@ const ModelQuestionsPage = (props) => {
     return () => {
       cancelled = true;
     };
-  }, []);
+    // FR-05.1: re-check when an Admin switches Model Questions ON / OFF.
+  }, [settingsVersion]);
 
   // Only years and exams that actually have files are offered, newest year first.
   const years = useMemo(() => [...new Set(papers.map((item) => item.year))].sort((a, b) => b.localeCompare(a)), [papers]);
@@ -298,15 +318,21 @@ const ModelQuestionsPage = (props) => {
                             {kind} · {year}
                           </KindLabel>
                           {files.length === 0 ? (
-                            <NotAvailable>Not available yet</NotAvailable>
+                            <NotAvailable aria-disabled="true">Not available yet</NotAvailable>
                           ) : (
                             files.map((file) => (
                               <FileLink
                                 key={file._id}
-                                href={CDN + file.attachment}
+                                href={modelPaperUrl(file)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                download={CDN + file.attachment}
+                                download={modelPaperFileName(file)}
+                                onClick={(event) => {
+                                  // Ctrl / Cmd / Shift / middle click still open the file in a new tab.
+                                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                  event.preventDefault();
+                                  downloadModelPaper(file);
+                                }}
                                 aria-label={`Download ${kind} - ${exam} ${year}`}
                               >
                                 <Download size={15} aria-hidden="true" />

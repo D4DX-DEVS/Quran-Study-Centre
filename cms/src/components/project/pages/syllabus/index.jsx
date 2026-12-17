@@ -10,38 +10,22 @@ const Syllabus = (props) => {
     document.title = `Syllabus - QSC Automation`;
   }, []);
 
-  const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: currentYear - 2023 + 3 }, (_, i) => 2023 + i).join(", ");
-
   const [attributes] = useState([
     {
       type: "text",
-      placeholder: "Syllabus",
+      placeholder: "Title, e.g. QSC Exam Syllabus",
       name: "syllabus",
       validation: "",
       default: "",
-      label: "Syllabus",
+      label: "Title",
       tag: true,
       required: true,
       view: true,
       add: true,
       update: true,
     },
-    {
-      type: "select",
-      placeholder: "Year",
-      apiType: "CSV",
-      selectApi: years,
-      name: "year",
-      validation: "",
-      default: "",
-      label: "Year",
-      tag: true,
-      required: true,
-      view: true,
-      add: true,
-      update: true,
-    },
+    // FR-11.3: the syllabus is fixed, not set per year — no Year to choose. The
+    // public Syllabus page offers the most recently saved syllabus file.
     {
       type: "file",
       placeholder: "Attachment",

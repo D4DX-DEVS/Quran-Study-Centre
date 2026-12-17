@@ -9,6 +9,10 @@
 // the full dataset (district -> area -> exam centre -> exam stage -> gender
 // -> mode of study -> _id as a final tiebreaker) and walking it once, so
 // re-running against an unchanged dataset always reproduces the same numbers.
+//
+// New registrations no longer use this format: they get digits-only,
+// centre-wise numbers from utils/numericRegno.js. The full recompute below
+// leaves those digits-only numbers untouched and only renumbers older records.
 
 const ExamRegistration = require("../models/examRegistration");
 // Required so Mongoose has these schemas registered for the .populate() calls
@@ -18,7 +22,7 @@ const Area = require("../models/area");
 const CenterRegistration = require("../models/centerRegistration");
 const ExamType = require("../models/examtype");
 const Counter = require("../models/counter");
-const { resolveExamCenterName, examSortOrder, compareBySpec } = require("../utils/studentSort");
+const { resolveExamCenterName, examSortOrder, compareBySpec, isNumericRegno } = require("../utils/studentSort");
 
 const SEQUENCE_DIGITS = 3;
 const MAX_SEQUENCE = 10 ** SEQUENCE_DIGITS - 1;
@@ -90,7 +94,8 @@ async function nextRegistrationNumberForNewStudent({ areaId, centerRegistrationI
   const areaName = area?.area || "";
   const centerName = center?.nameOfCenter || assignedCenter?.nameOfCenter || "";
   const prefix = buildPrefix(areaName, centerName);
-  const digit = examType?.stageDigit ?? 0;
+  // Only stages 1-9 fit this format's single digit (Secondary IV = 10 does not).
+  const digit = examType?.stageDigit != null && examType.stageDigit <= 9 ? examType.stageDigit : 0;
 
   await syncPrefixCounterToActualMax(prefix);
   const seq = await Counter.nextSeq(prefix);
@@ -108,10 +113,11 @@ async function loadSortedStudents() {
     .populate("centerRegistration", "nameOfCenter")
     .populate("assignedExamCenter", "nameOfCenter")
     .populate("nameOfExamAppearingNow", "sortOrder stageDigit examType examShortName")
-    .select("district area centerRegistration assignedExamCenter nameOfExamAppearingNow gender status")
+    .select("district area centerRegistration assignedExamCenter nameOfExamAppearingNow gender status regno")
     .lean();
 
-  const normalized = students.map((s) => ({
+  // Digits-only (new-format) numbers are permanent — never renumbered here.
+  const normalized = students.filter((s) => !isNumericRegno(s.regno)).map((s) => ({
     _id: s._id,
     districtName: s.district?.district || "",
     areaName: s.area?.area || "",
@@ -148,12 +154,13 @@ async function generateRegistrationNumbers({ dryRun = false } = {}) {
       );
     }
 
-    // Exam types outside the fixed 9-exam scheme have no stage digit yet —
-    // fall back to 0 rather than aborting the whole batch, but surface it.
+    // Exam types outside the 9 single-digit stages (no stage code, or
+    // Secondary IV = 10, which this older format cannot hold) fall back to 0
+    // rather than aborting the whole batch, but surface it.
     let digit = s.examStageDigit;
-    if (digit == null) {
+    if (digit == null || digit > 9) {
       digit = 0;
-      warnings.push(`Student ${s._id}: exam "${s.examTypeLabel}" has no stage digit, used 0.`);
+      warnings.push(`Student ${s._id}: exam "${s.examTypeLabel}" has no single-digit stage code, used 0.`);
     }
 
     const regno = `${prefix}${digit}${String(seq).padStart(SEQUENCE_DIGITS, "0")}`;

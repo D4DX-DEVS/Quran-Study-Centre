@@ -55,17 +55,19 @@ function computeExamSortOrder(text) {
   return base + number;
 }
 
-// Single-digit exam-stage code embedded in registration numbers:
-// Preliminary I-VI -> 1-6, Secondary I-III -> 7-9.
-// Returns null for any stage outside this fixed 9-exam scheme (e.g. a future
-// Higher Secondary) — callers must decide how to handle that explicitly
-// rather than silently mis-encoding it.
+// Exam-stage code: Preliminary I-VI -> 1-6, Secondary I-IV -> 7-10.
+// Stages 1-9 are also the single digit embedded in the older letter-format
+// registration numbers; Secondary IV (10) came later (FR-06) and only ever gets
+// the digits-only numbers, so the old format never has to encode it.
+// Returns null for any stage outside this scheme (e.g. a future Higher
+// Secondary) — callers must decide how to handle that explicitly rather than
+// silently mis-encoding it.
 function computeExamStageDigit(text) {
   if (!text) return null;
   const level = detectLevel(text);
   const number = detectNumber(text, level);
   if (level === "preliminary" && number >= 1 && number <= 6) return number;
-  if (level === "secondary" && number >= 1 && number <= 3) return 6 + number;
+  if (level === "secondary" && number >= 1 && number <= 4) return 6 + number;
   return null;
 }
 

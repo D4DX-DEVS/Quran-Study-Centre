@@ -36,12 +36,42 @@ const SIGN = dataUri("signature.jpg");
 const EXAM_DATE = "2026 August 02";
 const EXAM_TIME = "10am to 11.30am";
 
+// FR-10.1: the logo, seal, signature and exam year/date/time can be replaced
+// by the State Admin (Certificate Management). These originals are used for
+// anything not replaced — and for everything if the replacements can't be read.
+const { getHallTicketTemplate } = require("../utils/documentTemplates");
+const DEFAULT_TEMPLATE = { logo: LOGO, seal: SEAL, signature: SIGN, examYear: "2026", examDate: EXAM_DATE, examTime: EXAM_TIME };
+const loadTemplate = async () => {
+  try {
+    return { ...DEFAULT_TEMPLATE, ...(await getHallTicketTemplate()) };
+  } catch (err) {
+    console.error("Hall ticket template could not be loaded; using the original design:", err?.message || err);
+    return DEFAULT_TEMPLATE;
+  }
+};
+
 const ROWS = [
   { en: "REGISTER NUMBER", ml: "രജിസ്റ്റർ നമ്പർ" },
   { en: "NAME OF STUDENT", ml: "പഠിതാവിന്റെ പേര്" },
   { en: "DISTRICT & AREA", ml: "ജില്ല & ഏരിയ" },
   { en: "EXAM CENTRE", ml: "പരീക്ഷാ കേന്ദ്രം" },
   { en: "NAME OF EXAM", ml: "പരീക്ഷയുടെ പേര്" },
+];
+
+// Extra row printed only for cross-district candidates (Task #7 / FR-07.2),
+// who write the exam at a centre in another district: their Home Centre (own
+// study centre) is shown above the Exam Centre, so both appear on the ticket.
+const STUDY_CENTRE_ROW = { en: "HOME CENTRE", ml: "സ്റ്റഡി സെന്റർ" };
+
+// [label, value] pairs for the details table. Standard tickets get exactly the
+// five ROWS as before.
+const ticketRows = ({ regno, name, district, examCentre, examName, crossDistrict, studyCentre }) => [
+  [ROWS[0], regno],
+  [ROWS[1], name],
+  [ROWS[2], district],
+  ...(crossDistrict ? [[STUDY_CENTRE_ROW, studyCentre]] : []),
+  [ROWS[3], examCentre],
+  [ROWS[4], examName],
 ];
 
 const INSTRUCTIONS = [
@@ -132,7 +162,7 @@ const valueText = (v, st) => {
 
 // The ticket content (header + table + instructions), without a Page wrapper,
 // styled with sheetStyles so it fits within half of an A4 page.
-const ticketBody = ({ regno, name, district, examCentre, examName }, key, st = sheetStyles) =>
+const ticketBody = (props, key, st = sheetStyles, tpl = props.template || DEFAULT_TEMPLATE) =>
   e(
     View,
     { key },
@@ -140,20 +170,20 @@ const ticketBody = ({ regno, name, district, examCentre, examName }, key, st = s
     e(
       View,
       { style: st.header },
-      e(Image, { src: LOGO, style: st.logo }),
+      e(Image, { src: tpl.logo, style: st.logo }),
       e(
         View,
         { style: st.titleCol },
         e(Text, { style: st.titleMl }, "ഖുർആൻ സ്റ്റഡി സെന്റർ കേരള"),
-        e(Text, { style: st.subTitleMl }, "വാർഷിക പരീക്ഷ 2026"),
+        e(Text, { style: st.subTitleMl }, `വാർഷിക പരീക്ഷ ${tpl.examYear}`),
         e(View, { style: st.banner }, e(Text, { style: st.bannerText }, "ഹാൾ ടിക്കറ്റ്"))
       ),
       e(
         View,
         { style: st.dateBox },
         e(Text, { style: st.dateHead }, "Date & Time of Exam"),
-        e(Text, { style: st.dateLine }, EXAM_DATE),
-        e(Text, { style: st.dateLine }, EXAM_TIME)
+        e(Text, { style: st.dateLine }, tpl.examDate),
+        e(Text, { style: st.dateLine }, tpl.examTime)
       )
     ),
 
@@ -161,9 +191,8 @@ const ticketBody = ({ regno, name, district, examCentre, examName }, key, st = s
     e(
       View,
       { style: st.table },
-      ...ROWS.map((r, i) => {
-        const last = i === ROWS.length - 1;
-        const values = [regno, name, district, examCentre, examName];
+      ...ticketRows(props).map(([r, value], i, rows) => {
+        const last = i === rows.length - 1;
         return e(
           View,
           { key: i, style: last ? st.rowLast : st.row },
@@ -173,7 +202,7 @@ const ticketBody = ({ regno, name, district, examCentre, examName }, key, st = s
             e(Text, { style: st.labelEn }, r.en),
             e(Text, { style: st.labelMl }, r.ml)
           ),
-          e(View, { style: st.valueCell }, valueText(values[i], st))
+          e(View, { style: st.valueCell }, valueText(value, st))
         );
       })
     ),
@@ -198,11 +227,11 @@ const ticketBody = ({ regno, name, district, examCentre, examName }, key, st = s
       e(
         View,
         { style: st.signCol },
-        e(Image, { src: SEAL, style: st.seal }),
+        e(Image, { src: tpl.seal, style: st.seal }),
         e(
           View,
           { style: st.signInner },
-          e(Image, { src: SIGN, style: st.sign }),
+          e(Image, { src: tpl.signature, style: st.sign }),
           e(Text, { style: st.caption }, "കൺട്രോളർ ഓഫ് എക്സാമിനേഷൻ")
         )
       )
@@ -270,33 +299,69 @@ const joinParts = (...parts) => parts.map(cleanText).filter(Boolean).join(", ");
 
 // Normalize a populated examRegistration doc into the flat props the document
 // needs, mirroring the field fallbacks the old pdf-lib renderer used.
+const isCrossDistrictTicket = (user) => {
+  const examDistrict = user.crossDistrictExamDistrict?._id || user.crossDistrictExamDistrict;
+  const ownDistrict = user.district?._id || user.district;
+  return Boolean(user.crossDistrictExamCenter && examDistrict && String(examDistrict) !== String(ownDistrict));
+};
+
 const buildProps = (user) => ({
+  ...(isCrossDistrictTicket(user)
+    ? {
+        // Task #7: own study centre + exam centre (with its district) both shown.
+        crossDistrict: true,
+        studyCentre: cleanText(user.centerRegistration?.nameOfCenter) || "NIL",
+      }
+    : {}),
   regno: cleanText(user.regno) || "NIL",
   name: cleanText(user.nameOfApplicant) || "NIL",
   // "District & Area" row shows both, comma separated.
   district: joinParts(user.district?.district, user.area?.area) || "NIL",
+  // Cross-district: "<exam centre>, <its district>"; otherwise unchanged.
   examCentre:
+    (isCrossDistrictTicket(user) &&
+      joinParts(
+        user.assignedExamCenter?.nameOfCenter || user.crossDistrictExamCenter?.nameOfCenter,
+        user.crossDistrictExamDistrict?.district
+      )) ||
     cleanText(
       user.assignedExamCenter?.nameOfCenter ||
         user.examCenter?.centerName ||
         user.outsideExamCenter?.centerName ||
         user.centerRegistration?.nameOfCenter
-    ) || "NIL",
+    ) ||
+    "NIL",
   examName: cleanText(user.nameOfExamAppearingNow?.examType) || "NIL",
 });
 
 // Renders one student's hall ticket and returns the PDF as a Buffer.
-const renderHallTicketPdf = async (user) => {
+// `template` (FR-10.1) is normally left out: the active design is used.
+const renderHallTicketPdf = async (user, template) => {
   await init();
-  const props = buildProps(user);
+  const props = { ...buildProps(user), template: template || (await loadTemplate()) };
   return renderToBuffer(e(HallTicketDoc, props));
 };
 
 // Renders a two-up print sheet (2 students per A4 page) for a list of students.
-const renderHallTicketSheet = async (users) => {
+const renderHallTicketSheet = async (users, template) => {
   await init();
-  const propsList = users.map(buildProps);
+  const tpl = template || (await loadTemplate());
+  const propsList = users.map((user) => ({ ...buildProps(user), template: tpl }));
   return renderToBuffer(e(HallTicketSheetDoc, { propsList }));
 };
 
-module.exports = { renderHallTicketPdf, renderHallTicketSheet, HallTicketDoc, buildProps };
+// FR-10.1: a sample ticket (no real student) for the State Admin to check a
+// design — the same layout and fonts as a real ticket, Malayalam included.
+const SAMPLE_PROPS = {
+  regno: "SAMPLE-0001",
+  name: "SAMPLE STUDENT NAME",
+  district: "SAMPLE DISTRICT, SAMPLE AREA",
+  examCentre: "SAMPLE EXAM CENTRE",
+  examName: "PRELIMINARY I: സൂറ അൽ ഫാതിഹ മുതൽ സൂറ അന്നാസ് വരെ",
+};
+const renderSampleHallTicket = async (template) => {
+  await init();
+  return renderToBuffer(e(HallTicketDoc, { ...SAMPLE_PROPS, template: template || (await loadTemplate()) }));
+};
+
+module.exports = { renderHallTicketPdf, renderHallTicketSheet, renderSampleHallTicket, HallTicketDoc, buildProps, DEFAULT_TEMPLATE };

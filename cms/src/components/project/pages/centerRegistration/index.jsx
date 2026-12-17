@@ -4,7 +4,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import Layout from "../../../core/layout";
 import ListTable from "../../../core/list/list";
 import { Container } from "../../../core/layout/styels";
+import { AddButton } from "../../../core/list/styles";
+import { Button as FormButton } from "../../../core/input/styles";
+import styled from "styled-components";
 import { getData, patchJson, postJson } from "../../../../backend/api";
+import { downloadAffiliationCertificate } from "./affiliationDownload";
 import { Document, Page, Text, View, StyleSheet, pdf, PDFViewer } from "@react-pdf/renderer";
 import { ArrowRight, Building2, Download, MapPinned, Printer, RefreshCcw, Users, X } from "lucide-react";
 import {
@@ -29,6 +33,44 @@ import {
 } from "../shared/districtSurface";
 //src/components/styles/page/index.js
 //if you want to write custom style wirte in above file
+
+// QSC navy for the Centre Affiliation page's primary actions (same scoped
+// approach as the Exams, Registered Students and Hall Ticket pages). Only this
+// page's wrapper is targeted, so the shared list/form/district-surface
+// components keep their default colours everywhere else.
+const AFFILIATION_PRIMARY = "#294A96";
+const AFFILIATION_PRIMARY_HOVER = "#223D7B";
+
+const AffiliationContainer = styled(Container)`
+  /* "+ Centre Affiliation" toolbar button. */
+  ${AddButton} {
+    background: ${AFFILIATION_PRIMARY};
+  }
+  ${AddButton}:hover {
+    background: ${AFFILIATION_PRIMARY_HOVER};
+  }
+  /* Submit / Update in the add & edit form (disabled state keeps its grey). */
+  ${FormButton}.submit:not(:disabled) {
+    background: ${AFFILIATION_PRIMARY};
+  }
+  ${FormButton}.submit:not(:disabled):hover {
+    background: ${AFFILIATION_PRIMARY_HOVER};
+  }
+  /* Floating "+" add button shown on small screens. */
+  button.bg-primary-base {
+    background-color: ${AFFILIATION_PRIMARY};
+  }
+  button.bg-primary-base:hover {
+    background-color: ${AFFILIATION_PRIMARY_HOVER};
+  }
+  /* "Reassign N Centre(s)" in the Bulk Reassign popup (disabled keeps its existing style). */
+  ${ActionButton}.primary:not(:disabled) {
+    background: ${AFFILIATION_PRIMARY};
+  }
+  ${ActionButton}.primary:not(:disabled):hover {
+    background: ${AFFILIATION_PRIMARY_HOVER};
+  }
+`;
 
 const onChange1 = (nameOfCenter, updateValue) => {
   const { studentsCountMale, studentsCountFemale, centerType } = updateValue;
@@ -518,7 +560,7 @@ const CenterRegistration = (props) => {
         // Set the data for the clicked item and open the SetupMenu popup
         console.log(data);
         // setUserId(data._id)
-        getApproved(data._id, refreshView);
+        getApproved(data._id, refreshView, data.nameOfCenter);
       },
       icon: "center-registration",
       title: "Download Application Certificate",
@@ -614,31 +656,33 @@ const CenterRegistration = (props) => {
     }
   };
 
-  const getApproved = (id, refreshView) => {
+  const CERTIFICATE_ERROR = "Could not generate the affiliation certificate. Please try again.";
+  const showCertificateError = (content) => {
+    props.setMessage({ type: 1, icon: "error", title: "Affiliation certificate", content: content || CERTIFICATE_ERROR });
+  };
+
+  const getApproved = (id, refreshView, centreName) => {
     props.setLoaderBox(true);
-    getData({ id }, "center-registration/download-affiliation")
-      .then((response) => {
-        console.log(response.data.url);
+    // The API sends the PDF itself; it is saved as "Affiliation Certificate - <centre>.pdf".
+    downloadAffiliationCertificate(id, centreName)
+      .then((result) => {
         props.setLoaderBox(false);
-        console.log(response);
-        if (response.data) {
-          props.setMessage({ content: response.data.message });
-          window.open(import.meta.env.VITE_APP_CDN + response.data.url, "_blank");
+        if (result.ok) {
+          props.setMessage({ content: "Affiliation certificate generated successfully" });
           refreshView();
         } else {
-          // Handle the case where response.data is undefined
-          console.error("Response data is undefined.");
+          showCertificateError(result.message);
         }
       })
       .catch((error) => {
         props.setLoaderBox(false);
-        // Handle any errors that occur during the API request
         console.error("API request error:", error);
+        showCertificateError();
       });
   };
 
   return (
-    <Container className="noshadow">
+    <AffiliationContainer className="noshadow">
       <PageWrap>
         <DistrictPageHeader
           title="Centre Affiliation"
@@ -848,7 +892,7 @@ const CenterRegistration = (props) => {
         attributes={attributes}
       ></ListTable>
       </PageWrap>
-    </Container>
+    </AffiliationContainer>
   );
 };
 

@@ -1,6 +1,7 @@
 // styles.js
 import styled from "styled-components";
 import { appTheme } from "../../../project/brand/project";
+import { NAVY } from "../../navyButton";
 
 export const DropArea = styled.div`
   border: 1px dashed ${appTheme.stroke.soft};
@@ -48,13 +49,21 @@ export const BrowseButton = styled.button`
   padding: 10px 20px;
   font-size: 1rem;
   color: #ffffff;
-  background-color: #3182ce;
+  background-color: ${NAVY.base};
   border: none;
   border-radius: 4px;
   cursor: pointer;
   transition: background-color 0.2s;
-  &:hover {
-    background-color: #2b6cb0;
+  &:hover,
+  &:focus-visible {
+    background-color: ${NAVY.hover};
+  }
+  &:active {
+    background-color: ${NAVY.active};
+  }
+  &:focus-visible {
+    outline: 2px solid ${NAVY.hover} !important;
+    outline-offset: 2px;
   }
 `;
 

@@ -3,6 +3,7 @@ const ExamRegistration = require("../models/examRegistration");
 const District = require("../models/district");
 const Area = require("../models/area");
 const CenterRegistration = require("../models/centerRegistration");
+const { compareRegno } = require("../utils/studentSort");
 
 const INCOMPLETE_REGNO_MESSAGE = "Attendance Register numbers have not been generated for this Exam Center.";
 
@@ -169,7 +170,8 @@ const groupByExamCentre = (rows, canonicalMap) => {
     entry.exams = [...entry.examMap.values()]
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .map((e) => {
-        const sortedRegnos = [...e.regnos].sort();
+        // Older register numbers keep their plain string order; digits-only ones follow numerically.
+        const sortedRegnos = [...e.regnos].sort((a, b) => compareRegno(a, b, (x, y) => (x < y ? -1 : x > y ? 1 : 0)));
         return {
           examName: e.examName,
           regnoFrom: sortedRegnos[0] || "",

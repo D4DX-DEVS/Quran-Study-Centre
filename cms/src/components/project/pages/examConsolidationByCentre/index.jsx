@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { NAVY_BTN } from "../../../core/navyButton";
 import { ArrowLeft, Building2, Download, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import jsPDF from "jspdf";
@@ -226,7 +227,8 @@ const ExamConsolidationByCentre = (props) => {
               type="button"
               onClick={handleExport}
               disabled={!exams.length || exportLoading}
-              className="flex items-center gap-1 text-sm px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-busy={exportLoading}
+              className={`flex items-center gap-1 text-sm px-3 py-2 ${NAVY_BTN} rounded-md`}
             >
               <Download className="w-3.5 h-3.5" /> {exportLoading ? "Preparing…" : "Export (PDF + Excel)"}
             </button>

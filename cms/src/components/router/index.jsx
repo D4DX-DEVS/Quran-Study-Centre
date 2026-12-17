@@ -21,6 +21,7 @@ import CustomPublicRoute from "../project/router/public";
 import Public404 from "../public/public404";
 import Signup from "../public/signup";
 import { getDefaultMenuPath, getGroupedSubMenuSections } from "../../menuSections";
+import MenuGuard from "../project/liveSync/MenuGuard";
 
 const PageRouter = () => {
   const userData = useUser();
@@ -125,6 +126,13 @@ const PageRouter = () => {
       </BrowserRouter>
     ) : (
       <BrowserRouter>
+        <Routes>
+        {/* The public home page renders on its own, without the admin sidebar, header and footer. */}
+        <Route key="public-home" path="/" element={<Switch page="login" />} />
+        <Route
+          key="admin-layout"
+          path="*"
+          element={
         <MainContainer>
           {isMobile ? (
             <Menu isMobile={isMobile} user={userData} menu={userData.menu}></Menu>
@@ -168,8 +176,8 @@ const PageRouter = () => {
           <RowContainer className={`content ${selectedMenuItem.hideMenu ? "hidemenu" : ""} ${selectedSubMenuItem?.submenus?.length > 0 && isMobile ? "has-menu" : ""}`}>
             {!(selectedMenuItem.hideHeader ?? false) && <Header isMobile={isMobile} user={userData.user} onToggleSidebar={() => (isMobile ? setMobileMenuOpen((open) => !open) : setSidebarCollapsed((collapsed) => !collapsed))}></Header>}
             <Container className="nopadding" theme={themeColors} style={{ marginBottom: "30px" }}>
+              <MenuGuard menu={userData.menu} />
               <Routes>
-                <Route key="login" path="/" element={<Switch page="login" />} />
                 <Route key="admin-redirect" path="/admin" element={<Navigate to={getDefaultMenuPath(userData.menu ?? [])} replace />} />
                 <Route key="mark-entry-report" path="/mark-entry-report" element={<Switch page="mark-entry-report" />} />
                 {menuRoutes}
@@ -181,6 +189,9 @@ const PageRouter = () => {
           </RowContainer>
           <InternetStatusPopup />
         </MainContainer>
+          }
+        />
+        </Routes>
       </BrowserRouter>
     )
   ) : (

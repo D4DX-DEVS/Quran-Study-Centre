@@ -1,4 +1,11 @@
 const mongoose = require("mongoose");
+const {
+  BUILT_IN_KEYS,
+  INITIATIVE_KEY_REGEX,
+  MAX_CONFIGURED_INITIATIVES,
+  INITIATIVE_NAME_MAX,
+  INITIATIVE_DESCRIPTION_MAX,
+} = require("../utils/alliedInitiatives");
 
 const heroStatSchema = new mongoose.Schema(
   {
@@ -32,6 +39,67 @@ const snapshotCardSchema = new mongoose.Schema(
       type: String,
       default: "",
       trim: true,
+    },
+  },
+  { _id: false }
+);
+
+// Item 2: the text of the public "Exam Instructions" popup, edited in Landing Page
+// Settings. Optional on purpose: a record saved before this has no value, and the
+// public site then keeps showing its built-in instructions.
+const examInstructionsSchema = new mongoose.Schema(
+  {
+    heading: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 200,
+    },
+    intro: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 4000,
+    },
+    items: {
+      type: [{ type: String, trim: true, maxlength: 4000 }],
+      default: [],
+      validate: {
+        validator: (items) => items.length <= 50,
+        message: "Exam instructions can have at most 50 points.",
+      },
+    },
+  },
+  { _id: false }
+);
+
+// FR-09: allied initiatives defined here, on top of the two built-in ones (see
+// utils/alliedInitiatives.js). Their coordinators and web links are managed in
+// admin Leadership -> Allied Initiatives. Optional: a record saved before this
+// has no list, and the site then shows only the built-in initiatives.
+const alliedInitiativeSchema = new mongoose.Schema(
+  {
+    key: {
+      type: String,
+      required: [true, "Allied initiative key is required"],
+      trim: true,
+      maxlength: 60,
+      validate: {
+        validator: (value) => INITIATIVE_KEY_REGEX.test(value) && !BUILT_IN_KEYS.has(value),
+        message: "Allied initiative key is not valid.",
+      },
+    },
+    name: {
+      type: String,
+      required: [true, "Allied initiative name is required"],
+      trim: true,
+      maxlength: [INITIATIVE_NAME_MAX, `Allied initiative name must be ${INITIATIVE_NAME_MAX} characters or fewer`],
+    },
+    description: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: [INITIATIVE_DESCRIPTION_MAX, `Allied initiative description must be ${INITIATIVE_DESCRIPTION_MAX} characters or fewer`],
     },
   },
   { _id: false }
@@ -81,9 +149,16 @@ const FloatingSettingsSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Legacy "Downloads" switch. FR-11.1 removed Downloads from the main menu;
+    // the value is kept so the Question Bank switch can fall back to it.
     downloads: {
       type: Boolean,
       default: true,
+    },
+    // FR-11.2: "Question Bank" main-menu option. No default on purpose: a record
+    // saved before FR-11 has no value, and the site then follows `downloads`.
+    questionBank: {
+      type: Boolean,
     },
     // "Model Question & Answer Key" menu option. Off until an admin switches it on.
     modelQuestions: {
@@ -121,6 +196,19 @@ const FloatingSettingsSchema = new mongoose.Schema(
     showPublicSnapshot: {
       type: Boolean,
       default: true,
+    },
+    examInstructions: {
+      type: examInstructionsSchema,
+      default: undefined,
+    },
+    alliedInitiatives: {
+      type: [alliedInitiativeSchema],
+      default: undefined,
+      validate: {
+        validator: (items) =>
+          !items || (items.length <= MAX_CONFIGURED_INITIATIVES && new Set(items.map((item) => item.key)).size === items.length),
+        message: `Allied initiatives: at most ${MAX_CONFIGURED_INITIATIVES}, each with its own key.`,
+      },
     },
     copy: {
       heroEyebrow: {

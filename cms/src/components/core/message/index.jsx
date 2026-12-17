@@ -66,7 +66,7 @@ const Message = (props) => {
   );
 
   const renderConfirmation = () => (
-    <Overlay className={`${props.showMessage ? "" : "hidden"} confirmation`}>
+    <Overlay className={`${props.showMessage ? "" : "hidden"} confirmation ${props.message.className ?? ""}`.trim()}>
       <Page className="confirmation">
         <Content>
           <div dangerouslySetInnerHTML={{ __html: props.message.content }} />

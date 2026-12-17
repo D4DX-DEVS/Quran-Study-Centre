@@ -1,16 +1,78 @@
 const ExamType = require("../models/examtype");
 const { default: mongoose } = require("mongoose");
+const { errorLog } = require("../utils/errorLog");
 
-// @desc      ADD USER TYPE
+// Errors are sent as 400 with `customMessage` so the admin form can show the reason
+// (a 204 status drops the response body, which hid every failure).
+const sendError = (res, message, status = 400) => res.status(status).json({ success: false, message, customMessage: message });
+
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const NAME_MAX = 200;
+const DESCRIPTION_MAX = 2000;
+
+// Splits a full "Name: Description" label at its first colon.
+const splitLabel = (label) => {
+  const text = String(label || "");
+  const at = text.indexOf(":");
+  return at === -1 ? { name: text.trim(), description: "" } : { name: text.slice(0, at).trim(), description: text.slice(at + 1).trim() };
+};
+
+// Fields worked out on the server; a request can't set them directly.
+const SERVER_FIELDS = ["_id", "id", "sortOrder", "stageDigit", "createdAt", "updatedAt", "__v"];
+
+// Reads Exam Name / Description from a request. The full label (`examType`) is
+// built from these on save, so a label sent on its own (Master Data edits the
+// label) is split into name and description instead of being lost.
+const readExamFields = (body) => {
+  const fields = { ...(body || {}) };
+  SERVER_FIELDS.forEach((key) => delete fields[key]);
+  if (fields.examType !== undefined) {
+    const fromLabel = splitLabel(fields.examType);
+    if (fields.examShortName === undefined) fields.examShortName = fromLabel.name;
+    if (fields.description === undefined) fields.description = fromLabel.description;
+    delete fields.examType;
+  }
+  if (fields.examShortName !== undefined) {
+    fields.examShortName = typeof fields.examShortName === "string" ? fields.examShortName.trim() : "";
+    if (!fields.examShortName) return { error: "Exam Name is required." };
+    if (fields.examShortName.includes(":")) return { error: "Exam Name can't contain a colon (:). Put the syllabus in Description." };
+    if (fields.examShortName.length > NAME_MAX) return { error: `Exam Name must be ${NAME_MAX} characters or fewer.` };
+  }
+  if (fields.description !== undefined) {
+    if (fields.description === null) fields.description = "";
+    if (typeof fields.description !== "string") return { error: "Description must be text." };
+    fields.description = fields.description.trim();
+    if (fields.description.length > DESCRIPTION_MAX) return { error: `Description must be ${DESCRIPTION_MAX} characters or fewer.` };
+  }
+  return { fields };
+};
+
+// Another exam with the same name in the same category (Regular / Private).
+const findDuplicate = (name, category, exceptId) =>
+  ExamType.findOne({
+    examShortName: { $regex: `^\\s*${escapeRegex(name)}\\s*$`, $options: "i" },
+    examCategory: category === "Regular" ? { $in: ["Regular", null] } : category,
+    ...(exceptId ? { _id: { $ne: exceptId } } : {}),
+  }).lean();
+
+// @desc      ADD EXAM TYPE
 // @route     POST /api/v1/exam-type
-// @access    public
+// @access    protect
 exports.addExamType = async (req, res) => {
   try {
-    const response = await ExamType.create(req.body);
-    res.status(200).json({ success: true, message: `succefully added user type}`, response });
+    const { error, fields } = readExamFields(req.body);
+    if (error) return sendError(res, error);
+    if (!fields.examShortName) return sendError(res, "Exam Name is required.");
+    const category = fields.examCategory || "Regular";
+    if (await findDuplicate(fields.examShortName, category)) {
+      return sendError(res, `An exam named "${fields.examShortName}" already exists for ${category} students.`);
+    }
+    const response = await ExamType.create(fields);
+    res.status(200).json({ success: true, message: `Exam added successfully`, response });
   } catch (err) {
     console.log(err);
-    res.status(204).json({ success: false, message: err });
+    sendError(res, err?.message || "Could not add the exam.");
   }
 };
 
@@ -26,7 +88,9 @@ exports.getExamType = async (req, res) => {
       return res.status(200).json({ success: true, message: "Retrieved specific examType", response });
     }
 
-    const query = searchkey ? { ...req.filter, examType: { $regex: searchkey, $options: "i" } } : req.filter;
+    // Escape the search text: exam names contain "(" / ")" (e.g. "Secondary III (Final)"),
+    // which broke the regex and left the request hanging.
+    const query = searchkey ? { ...req.filter, examType: { $regex: escapeRegex(searchkey), $options: "i" } } : req.filter;
     const [totalCount, filterCount, data] = await Promise.all([
       parseInt(skip) === 0 && ExamType.countDocuments(),
       parseInt(skip) === 0 && ExamType.countDocuments(query),
@@ -46,20 +110,41 @@ exports.getExamType = async (req, res) => {
 
 // @desc      UPDATE SPECIFIC ExamType
 // @route     PUT /api/v1/exam-type
-// @access    public
+// @access    protect
 exports.updateExamType = async (req, res) => {
   try {
-    const { id, ...updates } = req.body;
+    const id = req.body?.id;
+    if (!id || !mongoose.isValidObjectId(id)) {
+      return sendError(res, "A valid exam id is required.");
+    }
+    const { error, fields: updates } = readExamFields(req.body);
+    if (error) return sendError(res, error);
     const doc = await ExamType.findById(id);
     if (!doc) {
-      return res.status(404).json({ success: false, message: "ExamType not found" });
+      return sendError(res, "Exam not found.", 404);
+    }
+    // A label edited without touching its name part (e.g. only the syllabus text)
+    // keeps the exam's own name as it is.
+    if (req.body.examType !== undefined && req.body.examShortName === undefined && splitLabel(req.body.examType).name === splitLabel(doc.examType).name) {
+      delete updates.examShortName;
+    }
+    // Older exams may hold their description only inside the full label; keep it
+    // when just the name (or level / category) is edited.
+    if (updates.description === undefined && !(doc.description || "").trim()) {
+      const legacy = splitLabel(doc.examType);
+      if (legacy.description) updates.description = legacy.description;
+    }
+    const name = updates.examShortName ?? (doc.examShortName || splitLabel(doc.examType).name).trim();
+    const category = updates.examCategory ?? doc.examCategory ?? "Regular";
+    if ((updates.examShortName !== undefined || updates.examCategory !== undefined) && (await findDuplicate(name, category, doc._id))) {
+      return sendError(res, `An exam named "${name}" already exists for ${category} students.`);
     }
     Object.assign(doc, updates);
     const response = await doc.save();
     res.status(200).json({ success: true, message: `updated specific examType`, response });
   } catch (err) {
     console.log(err);
-    res.status(204).json({ success: false, message: err });
+    sendError(res, err?.message || "Could not update the exam.");
   }
 };
 

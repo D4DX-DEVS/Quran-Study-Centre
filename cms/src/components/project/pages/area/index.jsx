@@ -4,6 +4,7 @@ import Layout from "../../../core/layout";
 import ListTable from "../../../core/list/list";
 import { Container } from "../../../core/layout/styels";
 import { deleteData, getData, postData } from "../../../../backend/api";
+import { AFFILIATION_DOWNLOAD_ERROR, downloadAffiliationCertificate } from "../centerRegistration/affiliationDownload";
 import { ArrowRight, Building2, Download, MapPinned, Plus, Trash2, Users, X } from "lucide-react";
 import {
   ActionButton,
@@ -303,15 +304,17 @@ const Area = (props) => {
     downloadCsvFile(`${detailModal.area.area || "area"}-centres.csv`, exportRows);
   };
 
-  const downloadApplicationCertificate = async (centerId) => {
-    if (!centerId) return;
+  const downloadApplicationCertificate = async (centerItem) => {
+    if (!centerItem?._id) return;
 
     props.setLoaderBox?.(true);
     try {
-      const response = await getData({ id: centerId }, "center-registration/download-affiliation");
-      if (response?.data?.url) {
-        window.open(import.meta.env.VITE_APP_CDN + response.data.url, "_blank");
+      const result = await downloadAffiliationCertificate(centerItem._id, centerItem.nameOfCenter);
+      if (!result.ok) {
+        props.setMessage?.({ type: 1, icon: "error", title: "Affiliation certificate", content: result.message });
       }
+    } catch (error) {
+      props.setMessage?.({ type: 1, icon: "error", title: "Affiliation certificate", content: AFFILIATION_DOWNLOAD_ERROR });
     } finally {
       props.setLoaderBox?.(false);
     }
@@ -593,7 +596,7 @@ const Area = (props) => {
                       </BadgeWrap>
 
                       <PreviewRowActions>
-                        <ActionButton className="secondary" onClick={() => downloadApplicationCertificate(centerItem._id)}>
+                        <ActionButton className="secondary" onClick={() => downloadApplicationCertificate(centerItem)}>
                           <Download size={16} />
                           <span>Download Application Certificate</span>
                         </ActionButton>

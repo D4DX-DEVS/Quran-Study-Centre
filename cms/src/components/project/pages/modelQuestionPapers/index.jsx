@@ -3,6 +3,7 @@ import Layout from "../../../core/layout";
 import ListTable from "../../../core/list/list";
 import { Container } from "../../../core/layout/styels";
 import { EXAM_CATEGORIES, MODEL_PAPER_KINDS } from "../../../public/landing/examCategories";
+import { downloadModelPaper } from "../../../public/landing/modelPaperDownload";
 //src/components/styles/page/index.js
 //if you want to write custom style wirte in above file
 
@@ -82,9 +83,23 @@ const ModelQuestionPapers = (props) => {
     },
   ]);
 
+  // Download saves the file under its Exam name (e.g. "Preliminary I.pdf"); clicking the
+  // PDF file link still opens it in a new tab as before.
+  const [actions] = useState([
+    {
+      element: "button",
+      type: "callback",
+      id: "download-model-paper",
+      icon: "download",
+      title: "Download",
+      callback: (item, data) => data?.attachment && downloadModelPaper(data),
+    },
+  ]);
+
   return (
     <Container className="noshadow">
       <ListTable
+        actions={actions}
         api={`model-question-papers`}
         itemTitle={{
           name: "category",

@@ -2,8 +2,9 @@ const { default: mongoose } = require("mongoose");
 const CenterRegistration = require("../models/centerRegistration");
 const { PDFDocument, StandardFonts } = require("pdf-lib");
 const fs = require("fs");
-const { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
+const { S3Client, GetObjectCommand } = require("@aws-sdk/client-s3");
 const path = require("path");
+const { findActiveTemplateDoc, drawAffiliationCertificate, centreValues } = require("../utils/affiliationCertificate");
 
 const s3 = new S3Client({
   endpoint: `https://${process.env.DO_SPACES_ENDPOINT}`,
@@ -217,163 +218,79 @@ exports.select = async (req, res) => {
   }
 };
 
+// Affiliation certificate errors carry the same text in `message` and `customMessage`:
+// the admin page's getData() only passes `message` through, other callers read `customMessage`.
+const sendAffiliationError = (res, status, text) => res.status(status).json({ success: false, message: text, customMessage: text });
+
+// Download file name, e.g. "Affiliation Certificate - QSC MCS.pdf" (plain ASCII
+// fallback plus the exact name for browsers that read filename*).
+const affiliationFileName = (centre) => {
+  const name = String(centre?.nameOfCenter || "").replace(/[\\/:*?"<>|\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+  return name ? `Affiliation Certificate - ${name}.pdf` : "Affiliation Certificate.pdf";
+};
+const contentDisposition = (fileName) => `attachment; filename="${fileName.replace(/[^\x20-\x7E]/g, "_").replace(/"/g, "_")}"; filename*=UTF-8''${encodeURIComponent(fileName).replace(/['()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase())}`;
+
 exports.downloadAffiliation = async (req, res) => {
   try {
     const { id } = req.query;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return sendAffiliationError(res, 400, "Invalid centre. Please refresh the list and try again.");
+    }
     const centerRegistration = await CenterRegistration.findById(id).populate("district").populate("area");
 
     if (!centerRegistration) {
-      return res.status(404).json({
-        success: false,
-        customMessage: "Center registration not found",
-      });
+      return sendAffiliationError(res, 404, "Centre not found. Please refresh the list and try again.");
     }
 
-    // Get the certificate template from certificate management
-    const CertificateManagement = require("../models/certificateManagement.js");
+    // FR-04.2: the active design from Certificate Management (the newest record
+    // that has one — the same record the Certificate Management page replaces).
+    const certificate = await findActiveTemplateDoc();
 
-    // Prefer a record that has the affiliation certificate template
-    let certificate = await CertificateManagement.findOne({
-      affiliationCertificate: { $exists: true, $ne: null },
-    }).sort({ createdAt: -1 });
-
-    // If not found, try any record (new fields), then fall back to one with affiliationCertificate
-    if (!certificate) {
-      const anyRecord = await CertificateManagement.findOne({
-        $or: [{ stateExamCertificate: { $exists: true } }, { districtExamCertificate: { $exists: true } }, { affiliationCertificate: { $exists: true } }],
-      }).sort({ createdAt: -1 });
-      if (anyRecord?.affiliationCertificate) {
-        certificate = anyRecord;
-      } else {
-        // Explicitly try to get a record that has affiliationCertificate
-        certificate = await CertificateManagement.findOne({
-          affiliationCertificate: { $exists: true, $ne: null },
-        }).sort({ createdAt: -1 });
-      }
-    }
-
+    const TEMPLATE_MISSING = "Affiliation certificate template is missing. Please upload the Affiliation Certificate PDF in Certificate Management and try again.";
     if (!certificate || !certificate.affiliationCertificate) {
-      return res.status(404).json({
-        success: false,
-        customMessage: "Affiliation certificate template not found",
-      });
+      return sendAffiliationError(res, 404, TEMPLATE_MISSING);
     }
 
+    // Load the template from storage (the stored path is used directly as the S3 key).
+    let templateBytes;
     try {
-      // Use the stored path directly as the S3 key
       const getObjectParams = {
         Bucket: process.env.DO_SPACES_BUCKET,
         Key: certificate.affiliationCertificate,
       };
 
       const { Body } = await s3.send(new GetObjectCommand(getObjectParams));
-      const templateBytes = await Body.transformToByteArray();
-
-      // Load and modify the PDF
-      const pdfDoc = await PDFDocument.load(templateBytes);
-      const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-      const pages = pdfDoc.getPages();
-      const firstPage = pages[0];
-
-      // Log the data we're going to draw
-      console.log("Drawing affiliation data:", {
-        affiliationNo: centerRegistration.affiliationNo,
-        centerName: centerRegistration.nameOfCenter,
-        halqaName: centerRegistration.halqaName,
-        area: centerRegistration.area.area,
-        district: centerRegistration.district.district,
-      });
-
-      // Draw the affiliation number
-      firstPage.drawText(centerRegistration.affiliationNo, {
-        x: 325,
-        y: 445,
-        size: 14,
-        font: boldFont,
-      });
-
-      // Draw the name of the center
-      firstPage.drawText(centerRegistration.nameOfCenter, {
-        x: 290,
-        y: 403,
-        size: 11,
-        font: boldFont,
-      });
-
-      // Draw the name of the unit
-      firstPage.drawText(centerRegistration.halqaName, {
-        x: 210,
-        y: 373,
-        size: 11,
-        font: boldFont,
-      });
-
-      // Draw the name of the area
-      firstPage.drawText(centerRegistration.area.area, {
-        x: 210,
-        y: 343,
-        size: 11,
-        font: boldFont,
-      });
-
-      // Draw the name of the district
-      firstPage.drawText(centerRegistration.district.district, {
-        x: 210,
-        y: 313,
-        size: 11,
-        font: boldFont,
-      });
-
-      // Get the current date
-      const currentDate = new Date();
-      const formattedDate = currentDate.toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-
-      // Draw the Date
-      firstPage.drawText(formattedDate, {
-        x: 112,
-        y: 161,
-        size: 11,
-        font: boldFont,
-      });
-
-      // Save the modified PDF
-      const modifiedPdfBytes = await pdfDoc.save();
-      const folder = process.env.DO_SPACES_FOLDER || "";
-      const fileName = folder ? `${folder}/affiliation/Affiliation-Certificate-${Date.now()}.pdf` : `affiliation/Affiliation-Certificate-${Date.now()}.pdf`;
-
-      // Upload to DO Spaces
-      const uploadParams = {
-        Bucket: process.env.DO_SPACES_BUCKET,
-        Key: fileName,
-        Body: modifiedPdfBytes,
-        ContentType: "application/pdf",
-      };
-
-      const command = new PutObjectCommand(uploadParams);
-      await s3.send(command);
-
-      return res.status(200).json({
-        success: true,
-        message: "Affiliation certificate generated successfully",
-        url: fileName,
-      });
+      templateBytes = await Body.transformToByteArray();
     } catch (s3Error) {
-      console.error("S3 operation error:", s3Error);
-      return res.status(500).json({
-        success: false,
-        customMessage: "Error accessing certificate template. Please ensure the template file exists.",
-      });
+      console.error("Affiliation template read error:", s3Error.name || s3Error);
+      if (s3Error?.name === "NoSuchKey" || s3Error?.$metadata?.httpStatusCode === 404) {
+        return sendAffiliationError(res, 404, TEMPLATE_MISSING);
+      }
+      return sendAffiliationError(res, 502, "Could not read the affiliation certificate template from storage. Please try again in a moment.");
+    }
+
+    try {
+      // Draw the centre's details on the design (same drawing as the preview).
+      const modifiedPdfBytes = await drawAffiliationCertificate(templateBytes, centreValues(centerRegistration));
+
+      // Sent straight back to the admin page (like the Certificate Management
+      // preview). It is not stored in Spaces: a stored copy was private, so the
+      // CDN link the pages opened answered AccessDenied.
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", contentDisposition(affiliationFileName(centerRegistration)));
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(200).send(Buffer.from(modifiedPdfBytes));
+    } catch (generationError) {
+      console.error("Affiliation certificate generation error:", generationError);
+      // The template's built-in font only covers English letters, so e.g. Malayalam names cannot be printed.
+      if (/WinAnsi cannot encode/i.test(String(generationError?.message))) {
+        return sendAffiliationError(res, 422, "This centre's details contain characters the certificate cannot print (for example Malayalam text). Please edit the centre to use English letters and try again.");
+      }
+      return sendAffiliationError(res, 500, "Could not generate the affiliation certificate. Please check the template in Certificate Management and try again.");
     }
   } catch (error) {
     console.error("Certificate generation error:", error);
-    return res.status(400).json({
-      success: false,
-      message: error.toString(),
-    });
+    return sendAffiliationError(res, 400, "Could not generate the affiliation certificate. Please try again.");
   }
 };
 
@@ -459,6 +376,26 @@ exports.getCentersByArea = async (req, res) => {
   } catch (err) {
     console.log(err);
     res.status(400).json({ success: false, message: err });
+  }
+};
+
+// @desc      CENTRES IN ONE DISTRICT (cross-district exam centre picker, Task #7)
+// @route     GET /api/v1/center-registration/by-district?crossDistrictExamDistrict=<id>
+// @access    public (registration form)
+exports.getCentersByDistrict = async (req, res) => {
+  try {
+    const districtId = req.query.crossDistrictExamDistrict || req.query.district;
+    if (!mongoose.isValidObjectId(districtId)) {
+      return res.status(200).json([]);
+    }
+    const centres = await CenterRegistration.find({ district: districtId }).select("nameOfCenter area").populate("area", "area").lean();
+    const items = centres
+      .map((c) => ({ id: c._id, value: c.area?.area ? `${c.nameOfCenter} (${c.area.area})` : c.nameOfCenter }))
+      .sort((a, b) => String(a.value || "").localeCompare(String(b.value || "")));
+    res.status(200).json(items);
+  } catch (err) {
+    console.log(err);
+    res.status(400).json({ success: false, message: err.message });
   }
 };
 

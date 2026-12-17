@@ -13,6 +13,9 @@ const path = require("path");
 const { PDFDocument, rgb } = require("pdf-lib");
 const fontkit = require("fontkit");
 const { computeExamStageDigit } = require("./examLevelOrder");
+const { registrationYear } = require("./mobileNumber");
+// FR-10.1: the State Admin can replace either design (Certificate Management).
+const { getCertificateTemplate } = require("./documentTemplates");
 
 const ASSET_DIR = path.join(__dirname, "..", "assets", "certificates");
 const TEMPLATE_FILES = {
@@ -25,11 +28,16 @@ const TEMPLATE_FILES = {
 const LATIN_FONT_FILE = path.join(__dirname, "..", "public", "Poppins-Medium.ttf");
 const MALAYALAM_FONT_FILE = path.join(__dirname, "..", "controllers", "hallTicketAssets", "NotoSansMalayalam-Regular.ttf");
 
-// Exam stage codes (examtype.stageDigit, also embedded in registration
-// numbers): Preliminary I-VI = 1-6, Secondary I-III = 7-9. The final
-// examinations — the only ones that earn the green State certificate — are
-// Preliminary VI (6) and Secondary III (9).
-const STATE_CERTIFICATE_STAGES = new Set([6, 9]);
+// Exam stage codes (examtype.stageDigit): Preliminary I-VI = 1-6, Secondary
+// I-IV = 7-10. The final examinations — the only ones that earn the green
+// State certificate — are Preliminary VI (6) and Secondary IV (10).
+const STATE_CERTIFICATE_STAGES = new Set([6, 10]);
+
+// FR-06: Secondary III (9) was the final stage until Secondary IV was added.
+// Registrations up to this exam year sat it as the final, so they keep the
+// State certificate; later years get the District one.
+const SECONDARY_III_STAGE = 9;
+const LAST_YEAR_SECONDARY_III_WAS_FINAL = 2026;
 
 // The annual exam date printed on every certificate; override with
 // CERTIFICATE_EXAM_DATE for a different sitting without a code change.
@@ -85,11 +93,21 @@ const getExamStage = (exam) => {
   return computeExamStageDigit(exam.examShortName || exam.examType);
 };
 
-// True for the Preliminary VI / Secondary III final examinations.
-const isFinalExam = (exam) => STATE_CERTIFICATE_STAGES.has(getExamStage(exam));
+// True for the Preliminary VI / Secondary IV final examinations, and for
+// Secondary III when the registration is from an exam year when it was the
+// final (see LAST_YEAR_SECONDARY_III_WAS_FINAL). `registration` is the student's
+// exam registration (needs examYear / createdAt); without it Secondary III
+// counts as a regular stage.
+const isFinalExam = (exam, registration) => {
+  const stage = getExamStage(exam);
+  if (STATE_CERTIFICATE_STAGES.has(stage)) return true;
+  if (stage !== SECONDARY_III_STAGE || !registration) return false;
+  const year = registrationYear(registration);
+  return Number.isInteger(year) && year <= LAST_YEAR_SECONDARY_III_WAS_FINAL;
+};
 
 // "state" (green) only for a completed final exam; everything else "district" (blue).
-const getCertificateType = (exam) => (isFinalExam(exam) ? "state" : "district");
+const getCertificateType = (exam, registration) => (isFinalExam(exam, registration) ? "state" : "district");
 
 // A result earns a certificate once a numeric mark and a real grade exist.
 const isCertificateEligible = (examScore) => {
@@ -144,6 +162,13 @@ const splitIntoRuns = (text) => {
 
 const cleanText = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 
+// FR-10.1: a replacement design must keep the original layout (same
+// proportions, blank lines in the same places), but may be exported at another
+// size — positions and text sizes scale with the page. Originals: unscaled.
+const BASE_PAGE = { width: 615.17, height: 802.08 };
+const scaleField = (field, sx, sy) =>
+  sx === 1 && sy === 1 ? field : { lineTop: field.lineTop * sy, x0: field.x0 * sx, x1: field.x1 * sx, size: field.size * Math.min(sx, sy) };
+
 const drawField = (page, fonts, field, rawText) => {
   const text = cleanText(rawText);
   if (!text) return;
@@ -168,13 +193,24 @@ const drawField = (page, fonts, field, rawText) => {
 /**
  * Builds the certificate PDF for one student.
  * @param {{ type: "state"|"district", name: string, examName: string, grade: string, examDate?: string }} data
+ * @param {{ templateBytes?: Uint8Array }} [options] design to draw on (FR-10.1: used to
+ *   check a new design before it goes live); left out, the active design is used.
  * @returns {Promise<Buffer>}
  */
-const buildCertificatePdf = async ({ type, name, examName, grade, examDate }) => {
+const buildCertificatePdf = async ({ type, name, examName, grade, examDate }, options = {}) => {
   const templateFile = TEMPLATE_FILES[type];
   if (!templateFile) throw new Error(`Unknown certificate type: ${type}`);
 
-  const pdfDoc = await PDFDocument.load(readAsset(templateFile));
+  let templateBytes = options.templateBytes;
+  let custom = !!templateBytes;
+  if (!templateBytes) {
+    try {
+      ({ bytes: templateBytes, custom } = await getCertificateTemplate(type));
+    } catch (err) {
+      console.error("Certificate design could not be loaded; using the original:", err?.message || err);
+    }
+  }
+  const pdfDoc = await PDFDocument.load(templateBytes || readAsset(templateFile));
   pdfDoc.registerFontkit(fontkit);
   pdfDoc.setTitle("QSC Certificate");
   pdfDoc.setSubject(type === "state" ? "State Wise Certificate" : "District Wise Certificate");
@@ -198,7 +234,10 @@ const buildCertificatePdf = async ({ type, name, examName, grade, examDate }) =>
   }
 
   const page = pdfDoc.getPages()[0];
-  for (const [field, text] of values) drawField(page, fonts, field, text);
+  const { width, height } = page.getSize();
+  const sx = custom ? width / BASE_PAGE.width : 1;
+  const sy = custom ? height / BASE_PAGE.height : 1;
+  for (const [field, text] of values) drawField(page, fonts, scaleField(field, sx, sy), text);
 
   return Buffer.from(await pdfDoc.save());
 };
@@ -212,4 +251,5 @@ module.exports = {
   getExamDisplayName,
   getExamDateText,
   buildCertificatePdf,
+  BASE_PAGE,
 };

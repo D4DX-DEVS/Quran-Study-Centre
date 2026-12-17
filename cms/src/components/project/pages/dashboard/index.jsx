@@ -1,4 +1,5 @@
 import React from "react";
+import { NAVY_LINK_BTN } from "../../../core/navyButton";
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import withLayout from "../../../core/layout";
@@ -28,7 +29,7 @@ const Dashboard = (props) => {
             <Link
               to={addSyllabusEntry.path}
               onClick={() => dispatchMenuSelection(dispatch, addSyllabusEntry)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary-base text-white text-sm font-medium hover:bg-primary-dark transition-colors"
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg ${NAVY_LINK_BTN} text-sm font-medium transition-colors`}
             >
               <Plus size={16} strokeWidth={2} />
               Add Syllabus

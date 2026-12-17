@@ -153,7 +153,11 @@ const StudentHome = (props) => {
     props.setLoaderBox?.(true);
     try {
       const response = await postData(
-        { mobileNumber: summary?.downloads?.hallTicket?.mobileNumber || student.mobile },
+        {
+          mobileNumber: summary?.downloads?.hallTicket?.mobileNumber || student.mobile,
+          // FR-03.2: this student's own registration, not whoever else shares the number.
+          ...(summary?.downloads?.hallTicket?.registrationId || student.id ? { registrationId: summary?.downloads?.hallTicket?.registrationId || student.id } : {}),
+        },
         "hall-ticket/download"
       );
 

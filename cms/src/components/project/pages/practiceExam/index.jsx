@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
+import { NAVY_BTN } from "../../../core/navyButton";
 import {
   Clock, ChevronLeft, ChevronRight, CheckCircle, XCircle, BookOpen, Timer,
   ArrowLeft, RotateCcw, Send, AlertCircle,
@@ -209,7 +210,7 @@ const PracticeExam = (props) => {
             <button onClick={() => { setAttempt(null); setResult(null); setPracticeResults(null); }} className="flex items-center gap-2 border border-gray-300 text-gray-700 px-5 py-2 rounded-lg text-sm hover:bg-gray-50">
               <ArrowLeft className="w-4 h-4" /> Back to Exams
             </button>
-            <button onClick={() => { setResult(null); setPracticeResults(null); startPractice(attempt.exam); }} className="flex items-center gap-2 bg-blue-600 text-white px-5 py-2 rounded-lg text-sm hover:bg-blue-700">
+            <button onClick={() => { setResult(null); setPracticeResults(null); startPractice(attempt.exam); }} className={`flex items-center gap-2 ${NAVY_BTN} px-5 py-2 rounded-lg text-sm`}>
               <RotateCcw className="w-4 h-4" /> Practice Again
             </button>
           </div>
@@ -226,7 +227,7 @@ const PracticeExam = (props) => {
           <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between flex-shrink-0">
             <div className="text-sm font-medium text-gray-800">Practice — Q {currentIdx + 1} / {questions.length}</div>
             <div className="flex items-center gap-2 text-sm font-mono text-gray-600"><Timer className="w-4 h-4" /> {formatTimer(timeLeft)}</div>
-            <button onClick={doSubmit} disabled={submitting} className="flex items-center gap-1.5 bg-blue-600 text-white px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700">
+            <button onClick={doSubmit} disabled={submitting} aria-busy={submitting} className={`flex items-center gap-1.5 ${NAVY_BTN} px-4 py-1.5 rounded-lg text-sm font-medium`}>
               <Send className="w-3.5 h-3.5" /> Finish
             </button>
           </div>
@@ -263,7 +264,7 @@ const PracticeExam = (props) => {
                       <ChevronLeft className="w-4 h-4" /> Prev
                     </button>
                     {currentIdx < questions.length - 1 ? (
-                      <button onClick={() => goToQuestion(currentIdx + 1)} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700">
+                      <button onClick={() => goToQuestion(currentIdx + 1)} className={`flex items-center gap-1 px-4 py-2 rounded-lg ${NAVY_BTN} text-sm`}>
                         Next <ChevronRight className="w-4 h-4" />
                       </button>
                     ) : (

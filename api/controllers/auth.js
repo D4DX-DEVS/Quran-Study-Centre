@@ -9,10 +9,33 @@ const ExamScore = require("../models/examScore");
 const OnlineExam = require("../models/onlineExam");
 const ExamAttempt = require("../models/examAttempt");
 const { errorLog } = require("../utils/errorLog");
+const { mobileLookupValues } = require("../utils/mobileNumber");
 const LoginLog = require("../models/Login");
+
+// Data Reset is no longer offered in any sidebar or page route, for every role. Its menu
+// record, role mappings, page code and API are left as they are, and no data is touched.
+// Master Data (/master-data) is a separate menu and is not affected.
+const HIDDEN_MENU_PATHS = new Set(["/data-reset"]);
+
+// The State Admin ("Admin" user type) sidebar no longer shows the ONLINE EXAM section
+// (Online Exam, Question Pool, Exam Results). Only the sidebar changes, and only for the
+// State Admin: other roles (students' Take Exam / Practice Exam / Exam History), the
+// menu records, role mappings, routes and the API stay as they are.
+// STUDENT & EXAM -> Result (/exam-score) is in another group and is not affected.
+const STATE_ADMIN_HIDDEN_MENU_GROUP = "online exam";
+const STATE_ADMIN_HIDDEN_MENU_PATHS = new Set(["/online-exam", "/question-pool", "/online-exam-results"]);
+const isStateAdminRole = (role) => role?.role === "Admin";
+const isHiddenForStateAdmin = (item) =>
+  STATE_ADMIN_HIDDEN_MENU_PATHS.has(item?.path) ||
+  String(item?.menuGroup || "").trim().toLowerCase() === STATE_ADMIN_HIDDEN_MENU_GROUP;
 
 const getMenu = async (role) => {
   const menu = await Menu.aggregate([
+    // A menu whose Status an Admin switched OFF is hidden for every role. Menus that
+    // were OFF before Status was enforced have no statusChangedAt and still show.
+    {
+      $match: { $nor: [{ status: false, statusChangedAt: { $exists: true } }] },
+    },
     {
       $lookup: {
         from: "menuroles",
@@ -67,7 +90,11 @@ const getMenu = async (role) => {
     },
   ]).exec();
 
-  return menu;
+  const visibleMenu = menu.filter((item) => !HIDDEN_MENU_PATHS.has(item?.path));
+  if (isStateAdminRole(role)) {
+    return visibleMenu.filter((item) => !isHiddenForStateAdmin(item));
+  }
+  return visibleMenu;
 };
 
 const buildActiveExamWindow = (now) => ({
@@ -75,12 +102,14 @@ const buildActiveExamWindow = (now) => ({
 });
 
 const resolveStudentRegistrationByMobile = async (mobile) => {
-  const normalizedMobile = Number(mobile);
-  if (!normalizedMobile) {
+  const mobileValues = mobileLookupValues(mobile);
+  if (!mobileValues.length) {
     return null;
   }
 
-  return ExamRegistration.findOne({ mobileNumber: normalizedMobile })
+  // Any stored form of the phone; newest registration first (matches the Registered Students search).
+  return ExamRegistration.findOne({ mobileNumber: { $in: mobileValues } })
+    .sort({ createdAt: -1, _id: -1 })
     .populate("nameOfExamAppearingNow", "examType examShortName examLevel examCategory")
     .populate("district", "district")
     .populate("area", "area")
@@ -158,6 +187,20 @@ const sendTokenResponse = async (user, res, req, meta = {}) => {
     }
   } catch (error) {
     errorLog(req, error);
+  }
+};
+
+// @desc      Current user's menu + per-role privileges (same data the login response returns)
+// @route     GET /api/v1/auth/menu
+// @access    protect
+// Lets the admin panel pick up Menu Role / Sub Menu Role changes without logging out.
+exports.getMyMenu = async (req, res) => {
+  try {
+    const menu = await getMenu(req.user?.userType);
+    res.status(200).json({ success: true, menu });
+  } catch (error) {
+    errorLog(req, error);
+    res.status(400).json({ success: false, message: "Could not load the menu." });
   }
 };
 
@@ -404,7 +447,10 @@ exports.studentLogin = async (req, res) => {
     }
 
     // Look up student in ExamRegistration by mobileNumber
-    const registration = await ExamRegistration.findOne({ mobileNumber: Number(mobile) }).populate("nameOfExamAppearingNow", "examType examShortName");
+    // Any stored form of the phone; newest registration first (matches the Registered Students search).
+    const registration = await ExamRegistration.findOne({ mobileNumber: { $in: mobileLookupValues(mobile) } })
+      .sort({ createdAt: -1, _id: -1 })
+      .populate("nameOfExamAppearingNow", "examType examShortName");
     if (!registration) {
       return res.status(200).json({ success: false, message: "No student account found with this mobile number." });
     }
@@ -617,6 +663,8 @@ exports.getStudentHome = async (req, res) => {
           hallTicket: {
             available: hallTicketAvailable,
             mobileNumber: String(registration.mobileNumber || req.user?.mobile || ""),
+            // FR-03.2: the download asks for this exact registration's ticket.
+            registrationId: String(registration._id),
           },
           certificate: {
             available: certificateAvailable,
