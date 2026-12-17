@@ -37,6 +37,35 @@ const snapshotCardSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// Item 2: the text of the public "Exam Instructions" popup, edited in Landing Page
+// Settings. Optional on purpose: a record saved before this has no value, and the
+// public site then keeps showing its built-in instructions.
+const examInstructionsSchema = new mongoose.Schema(
+  {
+    heading: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 200,
+    },
+    intro: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 4000,
+    },
+    items: {
+      type: [{ type: String, trim: true, maxlength: 4000 }],
+      default: [],
+      validate: {
+        validator: (items) => items.length <= 50,
+        message: "Exam instructions can have at most 50 points.",
+      },
+    },
+  },
+  { _id: false }
+);
+
 const defaultHeroStats = () => [
   { label: "Districts", value: "18" },
   { label: "Areas", value: "181" },
@@ -128,6 +157,10 @@ const FloatingSettingsSchema = new mongoose.Schema(
     showPublicSnapshot: {
       type: Boolean,
       default: true,
+    },
+    examInstructions: {
+      type: examInstructionsSchema,
+      default: undefined,
     },
     copy: {
       heroEyebrow: {

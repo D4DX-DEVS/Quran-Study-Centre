@@ -816,6 +816,9 @@ exports.getExamRegistrationList = async (req, res) => {
     // district -> area -> exam center -> exam name -> gender -> mode of study -> reg no
     // -> name, which depends on populated display names — not sortable at the DB level
     // with a simple .sort(), so every match is fetched, sorted in JS, then paginated.
+    // .lean() returns plain objects instead of full Mongoose documents: the response
+    // is built field by field below, so its content is identical, but building
+    // thousands of documents per page request was most of this endpoint's time.
     const registrations = await ExamRegistration.find(query)
       .populate("district", "district")
       .populate("area", "area")
@@ -825,7 +828,8 @@ exports.getExamRegistrationList = async (req, res) => {
       .populate("centerRegistration", "nameOfCenter")
       .populate("assignedExamCenter", "nameOfCenter")
       .populate("nameOfExamAppearingNow", "examType sortOrder")
-      .select("district area examDistrict nameOfApplicant examCenter outsideExamCenter centerRegistration assignedExamCenter nameOfExamAppearingNow regno examName status gender");
+      .select("district area examDistrict nameOfApplicant examCenter outsideExamCenter centerRegistration assignedExamCenter nameOfExamAppearingNow regno examName status gender")
+      .lean();
 
     // Transform the response to flatten nested objects
     const transformedRegistrations = registrations.map((reg) => ({
@@ -914,7 +918,11 @@ exports.getAttendanceSheet = async (req, res) => {
       // Post-Phase-2.1: applicants write the exam at `assignedExamCenter` (a study
       // centre). Fall back to the legacy `examCenter`/`outsideExamCenter` fields
       // only if assignedExamCenter is missing (older records).
+      // Only the fields the attendance sheet export (Exam Center Attendance ->
+      // Download, its only caller) reads and filters on, as plain objects: the full
+      // records were about 2 MB per district and slow to build and send.
       const data = await ExamRegistration.find({ district: effectiveDistrict })
+        .select("regno nameOfApplicant gender status district area centerRegistration assignedExamCenter examCenter outsideExamCenter examDistrict nameOfExamAppearingNow")
         .populate("district", "district")
         .populate("area", "area")
         .populate("centerRegistration", "nameOfCenter centerCode")
@@ -922,7 +930,8 @@ exports.getAttendanceSheet = async (req, res) => {
         .populate("examCenter", "centerName")
         .populate("outsideExamCenter", "centerName")
         .populate("examDistrict", "district")
-        .populate("nameOfExamAppearingNow", "examType");
+        .populate("nameOfExamAppearingNow", "examType")
+        .lean();
 
       return res.status(200).json({
         success: true,

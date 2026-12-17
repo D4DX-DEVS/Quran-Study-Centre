@@ -283,6 +283,12 @@ const AddButton = styled.button`
 const AFFILIATION_FIELD = "affiliationCertificate";
 const AFFILIATION_MAX_MB = 10;
 
+// FR-10.1 — State Wise / District Wise exam certificate designs: the PDFs every
+// generated exam certificate is printed on (document-templates API, State Admin
+// only). Checked by the server before going live; "Restore" brings back the
+// original design that ships with the app.
+const EXAM_DESIGN_MAX_MB = 10;
+
 // QSC navy for the affiliation design's confirmation button (the shared
 // confirmation dialog renders outside this page, so it is targeted by the
 // class this page passes to it).
@@ -311,6 +317,14 @@ const MissingNote = styled.span`
   white-space: normal;
 `;
 
+const SubLabel = styled.span`
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 400;
+  white-space: normal;
+`;
+
 const FileName = styled.span`
   display: block;
   color: #334155;
@@ -334,11 +348,16 @@ const CertificateManagement = (props) => {
   const [previewing, setPreviewing] = useState(false);
   // Active affiliation design: { file, name, updatedAt, available } or null.
   const [affiliationDesign, setAffiliationDesign] = useState(null);
+  // Exam certificate designs by slot ("state" / "district"), and the action in progress.
+  const [examDesigns, setExamDesigns] = useState(null);
+  const [examLoadError, setExamLoadError] = useState("");
+  const [examBusy, setExamBusy] = useState("");
   const fileInputRefs = useRef({});
 
   useEffect(() => {
     fetchCertificate();
     fetchAffiliationDesign();
+    fetchExamDesigns();
   }, []);
 
   const fetchAffiliationDesign = async () => {
@@ -418,6 +437,98 @@ const CertificateManagement = (props) => {
     }
   };
 
+  const applyExamStatus = (status) => setExamDesigns(Object.fromEntries((status?.slots || []).map((item) => [item.slot, item])));
+
+  const fetchExamDesigns = async () => {
+    const response = await getData({}, "document-templates");
+    if (response?.data?.success) {
+      applyExamStatus(response.data.response?.examCertificate);
+      setExamLoadError("");
+    } else {
+      setExamLoadError(response?.data?.message || "Could not load the certificate designs.");
+    }
+  };
+
+  const uploadExamDesign = async (field, file) => {
+    try {
+      if (!/\.pdf$/i.test(file.name || "")) return notify("The certificate design must be a PDF file.");
+      if (file.size > EXAM_DESIGN_MAX_MB * 1024 * 1024) return notify(`The file is too large. Please keep it under ${EXAM_DESIGN_MAX_MB} MB.`);
+      setExamBusy(`${field.examSlot}:upload`);
+      const response = await putData({ file }, `document-templates/exam-certificate/${field.examSlot}`);
+      if (response?.status === 200 && response.data?.success) {
+        applyExamStatus(response.data.response);
+        notify(response.data.message);
+      } else {
+        notify(response?.data?.message || response?.customMessage || "Could not upload the design. Please try again.");
+      }
+    } finally {
+      setExamBusy("");
+      if (fileInputRefs.current[field.key]) fileInputRefs.current[field.key].value = "";
+    }
+  };
+
+  const previewExamDesign = async (field) => {
+    if (examBusy) return;
+    // Opened straight away (before the request) so pop-up blockers allow it.
+    const tab = window.open("", "_blank");
+    setExamBusy(`${field.examSlot}:preview`);
+    try {
+      const response = await getBlobData({ slot: field.examSlot }, "document-templates/exam-certificate/preview");
+      if (response?.status === 200 && response.data) {
+        const url = URL.createObjectURL(response.data);
+        if (tab) tab.location.href = url;
+        else window.open(url, "_blank");
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } else {
+        tab?.close();
+        notify(response?.message || "Could not make the sample certificate.");
+      }
+    } finally {
+      setExamBusy("");
+    }
+  };
+
+  const downloadExamDesign = async (field, item) => {
+    setExamBusy(`${field.examSlot}:download`);
+    try {
+      const response = await getBlobData({}, `document-templates/exam-certificate/${field.examSlot}/file`);
+      if (response?.status !== 200 || !response.data) return notify(response?.message || "Could not download the design.");
+      const url = URL.createObjectURL(response.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = item?.custom && item.name ? item.name : `${field.examSlot === "state" ? "State" : "District"} Certificate (original).pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } finally {
+      setExamBusy("");
+    }
+  };
+
+  const restoreExamDesign = (field) =>
+    props.setMessage?.({
+      type: 2,
+      className: "affiliation-design-confirm",
+      content: `Go back to the original ${field.label} design? Certificates generated from now on use the original design.`,
+      proceed: "Restore original",
+      onProceed: async () => {
+        setExamBusy(`${field.examSlot}:restore`);
+        try {
+          const response = await deleteData({}, `document-templates/exam-certificate/${field.examSlot}`);
+          if (response?.status === 200 && response.data?.success) {
+            applyExamStatus(response.data.response);
+            notify(response.data.message);
+          } else {
+            notify(response?.data?.message || "Could not restore the original design. Please try again.");
+          }
+        } finally {
+          setExamBusy("");
+        }
+        return true;
+      },
+    });
+
   const fetchCertificate = async () => {
     try {
       setLoading(true);
@@ -432,59 +543,17 @@ const CertificateManagement = (props) => {
     }
   };
 
+  // Certificate Management: the State Wise / District Wise exam certificates and the
+  // Affiliation Certificate here, the Hall Ticket design below. The old reference-only
+  // upload rows were removed from the page; their stored files and the API are untouched.
   const certificateFields = [
-    { key: "hallTicket", label: "Hall Ticket" },
-    { key: "examCertificate", label: "Exam Certificate" },
-    { key: "stateExamCertificate", label: "State Exam Certificate (Legacy)" },
-    { key: "districtExamCertificate", label: "District Exam Certificate (Legacy)" },
-    { key: "stateExamCertificateRegular", label: "State Exam — Regular" },
-    { key: "stateExamCertificatePrivate", label: "State Exam — Private" },
-    { key: "districtExamCertificateRegular", label: "District Exam — Regular" },
-    { key: "districtExamCertificatePrivate", label: "District Exam — Private" },
-    { key: "affiliationCertificate", label: "Affiliation Certificate" },
+    { key: "stateExamCertificate", examSlot: "state", label: "Exam Certificate — State Wise", help: "Green. Printed for Preliminary VI and Secondary IV (final exams)." },
+    { key: "districtExamCertificate", examSlot: "district", label: "Exam Certificate — District Wise", help: "Blue. Printed for every other exam." },
+    { key: AFFILIATION_FIELD, label: "Affiliation Certificate" },
   ];
 
   const getFileExtension = (filename) => {
     return filename.slice(((filename.lastIndexOf(".") - 1) >>> 0) + 2);
-  };
-
-  const getFileType = (extension) => {
-    switch (extension.toLowerCase()) {
-      case "pdf":
-        return "PDF";
-      case "doc":
-      case "docx":
-        return "Word Document";
-      case "xls":
-      case "xlsx":
-        return "Excel Spreadsheet";
-      case "png":
-      case "jpg":
-      case "jpeg":
-        return "Image";
-      default:
-        return "Unknown";
-    }
-  };
-
-  const handleUpload = async (fieldKey, file) => {
-    setUploading((prev) => ({ ...prev, [fieldKey]: true }));
-    try {
-      const data = { field: fieldKey, [fieldKey]: file };
-      const response = await putData(data, "certificate-management/upsert-field");
-      if (response.status === 200 || response.status === 201) {
-        await fetchCertificate();
-        props.setMessage?.({ content: "Certificate uploaded successfully" });
-      }
-    } catch (error) {
-      console.error("Error uploading certificate:", error);
-      props.setMessage?.({ content: "Error uploading certificate", type: "error" });
-    } finally {
-      setUploading((prev) => ({ ...prev, [fieldKey]: false }));
-      if (fileInputRefs.current[fieldKey]) {
-        fileInputRefs.current[fieldKey].value = "";
-      }
-    }
   };
 
   const handleFileSelect = (fieldKey) => {
@@ -496,8 +565,9 @@ const CertificateManagement = (props) => {
   const handleFileChange = (fieldKey, event) => {
     const file = event.target.files?.[0];
     if (file) {
+      const examField = certificateFields.find((field) => field.key === fieldKey && field.examSlot);
       if (fieldKey === AFFILIATION_FIELD) uploadAffiliationDesign(file);
-      else handleUpload(fieldKey, file);
+      else if (examField) uploadExamDesign(examField, file);
     }
   };
 
@@ -523,22 +593,6 @@ const CertificateManagement = (props) => {
     }
   };
 
-  const handleDeleteField = async (fieldKey) => {
-    setDeleting((prev) => ({ ...prev, [fieldKey]: true }));
-    try {
-      const response = await putData({ field: fieldKey }, "certificate-management/delete-field");
-      if (response.status === 200) {
-        await fetchCertificate();
-        props.setMessage?.({ content: "Certificate removed successfully" });
-      }
-    } catch (error) {
-      console.error("Error deleting certificate:", error);
-      props.setMessage?.({ content: "Error removing certificate", type: "error" });
-    } finally {
-      setDeleting((prev) => ({ ...prev, [fieldKey]: false }));
-    }
-  };
-
   if (loading) {
     return (
       <Container className="noshadow">
@@ -553,7 +607,7 @@ const CertificateManagement = (props) => {
       <HeaderContainer>
         <HeaderContent>
           <PageTitle>Certificate Management</PageTitle>
-          <PageDescription>Upload, replace, or download certificate templates for each type.</PageDescription>
+          <PageDescription>Exam Certificate (State Wise and District Wise), Affiliation Certificate and Hall Ticket designs.</PageDescription>
         </HeaderContent>
       </HeaderContainer>
 
@@ -610,46 +664,48 @@ const CertificateManagement = (props) => {
                   </TableRow>
                 );
               }
-              const fileSource = certificate?.[field.key];
-              const hasFile = !!fileSource;
-              const fileExtension = hasFile ? getFileExtension(fileSource) : "";
-              const fileType = hasFile ? getFileType(fileExtension) : "";
-              const isUploading = uploading[field.key] || false;
-              const isDownloading = downloading[field.key] || false;
-              const isDeleting = deleting[field.key] || false;
-
+              // State Wise / District Wise exam certificate designs (FR-10.1).
+              const examItem = examDesigns?.[field.examSlot];
+              const examUploading = examBusy === `${field.examSlot}:upload`;
+              const examPreviewing = examBusy === `${field.examSlot}:preview`;
+              const examDownloading = examBusy === `${field.examSlot}:download`;
+              const examRestoring = examBusy === `${field.examSlot}:restore`;
               return (
                 <TableRow key={field.key}>
-                  <TitleCell>{field.label}</TitleCell>
+                  <TitleCell>
+                    {field.label}
+                    <SubLabel>{field.help}</SubLabel>
+                  </TitleCell>
                   <DateCell>
-                    {hasFile ? (
+                    {examLoadError ? (
+                      <MissingNote>{examLoadError}</MissingNote>
+                    ) : !examItem ? (
+                      <span style={{ color: "#94a3b8" }}>Loading…</span>
+                    ) : examItem.custom ? (
                       <>
-                        {fileType} {certificate.updatedAt && dateFormat(certificate.updatedAt)}
+                        PDF {examItem.updatedAt && dateFormat(examItem.updatedAt)}
+                        <FileName title={examItem.name}>{examItem.name}</FileName>
+                        {examItem.available === false && <MissingNote>File missing in storage — the original design is used. Upload it again</MissingNote>}
                       </>
                     ) : (
-                      <span style={{ color: "#94a3b8" }}>Not uploaded</span>
+                      <span style={{ color: "#94a3b8" }}>Original design</span>
                     )}
                   </DateCell>
                   <ActionCell>
-                    <input
-                      type="file"
-                      ref={(el) => (fileInputRefs.current[field.key] = el)}
-                      style={{ display: "none" }}
-                      accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
-                      onChange={(e) => handleFileChange(field.key, e)}
-                    />
-                    <ActionButton onClick={() => handleFileSelect(field.key)} disabled={isUploading} title={hasFile ? "Replace Certificate" : "Upload Certificate"}>
-                      {isUploading ? <GetIcon icon="reload" size={16} className="animate-spin" /> : <GetIcon icon="add" size={16} />}
+                    <input type="file" ref={(el) => (fileInputRefs.current[field.key] = el)} style={{ display: "none" }} accept=".pdf,application/pdf" onChange={(e) => handleFileChange(field.key, e)} />
+                    <ActionButton onClick={() => handleFileSelect(field.key)} disabled={!examItem || !!examBusy} title="Replace design (PDF)" aria-label={`Replace the ${field.label} design`}>
+                      {examUploading ? <GetIcon icon="reload" size={16} className="animate-spin" /> : <GetIcon icon="add" size={16} />}
                     </ActionButton>
-                    {hasFile && (
-                      <>
-                        <ActionButton onClick={() => handleDeleteField(field.key)} disabled={isDeleting} title="Delete Certificate">
-                          {isDeleting ? <GetIcon icon="reload" size={16} className="animate-spin" /> : <GetIcon icon="delete" size={16} />}
-                        </ActionButton>
-                        <ActionButton onClick={() => handleDownload(fileSource, field.label, field.key)} disabled={isDownloading} title="Download Certificate">
-                          {isDownloading ? <GetIcon icon="reload" size={16} className="animate-spin" /> : <GetIcon icon="open" size={16} />}
-                        </ActionButton>
-                      </>
+                    <ActionButton onClick={() => previewExamDesign(field)} disabled={!examItem || !!examBusy} title="Preview a sample certificate" aria-label={`Preview a sample ${field.label}`}>
+                      {examPreviewing ? <GetIcon icon="reload" size={16} className="animate-spin" /> : <GetIcon icon="result-certificates" size={16} />}
+                    </ActionButton>
+                    <ActionButton onClick={() => downloadExamDesign(field, examItem)} disabled={!examItem || !!examBusy} title="Download design" aria-label={`Download the ${field.label} design`}>
+                      {examDownloading ? <GetIcon icon="reload" size={16} className="animate-spin" /> : <GetIcon icon="open" size={16} />}
+                    </ActionButton>
+                    {examItem?.custom && (
+                      <ActionButton onClick={() => restoreExamDesign(field)} disabled={!!examBusy} title="Restore original design" aria-label={`Restore the original ${field.label} design`}>
+                        {examRestoring ? <GetIcon icon="reload" size={16} className="animate-spin" /> : <GetIcon icon="restore" size={16} />}
+                      </ActionButton>
                     )}
                   </ActionCell>
                 </TableRow>
@@ -663,9 +719,11 @@ const CertificateManagement = (props) => {
         certificates already downloaded keep their old design. Use Preview to check where the centre details are printed.
       </DesignNote>
       <DesignNote>
-        The other rows keep uploaded files for reference only. The designs actually used for generated hall tickets and exam certificates are managed below.
+        Exam Certificate — State Wise / District Wise: the designs every exam certificate is generated from. Upload a portrait PDF (up to {EXAM_DESIGN_MAX_MB} MB) with the
+        same layout as the original — the name, exam, date and grade are printed on its blank lines (Malayalam names included). Each file is checked before it goes live;
+        Preview shows a sample and Restore brings back the original design.
       </DesignNote>
-      {/* FR-10.1: State Admin management of the Hall Ticket / Exam Certificate designs. */}
+      {/* FR-10.1: State Admin management of the Hall Ticket design. */}
       <DocumentTemplates setMessage={props.setMessage} />
     </Container>
   );

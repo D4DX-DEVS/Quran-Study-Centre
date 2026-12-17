@@ -12,6 +12,23 @@ const { errorLog } = require("../utils/errorLog");
 const { mobileLookupValues } = require("../utils/mobileNumber");
 const LoginLog = require("../models/Login");
 
+// Data Reset is no longer offered in any sidebar or page route, for every role. Its menu
+// record, role mappings, page code and API are left as they are, and no data is touched.
+// Master Data (/master-data) is a separate menu and is not affected.
+const HIDDEN_MENU_PATHS = new Set(["/data-reset"]);
+
+// The State Admin ("Admin" user type) sidebar no longer shows the ONLINE EXAM section
+// (Online Exam, Question Pool, Exam Results). Only the sidebar changes, and only for the
+// State Admin: other roles (students' Take Exam / Practice Exam / Exam History), the
+// menu records, role mappings, routes and the API stay as they are.
+// STUDENT & EXAM -> Result (/exam-score) is in another group and is not affected.
+const STATE_ADMIN_HIDDEN_MENU_GROUP = "online exam";
+const STATE_ADMIN_HIDDEN_MENU_PATHS = new Set(["/online-exam", "/question-pool", "/online-exam-results"]);
+const isStateAdminRole = (role) => role?.role === "Admin";
+const isHiddenForStateAdmin = (item) =>
+  STATE_ADMIN_HIDDEN_MENU_PATHS.has(item?.path) ||
+  String(item?.menuGroup || "").trim().toLowerCase() === STATE_ADMIN_HIDDEN_MENU_GROUP;
+
 const getMenu = async (role) => {
   const menu = await Menu.aggregate([
     // A menu whose Status an Admin switched OFF is hidden for every role. Menus that
@@ -73,7 +90,11 @@ const getMenu = async (role) => {
     },
   ]).exec();
 
-  return menu;
+  const visibleMenu = menu.filter((item) => !HIDDEN_MENU_PATHS.has(item?.path));
+  if (isStateAdminRole(role)) {
+    return visibleMenu.filter((item) => !isHiddenForStateAdmin(item));
+  }
+  return visibleMenu;
 };
 
 const buildActiveExamWindow = (now) => ({

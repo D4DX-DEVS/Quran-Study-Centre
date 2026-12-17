@@ -1,15 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Download, Eye, ImageUp, RotateCcw, Save, Upload } from "lucide-react";
+import { Eye, ImageUp, RotateCcw, Save, Upload } from "lucide-react";
 import { deleteData, getBlobData, getData, putData } from "../../../../backend/api";
 import { dateFormat } from "../../../core/functions/date";
 
 // FR-10.1 — Document & Template Management (State Admin).
 //
-// The designs used for generated Hall Tickets (logo, seal, signature, exam
-// year/date/time) and Exam Certificates (State / District PDF designs). Every
-// file is checked by the server — a sample is rendered with it — before it
-// goes live; "Restore original" goes back to the design that ships with the
-// app. The Affiliation Certificate design is managed in the table above (FR-04.2).
+// The design used for generated Hall Tickets (logo, seal, signature, exam
+// year/date/time). Every file is checked by the server — a sample is rendered
+// with it — before it goes live; "Restore original" goes back to the design that
+// ships with the app. The Affiliation Certificate (FR-04.2) and the State Wise /
+// District Wise Exam Certificate designs are managed in the table above.
 
 // Navy primary button: base #294A96, hover/focus #223D7B, pressed/busy #1B3164,
 // white text; the navy focus ring replaces the global bright-blue one. Faded
@@ -34,8 +34,6 @@ const SLOT_HELP = {
   logo: "Top-left of the ticket (about 3 : 1, e.g. 900 × 345 px).",
   seal: "Beside the signature (square; a transparent PNG looks best).",
   signature: "Controller of Examination's signature (transparent PNG looks best).",
-  state: "Printed for Preliminary VI and Secondary IV (final exams).",
-  district: "Printed for every other exam.",
 };
 
 const textErrors = (t) => {
@@ -175,25 +173,6 @@ const DocumentTemplates = ({ setMessage }) => {
     }
   };
 
-  const downloadDesign = async (item) => {
-    const key = `exam-certificate:${item.slot}:download`;
-    setBusy(key);
-    try {
-      const res = await getBlobData({}, `document-templates/exam-certificate/${item.slot}/file`);
-      if (res?.status !== 200 || !res.data) return notify(res?.message || "Could not download the design.");
-      const url = URL.createObjectURL(res.data);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = item.custom && item.name ? item.name : `${item.slot === "state" ? "State" : "District"} Certificate (original).pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-    } finally {
-      setBusy("");
-    }
-  };
-
   const saveText = async () => {
     setBusy("hall-ticket:text");
     try {
@@ -217,7 +196,6 @@ const DocumentTemplates = ({ setMessage }) => {
   if (!data || !textDraft) return <p className="mt-6 text-sm text-slate-500">Loading document designs…</p>;
 
   const hall = data.hallTicket;
-  const cert = data.examCertificate;
   const errors = textErrors(textDraft);
   const textDirty = !sameText(textDraft, hall.text);
   const textSaving = busy === "hall-ticket:text";
@@ -255,12 +233,12 @@ const DocumentTemplates = ({ setMessage }) => {
     );
 
   return (
-    <div className="mt-8 space-y-6" aria-label="Hall Ticket and Exam Certificate designs">
+    <div className="mt-8 space-y-6" aria-label="Hall Ticket design settings">
       <div>
-        <h2 className="text-lg font-semibold text-slate-800 m-0">Hall Ticket &amp; Exam Certificate designs</h2>
+        <h2 className="text-lg font-semibold text-slate-800 m-0">Hall Ticket design</h2>
         <p className="text-sm text-slate-500 mt-1 mb-0 max-w-3xl">
-          Replace the files these documents are generated from. Each file is checked — a sample is made with it — before it goes live, and
-          “Restore original” brings back the design that ships with the app. The Affiliation Certificate design is managed in the table above.
+          Replace the files hall tickets are generated from. Each file is checked — a sample is made with it — before it goes live, and
+          “Restore original” brings back the design that ships with the app. The Exam Certificate and Affiliation Certificate designs are managed in the table above.
         </p>
       </div>
 
@@ -355,46 +333,6 @@ const DocumentTemplates = ({ setMessage }) => {
         </div>
       </section>
 
-      {/* ---------------- Exam Certificate ---------------- */}
-      <section className="bg-white rounded-lg border border-slate-200 overflow-hidden" aria-label="Exam Certificate design">
-        <div className="bg-[#294A96] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-semibold">Exam Certificate</span>
-          <span className="text-[11px] text-white/80">Used for every certificate downloaded from now on</span>
-        </div>
-        <div className="p-4 space-y-3">
-          {cert.slots.map((item) => (
-            <div key={item.slot} className="border border-slate-200 rounded-md p-3 flex flex-wrap items-center gap-3" aria-label={item.label}>
-              <div className="flex-1 min-w-[220px]">
-                <div className="text-sm font-medium text-slate-700">{item.label}</div>
-                <p className="text-[11px] text-slate-500 mt-0.5 mb-1.5">{SLOT_HELP[item.slot]}</p>
-                <Status item={item} />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {fileInput("exam-certificate", item)}
-                {replaceButton("exam-certificate", item, "Replace design")}
-                <button
-                  type="button"
-                  onClick={() => openPdf(`exam-certificate:${item.slot}:preview`, "document-templates/exam-certificate/preview", { slot: item.slot }, "Could not make the sample certificate.")}
-                  disabled={!!busy}
-                  className={OUTLINE}
-                >
-                  <Eye size={14} />
-                  {busy === `exam-certificate:${item.slot}:preview` ? "Making sample…" : "Preview sample"}
-                </button>
-                <button type="button" onClick={() => downloadDesign(item)} disabled={!!busy} className={OUTLINE}>
-                  <Download size={14} />
-                  Download design
-                </button>
-                {restoreButton("exam-certificate", item)}
-              </div>
-            </div>
-          ))}
-          <p className="text-xs text-slate-500 m-0">
-            Upload the design as a PDF (up to {PDF_MAX_MB} MB) with the same layout as the original: portrait, same proportions, and the blank lines for the
-            name, exam, date and grade in the same places — the details are printed on those lines (Malayalam names included). Use Preview sample to check.
-          </p>
-        </div>
-      </section>
     </div>
   );
 };

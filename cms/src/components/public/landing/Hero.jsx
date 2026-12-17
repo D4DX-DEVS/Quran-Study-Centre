@@ -12,6 +12,7 @@ import useLatestVideos from "./useLatestVideos";
 import { VideoCardSkeleton } from "./VideoCard";
 import VideoCarousel from "./VideoCarousel";
 import StoryGallery from "./StoryGallery";
+import DirectorSpotlight from "./DirectorSpotlight";
 import qscLogo from "./assets/qsc-icon-mark.png";
 import aayathLogo from "./assets/aayath-logo.png";
 import { useSettingsVersion } from "../../project/liveSync";
@@ -275,6 +276,9 @@ function Hero() {
           </div>
         </section>
       )}
+
+      {/* ── QSC Director spotlight ── */}
+      <DirectorSpotlight />
 
       {/* ── App promo: ready-made Thafheem banner (phone mockups, logo, QR codes) ── */}
       <section className="landing-page-shell landing-section">

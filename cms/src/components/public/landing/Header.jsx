@@ -14,7 +14,7 @@ import HallTicketChooser from "./HallTicketChooser";
 import MaterialAccessGate from "./MaterialAccessGate";
 import NavDropdown from "./NavDropdown";
 import { useSettingsVersion } from "../../project/liveSync";
-import { isQuestionBankOn } from "./defaults";
+import { isQuestionBankOn, normalizeExamInstructions } from "./defaults";
 // import { tr } from "date-fns/locale";
 
 const RegisterBtn = styled.button`
@@ -419,6 +419,8 @@ function Header(props) {
   const [showAboutUs, setAboutUs] = useState(false);
   const [showLeadership, setLeadership] = useState(true);
   const [showExamInstructions, setExamInstructions] = useState(false);
+  // Item 2: the popup text comes from Landing Page Settings (built-in text until saved).
+  const [examInstructionText, setExamInstructionText] = useState(() => normalizeExamInstructions());
   const [showVerifyRegistration, setShowVerifyRegistration] = useState(true);
   const settingsVersion = useSettingsVersion();
 
@@ -442,6 +444,7 @@ function Header(props) {
       setAboutUs(!!settings.about);
       setLeadership(settings.leadership !== false);
       setExamInstructions(!!settings.examInstruction);
+      setExamInstructionText(normalizeExamInstructions(settings.examInstructions));
       setShowVerifyRegistration(settings.verifyRegistration !== false);
     });
     // FR-05.1: re-read whenever an Admin switches an option ON / OFF.
@@ -827,38 +830,15 @@ function Header(props) {
         {showHelpPopup && (
           <div className="help-popup" onClick={toggleHelpPopup}>
             <div className="help-content" onClick={(event) => event.stopPropagation()}>
-              <h3>നിര്‍ദ്ദേശങ്ങള്‍</h3>
-              <p>
-                ഖുർആൻ സ്റ്റഡി സെന്റർ കേരള വാർഷിക പരീക്ഷയുടെ രജിസ്ട്രേഷൻ ഫോം
-                പൂരിപ്പിക്കുന്നതിന് മുമ്പ് താഴെ നൽകിയ നിർദേശങ്ങൾ ശ്രദ്ധിച്ച്
-                വായിക്കുക.
-              </p>
-              <p>
-                1. ഖുർആൻ സ്റ്റഡി സെന്റർ കേരളയിൽ അഫിലിയേറ്റ് ചെയ്തിട്ടുള്ള
-                പ്രാദേശിക സ്റ്റഡി സെന്ററുകളിൽ പഠിച്ചു പരീക്ഷ എഴുതുന്നവർ റഗുലർ
-                വിഭാഗത്തിലും സ്വന്തമായി പഠിച്ചു പരീക്ഷ എഴുതുന്നവർ പ്രൈവറ്റ്
-                വിഭാഗത്തിലുമാണ് രജിസ്റ്റർ ചെയ്യേണ്ടത്. ഫോമിൽ Mode of Study എന്ന
-                ഓപ്ഷനിൽ Private അല്ലെങ്കിൽ Regular തെരഞ്ഞെടുക്കുക.
-              </p>
-              <p>
-                2. നിശ്ചിത കോളത്തിൽ, ലഭ്യമായ പരീക്ഷകളുടെ ലിസ്റ്റിൽ നിന്ന് നിങ്ങൾ
-                എഴുതുന്നത് കൃത്യമായി തെരഞ്ഞെടുക്കണം.
-              </p>
-              <p>
-                3. റഗുലർ വിഭാഗത്തിൽ ഉള്ളവർ തങ്ങൾ പഠിക്കുന്ന സെന്ററിന്റെ പേര് Study
-                Centre ഓപ്ഷനിലെ ലിസ്റ്റിൽ നിന്ന് തെരഞ്ഞെടുക്കുക. അഫിലിയേഷൻ നമ്പറും
-                ചേർക്കണം.
-              </p>
-              <p>
-                4. നിങ്ങൾ പഠിക്കുന്ന പ്രാദേശിക സെന്ററിന്റെ പേര് ലിസ്റ്റിൽ ഇല്ലെങ്കിൽ
-                Area QSC കോഡിനേറ്ററെ അറിയിക്കേണ്ടതാണ്. അവർ മുഖേന അഫിലിയേഷൻ
-                വിവരങ്ങൾ ലഭ്യമാകുന്നതാണ്.
-              </p>
-              <p>
-                5. രജിസ്ട്രേഷൻ ഫീസ് ഏത് വിഭാഗത്തിലാണോ ബാധകമാകുന്നത്, ആ തുക
-                നിർദേശിച്ച നമ്പറിലേക്ക് അടച്ച ശേഷം ഗൂഗിൾ പേ ചെയ്ത നമ്പർ തന്നെയാണ്
-                ഫോമിൽ നൽകേണ്ടത്.
-              </p>
+              {examInstructionText.heading && <h3>{examInstructionText.heading}</h3>}
+              {examInstructionText.intro && <p className="exam-instructions-text">{examInstructionText.intro}</p>}
+              {examInstructionText.items
+                .filter((item) => item.trim())
+                .map((item, index) => (
+                  <p key={index} className="exam-instructions-text">
+                    {index + 1}. {item}
+                  </p>
+                ))}
               <button className="landing-help-close" onClick={toggleHelpPopup}>
                 Close
               </button>

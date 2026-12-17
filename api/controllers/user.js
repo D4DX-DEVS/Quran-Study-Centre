@@ -337,6 +337,56 @@ exports.addDistrictAdmin = async (req, res) => {
 };
 
 // GET DISTRICT ADMIN
+// The app's password rule (the "password" validation of the shared form, also used by
+// Reset Password): 8+ characters with an uppercase letter, a lowercase letter, a number
+// and one of @ $ ! % * ? &.
+const PASSWORD_RULE = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$.!%*?&]{8,}$/;
+
+// @desc    Edit a District Admin: Email / District as before, plus an optional new password
+// @route   PUT /api/v1/user/districtAdmin   body: { id, email?, districts?, newPassword? }
+// @access  State Admin
+// A blank or missing newPassword keeps the current password. A new one is checked against
+// PASSWORD_RULE and saved through the User model, so its pre-save hook hashes it with
+// bcrypt exactly like sign-up and Reset Password, and login (matchPassword) works with it.
+// A raw `password` / `pin` in the body is never written, and no hash is returned.
+exports.updateDistrictAdmin = async (req, res) => {
+  try {
+    const { id, newPassword, password, pin, ...changes } = req.body || {};
+    if (!id || !mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, customMessage: "Invalid District Admin.", message: "Invalid District Admin." });
+    }
+    const districtType = await userTypes.findOne({ role: "District Admin" }).select("_id");
+    const target = districtType && (await User.findOne({ _id: id, userType: districtType._id }).select("_id"));
+    if (!target) {
+      return res.status(404).json({ success: false, customMessage: "District Admin not found.", message: "District Admin not found." });
+    }
+    const hasNewPassword = typeof newPassword === "string" && newPassword.length > 0;
+    if (hasNewPassword && !PASSWORD_RULE.test(newPassword)) {
+      const message = "The new password needs at least 8 characters, with an uppercase letter, a lowercase letter, a number and one of @ $ ! % * ? &.";
+      return res.status(400).json({ success: false, customMessage: message, message });
+    }
+
+    // Email / District: saved the same way as before.
+    let response = null;
+    if (Object.keys(changes).length > 0) {
+      response = await User.findByIdAndUpdate(id, changes);
+    }
+    if (hasNewPassword) {
+      const user = await User.findById(id).select("+password");
+      user.password = newPassword;
+      await user.save({ validateModifiedOnly: true });
+    }
+    res.status(200).json({
+      success: true,
+      message: hasNewPassword ? "updated specific user and password" : "updated specific user ",
+      response: response || (await User.findById(id)),
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ success: false, customMessage: "Could not update the District Admin. Please try again.", message: err.toString() });
+  }
+};
+
 exports.getDistrictAdmin = async (req, res) => {
   try {
     const { id, skip, limit, searchkey } = req.query;

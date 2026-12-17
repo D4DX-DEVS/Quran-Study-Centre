@@ -62,6 +62,21 @@ const DistrictAdmin = (props) => {
       update: false,
     },
     {
+      // Edit only: leave blank to keep the current password. A new one is checked with the
+      // app's password rule and hashed by the server like every other password.
+      type: "password",
+      placeholder: "Leave blank to keep the current password",
+      name: "newPassword",
+      validation: "password",
+      default: "",
+      label: "New Password",
+      sublabel: "Optional",
+      required: false,
+      view: false,
+      add: false,
+      update: true,
+    },
+    {
       type: "select",
       apiType: "API",
       selectApi: "district/select",

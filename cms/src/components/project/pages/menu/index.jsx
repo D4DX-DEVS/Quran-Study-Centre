@@ -5,6 +5,8 @@ import { Container } from "../../../core/layout/styels";
 import styled from "styled-components";
 import { AddButton } from "../../../core/list/styles";
 import { Button as FormButton } from "../../../core/input/styles";
+import PopupView from "../../../core/popupview";
+import AccessPanel from "./accessPanel";
 
 // QSC navy for the Menu page's primary actions, including the "+ Menu Role / + Sub Menu /
 // + Pages ..." buttons in the detail panel (same scoped approach as the Exams, Registered
@@ -43,6 +45,9 @@ const Menu = (props) => {
   useEffect(() => {
     document.title = `Menu - EventHex Portal`;
   }, []);
+
+  // Settings -> Menu -> Access: one screen to switch a page and its sub-menus On/Off per role.
+  const [accessMenu, setAccessMenu] = useState(null);
 
   const [attributes] = useState([
     {
@@ -376,78 +381,16 @@ const Menu = (props) => {
     },
   ]);
 
-  const [itemPages] = useState([
-    {
-      type: "text",
-      placeholder: "Title",
-      name: "title",
-      validation: "",
-      default: "",
-      tag: false,
-      label: "Title",
-      required: true,
-      view: true,
-      add: true,
-      update: true,
-    },
-    {
-      type: "text",
-      placeholder: "Key",
-      name: "key",
-      validation: "",
-      default: "",
-      label: "Key",
-      tag: true,
-      required: true,
-      view: true,
-      add: true,
-      update: true,
-    },
-  ]);
-
-  // const [itemPagesRole] = useState([
-  //   {
-  //     type: "text",
-  //     placeholder: "Pages",
-  //     name: "pages",
-  //     validation: "",
-  //     default: "",
-  //     tag: true,
-  //     label: "Pages",
-  //     required: true,
-  //     view: true,
-  //     add: true,
-  //     update: true,
-  //   },
-  //   {
-  //     type: "text",
-  //     placeholder: "Permission",
-  //     name: "permission",
-  //     validation: "",
-  //     default: "",
-  //     label: "Permission",
-  //     tag: true,
-  //     required: true,
-  //     view: true,
-  //     add: true,
-  //     update: true,
-  //   },
-  //   {
-  //     type: "text",
-  //     placeholder: "Role",
-  //     name: "role",
-  //     validation: "",
-  //     default: "",
-  //     label: "Role",
-  //     tag: true,
-  //     required: true,
-  //     view: true,
-  //     add: true,
-  //     update: true,
-  //   },
-  // ]);
-
+  // "Pages" / "Pages Role" were removed: they called an item-pages API that does not exist.
   const [actions] = useState([
+    {
+      element: "button",
+      type: "callback",
+      id: "menu-access",
+      icon: "checked",
+      title: "Access",
+      callback: (item, data) => setAccessMenu(data),
+    },
     {
       element: "button",
       type: "subList",
@@ -509,58 +452,21 @@ const Menu = (props) => {
         customClass: "medium",
       },
     },
-    {
-      element: "button",
-      type: "subList",
-      id: "item-pages",
-      title: "Pages",
-      icon: "item-pages",
-      attributes: itemPages,
-      params: {
-        api: `item-pages`,
-        parentReference: "menu",
-        itemTitle: {
-          name: "title",
-          type: "text",
-          collection: "",
-        },
-        shortName: "Pages",
-        addPrivilege: true,
-        delPrivilege: true,
-        updatePrivilege: true,
-        customClass: "medium",
-        viewMode: "table",
-        actions: [
-          {
-            element: "button",
-            type: "subList",
-            id: "item-pages-role",
-            title: "Pages Role",
-            attributes: menuRole,
-            params: {
-              api: `item-pages-role`,
-              parentReference: "pages",
-              itemTitle: {
-                name: "roleDisplayName",
-                type: "text",
-                collection: "userType",
-              },
-              shortName: "Pages Role",
-              addPrivilege: true,
-              delPrivilege: true,
-              updatePrivilege: true,
-              customClass: "medium",
-            },
-          },
-        ],
-      },
-    },
   ]);
   // Use the useTranslation hook from react-i18next to handle translations
   // const parkingDuration = totalDuration > 120 ? (days > 0 ? days + `d, ` : ``) + (hours > 0 ? hours + `h, ` : ``) + (minutes + t("m")) : totalDuration.toFixed(0) + ` ` + t("minutes");
   return (
     <MenuContainer className="noshadow">
       <ListTable actions={actions} api={`menu`} itemTitle={{ name: "label", type: "text", collection: "" }} shortName={`Menu`} formMode={`double`} surfaceTheme={"district"} {...props} attributes={attributes}></ListTable>
+      {accessMenu && (
+        <PopupView
+          popupData={<AccessPanel menu={accessMenu} currentRoleId={String(props.user?.userType?._id || props.user?.userType || "")} setMessage={props.setMessage} />}
+          closeModal={() => setAccessMenu(null)}
+          itemTitle={{ name: "title", type: "text", collection: "" }}
+          openData={{ data: { _id: `access-${accessMenu._id}`, title: `Access — ${accessMenu.label}` } }}
+          customClass={"medium"}
+        ></PopupView>
+      )}
     </MenuContainer>
   );
 };

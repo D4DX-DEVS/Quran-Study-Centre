@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   BookOpen,
   Building2,
+  ChevronDown,
+  ChevronUp,
   ClipboardCheck,
   ClipboardList,
   Download,
@@ -14,9 +16,12 @@ import {
   ImagePlus,
   Info,
   Library,
+  ListOrdered,
   Mail,
   Phone,
+  Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Sparkles,
   Ticket,
@@ -28,7 +33,7 @@ import Layout from "../../../core/layout";
 import { confirmDialog } from "../../../core/confirm";
 import { Container } from "../../../core/layout/styels";
 import { deleteData, getData, postData, putData } from "../../../../backend/api";
-import { normalizeLandingSettings } from "../../../public/landing/defaults";
+import { EXAM_INSTRUCTIONS_DEFAULTS, normalizeLandingSettings } from "../../../public/landing/defaults";
 import { useSettingsVersion } from "../../liveSync";
 
 // FR-11: navy Save buttons (#294A96 base, #223D7B hover/focus, #1B3164 pressed
@@ -147,6 +152,26 @@ const EMPTY_ABOUT_FORM = {
 };
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
+
+// Item 2: the sections of this page, in order, for the jump bar at the top.
+const PAGE_SECTIONS = [
+  { id: "lps-hero", label: "Welcome hero" },
+  { id: "lps-about", label: "About & banners" },
+  { id: "lps-actions", label: "Quick actions" },
+  { id: "lps-instructions", label: "Exam Instructions" },
+  { id: "lps-homepage", label: "Homepage highlights" },
+  { id: "lps-footer", label: "Footer" },
+  { id: "lps-snapshot", label: "Public snapshot" },
+];
+
+const MAX_INSTRUCTION_ITEMS = 50;
+
+// Exam instructions as they are saved: trimmed, with empty points left out.
+const cleanExamInstructions = (value = {}) => ({
+  heading: (value.heading || "").trim(),
+  intro: (value.intro || "").trim(),
+  items: (value.items || []).map((item) => (item || "").trim()).filter(Boolean),
+});
 
 // Homepage story gallery rules — same limits the image uploader states elsewhere
 // in the admin (JPG, JPEG, PNG, GIF, WEBP, up to 5MB) and the API enforces.
@@ -331,6 +356,61 @@ const FloatingMenuSettings = (props) => {
         itemIndex === index ? { ...item, [key]: value } : item
       ),
     }));
+
+  // Item 2: Exam Instructions text (heading, intro and numbered points).
+  const updateInstructions = (key, value) =>
+    setValues((current) => ({
+      ...current,
+      examInstructions: { ...current.examInstructions, [key]: value },
+    }));
+
+  const updateInstructionItem = (index, value) =>
+    setValues((current) => ({
+      ...current,
+      examInstructions: {
+        ...current.examInstructions,
+        items: current.examInstructions.items.map((item, itemIndex) => (itemIndex === index ? value : item)),
+      },
+    }));
+
+  const addInstructionItem = () =>
+    setValues((current) =>
+      current.examInstructions.items.length >= MAX_INSTRUCTION_ITEMS
+        ? current
+        : {
+            ...current,
+            examInstructions: { ...current.examInstructions, items: [...current.examInstructions.items, ""] },
+          }
+    );
+
+  const removeInstructionItem = (index) =>
+    setValues((current) => ({
+      ...current,
+      examInstructions: {
+        ...current.examInstructions,
+        items: current.examInstructions.items.filter((_, itemIndex) => itemIndex !== index),
+      },
+    }));
+
+  const moveInstructionItem = (index, step) =>
+    setValues((current) => {
+      const items = [...current.examInstructions.items];
+      const target = index + step;
+      if (target < 0 || target >= items.length) return current;
+      [items[index], items[target]] = [items[target], items[index]];
+      return { ...current, examInstructions: { ...current.examInstructions, items } };
+    });
+
+  const restoreDefaultInstructions = async () => {
+    const ok = await confirmDialog({
+      message: "Replace the instructions below with the original built-in text? This only changes the page until you save.",
+      confirmLabel: "Use original text",
+    });
+    if (!ok) return;
+    setValues((current) => ({ ...current, examInstructions: clone(EXAM_INSTRUCTIONS_DEFAULTS) }));
+  };
+
+  const scrollToSection = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const enabledCount = useMemo(
     () => MENU_ITEMS.filter((item) => values[item.key]).length,
@@ -566,8 +646,19 @@ const FloatingMenuSettings = (props) => {
         }
       }
 
+      const instructions = cleanExamInstructions(values.examInstructions);
+      if (values.examInstruction && !instructions.heading && !instructions.intro && !instructions.items.length) {
+        props.setMessage?.({
+          type: 1,
+          content: "Exam Instructions is switched on but has no text. Add the instructions, or switch Exam Instructions off.",
+          proceed: "Okay",
+        });
+        return;
+      }
+
       if (JSON.stringify(values) !== JSON.stringify(initialValues) || !settingsRecordId) {
         const payload = clone(values);
+        payload.examInstructions = instructions;
         const settingsResponse = settingsRecordId
           ? await putData({ id: settingsRecordId, ...payload }, "floating-menu-settings")
           : await postData(payload, "floating-menu-settings");
@@ -618,10 +709,8 @@ const FloatingMenuSettings = (props) => {
               Landing Page Settings
             </h1>
             <p className="text-sm text-slate-500 max-w-3xl mt-1 leading-6">
-              Manage the full public landing experience from one place: About
-              page content, home banners, footer details, quick actions and the
-              approved public snapshot. Nothing on the public side needs a
-              separate settings page anymore.
+              Everything the public website shows, in one place. Change what you
+              need, then press Save all changes.
             </p>
           </div>
 
@@ -715,6 +804,19 @@ const FloatingMenuSettings = (props) => {
           </div>
         </div>
 
+        <nav aria-label="Landing Page Settings sections" className="flex flex-wrap gap-2 mb-5">
+          {PAGE_SECTIONS.map((section) => (
+            <button
+              key={section.id}
+              type="button"
+              onClick={() => scrollToSection(section.id)}
+              className="px-3 py-1.5 text-xs font-medium rounded-full border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-800"
+            >
+              {section.label}
+            </button>
+          ))}
+        </nav>
+
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
           <div className="space-y-6">
             {duplicateCount > 0 && (
@@ -738,6 +840,7 @@ const FloatingMenuSettings = (props) => {
             )}
 
             <SectionCard
+              id="lps-hero"
               title="Welcome hero (top of homepage)"
               description="The very first section visitors see. Just one full-width image — no headline or description."
             >
@@ -762,6 +865,7 @@ const FloatingMenuSettings = (props) => {
             </SectionCard>
 
             <SectionCard
+              id="lps-about"
               title="About page and landing banners"
               description="This single content block powers the public /about-us page, landing headline, homepage banners and footer contact details."
             >
@@ -911,12 +1015,13 @@ const FloatingMenuSettings = (props) => {
             </SectionCard>
 
             <SectionCard
+              id="lps-actions"
               title="Quick action visibility"
-              description="These toggles decide which public actions are available from the landing page. The old Floating Menu Settings screen now lives here."
+              description="Switch each public action on or off for the website."
             >
-              <div className="space-y-3">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 {loading ? (
-                  <div className="p-10 text-center text-sm text-slate-500 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="lg:col-span-2 p-10 text-center text-sm text-slate-500 bg-slate-50 rounded-lg border border-slate-200">
                     Loading settings…
                   </div>
                 ) : (
@@ -926,14 +1031,14 @@ const FloatingMenuSettings = (props) => {
                     return (
                       <label
                         key={item.key}
-                        className={`flex items-start gap-4 p-4 bg-white rounded-lg border transition cursor-pointer ${
+                        className={`flex items-start gap-3 p-3 bg-white rounded-lg border transition cursor-pointer ${
                           enabled
                             ? "border-indigo-200 shadow-sm"
                             : "border-slate-200 hover:border-slate-300"
                         }`}
                       >
                         <span
-                          className={`flex items-center justify-center w-10 h-10 rounded-lg ring-1 shrink-0 ${item.tone}`}
+                          className={`flex items-center justify-center w-9 h-9 rounded-lg ring-1 shrink-0 ${item.tone}`}
                         >
                           <Icon size={18} />
                         </span>
@@ -970,10 +1075,132 @@ const FloatingMenuSettings = (props) => {
             </SectionCard>
 
             <SectionCard
-              title="Landing copy"
-              description="Every supporting text shown on the public landing page can be edited here."
+              id="lps-instructions"
+              title="Exam Instructions"
+              description="The instructions candidates read before registering. They open from the Instructions button on the website when the Exam Instructions action above is switched on."
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div
+                className={`flex flex-wrap items-center gap-2 mb-4 px-3 py-2 rounded-lg text-sm ring-1 ${
+                  values.examInstruction
+                    ? "bg-emerald-50 text-emerald-700 ring-emerald-100"
+                    : "bg-slate-50 text-slate-600 ring-slate-200"
+                }`}
+              >
+                {values.examInstruction ? <Eye size={14} /> : <EyeOff size={14} />}
+                <span className="flex-1 min-w-[200px]">
+                  {values.examInstruction
+                    ? "Shown on the website."
+                    : "Hidden on the website. Switch on Exam Instructions under Quick action visibility to show it."}
+                </span>
+                <button
+                  type="button"
+                  onClick={restoreDefaultInstructions}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  <RotateCcw size={13} />
+                  Use original text
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <TextField
+                  label="Heading"
+                  value={values.examInstructions.heading}
+                  onChange={(value) => updateInstructions("heading", value)}
+                  placeholder="e.g. നിര്‍ദ്ദേശങ്ങള്‍"
+                />
+                <TextAreaField
+                  label="Introduction (shown above the numbered points)"
+                  value={values.examInstructions.intro}
+                  onChange={(value) => updateInstructions("intro", value)}
+                />
+
+                <div>
+                  <div className="flex items-center justify-between gap-3 mb-2">
+                    <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                      <ListOrdered size={15} />
+                      Instructions ({values.examInstructions.items.length})
+                    </span>
+                  </div>
+
+                  {values.examInstructions.items.length === 0 ? (
+                    <div className="p-6 text-center text-sm text-slate-500 bg-slate-50 rounded-lg border border-dashed border-slate-300">
+                      No instructions yet. Add the first one below.
+                    </div>
+                  ) : (
+                    <ol className="space-y-3">
+                      {values.examInstructions.items.map((item, index) => (
+                        <li key={`instruction-${index}`} className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                          <span className="mt-2 flex items-center justify-center w-7 h-7 rounded-full bg-white ring-1 ring-slate-200 text-xs font-semibold text-slate-600 shrink-0">
+                            {index + 1}
+                          </span>
+                          <textarea
+                            aria-label={`Instruction ${index + 1}`}
+                            value={item}
+                            onChange={(event) => updateInstructionItem(index, event.target.value)}
+                            rows={2}
+                            placeholder="Type the instruction…"
+                            className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-200 resize-y leading-relaxed"
+                          />
+                          <div className="flex flex-col gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => moveInstructionItem(index, -1)}
+                              disabled={index === 0}
+                              aria-label={`Move instruction ${index + 1} up`}
+                              title="Move up"
+                              className="p-1.5 rounded border border-slate-200 bg-white text-slate-500 hover:text-slate-800 disabled:opacity-40"
+                            >
+                              <ChevronUp size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveInstructionItem(index, 1)}
+                              disabled={index === values.examInstructions.items.length - 1}
+                              aria-label={`Move instruction ${index + 1} down`}
+                              title="Move down"
+                              className="p-1.5 rounded border border-slate-200 bg-white text-slate-500 hover:text-slate-800 disabled:opacity-40"
+                            >
+                              <ChevronDown size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeInstructionItem(index)}
+                              aria-label={`Remove instruction ${index + 1}`}
+                              title="Remove"
+                              className="p-1.5 rounded border border-slate-200 bg-white text-red-600 hover:bg-red-50"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={addInstructionItem}
+                    disabled={loading || values.examInstructions.items.length >= MAX_INSTRUCTION_ITEMS}
+                    className={`mt-3 inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md shadow-sm enabled:active:shadow-none ${NAVY_SAVE_BTN}`}
+                  >
+                    <Plus size={14} />
+                    Add instruction
+                  </button>
+                  <p className="text-xs text-slate-500 mt-2">
+                    Points are numbered automatically on the website. Empty points are left out when you save.
+                  </p>
+                </div>
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              id="lps-homepage"
+              title="Homepage highlights"
+              description="The short label, story badge and the four numbers shown near the top of the homepage."
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <TextField
                   label="Hero eyebrow"
                   value={values.copy.heroEyebrow}
@@ -984,69 +1211,7 @@ const FloatingMenuSettings = (props) => {
                   value={values.copy.heroStoryBadge}
                   onChange={(value) => updateCopy("heroStoryBadge", value)}
                 />
-                <TextField
-                  label="Quick access kicker"
-                  value={values.copy.quickAccessKicker}
-                  onChange={(value) => updateCopy("quickAccessKicker", value)}
-                />
-                <TextAreaField
-                  label="Quick access title"
-                  value={values.copy.quickAccessTitle}
-                  onChange={(value) => updateCopy("quickAccessTitle", value)}
-                />
-                <TextAreaField
-                  label="Quick access description"
-                  value={values.copy.quickAccessDescription}
-                  onChange={(value) => updateCopy("quickAccessDescription", value)}
-                />
-                <TextAreaField
-                  label="Admin note"
-                  value={values.copy.adminNote}
-                  onChange={(value) => updateCopy("adminNote", value)}
-                />
               </div>
-            </SectionCard>
-
-            <SectionCard
-              title="Footer copy"
-              description="Copyright line, powered-by branding and section labels shown in the public footer."
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <TextField
-                  label="Copyright text"
-                  value={values.copy.copyrightText}
-                  onChange={(value) => updateCopy("copyrightText", value)}
-                  placeholder="Use {year} for the current year."
-                />
-                <TextField
-                  label="Powered-by text"
-                  value={values.copy.poweredByText}
-                  onChange={(value) => updateCopy("poweredByText", value)}
-                  placeholder="Brand name shown after 'Powered by'. Leave empty to hide."
-                />
-                <TextField
-                  label="Powered-by URL"
-                  value={values.copy.poweredByUrl}
-                  onChange={(value) => updateCopy("poweredByUrl", value)}
-                  placeholder="https://d4dx.co/"
-                />
-                <TextField
-                  label="Footer links label"
-                  value={values.copy.footerLinksLabel}
-                  onChange={(value) => updateCopy("footerLinksLabel", value)}
-                />
-                <TextField
-                  label="Footer contact label"
-                  value={values.copy.footerContactLabel}
-                  onChange={(value) => updateCopy("footerContactLabel", value)}
-                />
-              </div>
-            </SectionCard>
-
-            <SectionCard
-              title="Hero highlights"
-              description="These four compact numbers appear near the top of the landing page. Enter any approved public values here."
-            >
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                 {values.heroStats.map((item, index) => (
                   <div
@@ -1072,6 +1237,32 @@ const FloatingMenuSettings = (props) => {
             </SectionCard>
 
             <SectionCard
+              id="lps-footer"
+              title="Footer copy"
+              description="Copyright line and section labels shown in the public footer."
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <TextField
+                  label="Copyright text"
+                  value={values.copy.copyrightText}
+                  onChange={(value) => updateCopy("copyrightText", value)}
+                  placeholder="Use {year} for the current year."
+                />
+                <TextField
+                  label="Footer links label"
+                  value={values.copy.footerLinksLabel}
+                  onChange={(value) => updateCopy("footerLinksLabel", value)}
+                />
+                <TextField
+                  label="Footer contact label"
+                  value={values.copy.footerContactLabel}
+                  onChange={(value) => updateCopy("footerContactLabel", value)}
+                />
+              </div>
+            </SectionCard>
+
+            <SectionCard
+              id="lps-snapshot"
               title="Public snapshot"
               description="This section replaces the old live district breakdown. Only state-level, admin-managed numbers should be shown here."
             >
@@ -1220,8 +1411,8 @@ const inputCls =
   "w-full px-3 py-2 text-sm rounded-md border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400";
 const textareaCls = `${inputCls} resize-y min-h-[96px] leading-relaxed`;
 
-const SectionCard = ({ title, description, children }) => (
-  <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+const SectionCard = ({ id, title, description, children }) => (
+  <section id={id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm scroll-mt-4">
     <div className="mb-4">
       <h2 className="text-lg font-semibold text-slate-800">{title}</h2>
       <p className="text-sm text-slate-500 mt-1 leading-6">{description}</p>

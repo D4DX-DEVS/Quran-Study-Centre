@@ -9,8 +9,7 @@ import { reveal } from "./scrollReveal";
 import { usePageSeo } from "../../../utils/seo";
 import { EXAM_CATEGORIES, MODEL_PAPER_KINDS } from "./examCategories";
 import { useSettingsVersion } from "../../project/liveSync";
-
-const CDN = import.meta.env.VITE_APP_CDN || "";
+import { downloadModelPaper, modelPaperFileName, modelPaperUrl } from "./modelPaperDownload";
 
 const Intro = styled.section`
   padding: var(--landing-page-pad-top) 0 4px;
@@ -324,10 +323,16 @@ const ModelQuestionsPage = (props) => {
                             files.map((file) => (
                               <FileLink
                                 key={file._id}
-                                href={CDN + file.attachment}
+                                href={modelPaperUrl(file)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                download={CDN + file.attachment}
+                                download={modelPaperFileName(file)}
+                                onClick={(event) => {
+                                  // Ctrl / Cmd / Shift / middle click still open the file in a new tab.
+                                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                  event.preventDefault();
+                                  downloadModelPaper(file);
+                                }}
                                 aria-label={`Download ${kind} - ${exam} ${year}`}
                               >
                                 <Download size={15} aria-hidden="true" />

@@ -13,6 +13,7 @@ const {
   getEventAdmin,
   getDistrictAdmin,
   addDistrictAdmin,
+  updateDistrictAdmin,
 } = require("../controllers/user");
 // middleware
 const { protect, authorize } = require("../middleware/auth");
@@ -63,7 +64,8 @@ router
   .route("/districtAdmin")
   .post(addDistrictAdmin)
   .get(reqFilter, getDistrictAdmin)
-  .put(updateUser)
+  // Editing a District Admin (Email, District, optional new password): State Admin only.
+  .put(protect, authorize("Admin"), updateDistrictAdmin)
   .delete(protect, deleteUser);
 
 router.get("/select", reqFilter, select);

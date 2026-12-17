@@ -12,18 +12,23 @@ import styled from "styled-components";
 
 // QSC navy for this page's primary "Download" action while it is enabled (same
 // scoped approach as the Exams, Hall Ticket, Centre Affiliation and Menu pages).
-// The disabled state (no district selected) keeps its original faded look;
-// nothing outside this page changes.
+// With no district selected the button keeps its original faded look, but stays
+// clickable so it can say a district is needed (it used to be disabled, so a
+// click did nothing). While the file is generated it is disabled.
+// Nothing outside this page changes.
 const ATTENDANCE_PRIMARY = "#294A96";
 const ATTENDANCE_PRIMARY_HOVER = "#223D7B";
 
 const AttendanceContainer = styled(Container)`
-  button.attendance-download:not(:disabled) {
+  button.attendance-download:not(:disabled):not(.needs-district) {
     background-color: ${ATTENDANCE_PRIMARY};
     color: #fff;
   }
-  button.attendance-download:not(:disabled):hover {
+  button.attendance-download:not(:disabled):not(.needs-district):hover {
     background-color: ${ATTENDANCE_PRIMARY_HOVER};
+  }
+  button.attendance-download.needs-district {
+    opacity: 0.5;
   }
 `;
 
@@ -91,16 +96,34 @@ const ExamCenterAttendance = (props) => {
 
       const zip = new JSZip();
 
-      // Filter data to only include the selected district, and (if picked)
-      // the selected area. With the study-centre-as-exam-centre model,
-      // `item.district` is the student's home district (= exam district).
-      // Legacy outside-centre records may still carry `examDistrict`.
+      // Keep only the rows the table is showing: the selected district, and any
+      // Area, Exam Center, Exam Name, Mode of Study or Gender filter that is set
+      // (matched the same way the table's list API matches them). With the
+      // study-centre-as-exam-centre model, `item.district` is the student's home
+      // district (= exam district). Legacy outside-centre records may still carry
+      // `examDistrict`.
+      const { centerRegistration: centreFilter, nameOfExamAppearingNow: examFilter, status: modeFilter, gender: genderFilter } = currentFilterRef.current;
+      const idOf = (ref) => String(ref?._id ?? ref ?? "");
       const filteredData = data.filter((item) => {
         const districtMatch = item.district?._id ? item.district._id === selectedDistrict : item.examDistrict?._id === selectedDistrict;
         if (!districtMatch) return false;
-        if (selectedArea) return item.area?._id === selectedArea;
+        if (selectedArea && item.area?._id !== selectedArea) return false;
+        // A student's exam-day venue is assignedExamCenter, defaulting to their study centre.
+        if (centreFilter && idOf(item.centerRegistration) !== String(centreFilter) && idOf(item.assignedExamCenter) !== String(centreFilter)) return false;
+        if (examFilter && idOf(item.nameOfExamAppearingNow) !== String(examFilter)) return false;
+        if (modeFilter && item.status !== modeFilter) return false;
+        if (genderFilter && item.gender !== genderFilter) return false;
         return true;
       });
+
+      if (filteredData.length === 0) {
+        props.setMessage({
+          type: 1,
+          content: "No attendance data matches the selected filters",
+          proceed: "Okay",
+        });
+        return;
+      }
 
       const groupedData = groupDataByDistrictAreaCenter(filteredData);
 
@@ -309,7 +332,13 @@ const ExamCenterAttendance = (props) => {
           <h6 className="text-2xl font-bold">Exam Center Attendance</h6>
           <div className="flex items-center gap-4">
             {props.exportPrivilege && (
-              <button onClick={downloadDistrictWiseData} disabled={loading || !selectedDistrict} className="attendance-download flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
+              <button
+                onClick={downloadDistrictWiseData}
+                disabled={loading}
+                aria-busy={loading}
+                title={selectedDistrict ? "Download the attendance sheets (Excel and PDF) for the current filters" : "Select a district to download its attendance sheets"}
+                className={`attendance-download${selectedDistrict ? "" : " needs-district"} flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed`}
+              >
                 <Download size={16} />
                 {loading ? "Generating..." : "Download"}
               </button>
