@@ -79,10 +79,9 @@ export default {
    "key": {
     "t": "String",
     "required": true,
-    "enum": [
-     "aayath-darse-quran",
-     "qspot"
-    ]
+    "trim": true,
+    "maxlength": 60,
+    "match": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
    },
    "link": {
     "t": "String",
@@ -1031,6 +1030,31 @@ export default {
     "t": "Array",
     "of": "String",
     "default": []
+   },
+   "alliedInitiatives": {
+    "t": "Array",
+    "of": "Object"
+   },
+   "alliedInitiatives.key": {
+    "t": "String",
+    "required": true,
+    "trim": true,
+    "maxlength": 60,
+    "inArr": true
+   },
+   "alliedInitiatives.name": {
+    "t": "String",
+    "required": true,
+    "trim": true,
+    "maxlength": 80,
+    "inArr": true
+   },
+   "alliedInitiatives.description": {
+    "t": "String",
+    "default": "",
+    "trim": true,
+    "maxlength": 600,
+    "inArr": true
    },
    "copy.heroEyebrow": {
     "t": "String",

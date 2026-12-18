@@ -7,6 +7,7 @@ import bcrypt from "bcryptjs";
 import { ValidationError } from "./cast.js";
 import { computeExamSortOrder, computeExamStageDigit } from "../utils/examLevelOrder.js";
 import { MOBILE_YEAR_KEY_FIELD, normalizeMobile, mobileYearKey, registrationYear } from "../utils/mobileNumber.js";
+import { BUILT_IN_KEYS, INITIATIVE_KEY_REGEX, MAX_CONFIGURED_INITIATIVES, INITIATIVE_NAME_MAX, INITIATIVE_DESCRIPTION_MAX } from "../utils/alliedInitiatives.js";
 
 const DISTRICT_PREFIXES = {
   THIRUVANANTHAPURAM: "TVM", KOLLAM: "KLM", PATHANAMTHITTA: "PTA", ALAPPUZHA: "ALP", KOTTAYAM: "KTM",
@@ -20,7 +21,39 @@ const splitExamType = (examType) => {
   return { examName: parts[0]?.trim() || "", examSyllabus: parts[1]?.trim() || "" };
 };
 
+// FR-09: the checks Mongoose runs on FloatingSettings.alliedInitiatives (custom validators and
+// rules on array items, which the generated schema does not check), with its trimming.
+const checkAlliedInitiatives = (items) => {
+  if (items === undefined || items === null) return;
+  if (!Array.isArray(items)) throw new ValidationError({ alliedInitiatives: "Allied initiatives must be a list." });
+  const errors = {};
+  items.forEach((item, i) => {
+    const at = `alliedInitiatives.${i}`;
+    if (!item || typeof item !== "object") return void (errors[at] = "Allied initiative is not valid.");
+    for (const f of ["key", "name", "description"]) if (typeof item[f] === "string") item[f] = item[f].trim();
+    item.description ??= "";
+    if (!item.key) errors[`${at}.key`] = "Allied initiative key is required";
+    else if (String(item.key).length > 60 || !INITIATIVE_KEY_REGEX.test(item.key) || BUILT_IN_KEYS.has(item.key)) errors[`${at}.key`] = "Allied initiative key is not valid.";
+    if (!item.name) errors[`${at}.name`] = "Allied initiative name is required";
+    else if (String(item.name).length > INITIATIVE_NAME_MAX) errors[`${at}.name`] = `Allied initiative name must be ${INITIATIVE_NAME_MAX} characters or fewer`;
+    if (String(item.description).length > INITIATIVE_DESCRIPTION_MAX) errors[`${at}.description`] = `Allied initiative description must be ${INITIATIVE_DESCRIPTION_MAX} characters or fewer`;
+  });
+  if (items.length > MAX_CONFIGURED_INITIATIVES || new Set(items.map((item) => item?.key)).size !== items.length) {
+    errors.alliedInitiatives = `Allied initiatives: at most ${MAX_CONFIGURED_INITIATIVES}, each with its own key.`;
+  }
+  if (Object.keys(errors).length) throw new ValidationError(errors);
+};
+
 export const hooks = {
+  FloatingSettings: {
+    beforeSave(doc) {
+      checkAlliedInitiatives(doc.alliedInitiatives);
+    },
+    beforeUpdate(filter, update) {
+      checkAlliedInitiatives(update.$set && "alliedInitiatives" in update.$set ? update.$set.alliedInitiatives : update.alliedInitiatives);
+    },
+  },
+
   User: {
     async beforeSave(doc, { prev, models }) {
       if (!prev || prev.email !== doc.email) {

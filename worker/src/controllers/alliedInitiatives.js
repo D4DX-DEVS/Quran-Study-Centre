@@ -1,16 +1,26 @@
 import { M } from "../context.js";
+import { BUILT_IN_INITIATIVES, configuredInitiatives } from "../utils/alliedInitiatives.js";
 
-// FR-09 — QSC's allied initiatives. The list itself is fixed; the State Admin
-// manages each one's coordinators (name + mobile) and web link.
-const INITIATIVES = [
-  { key: "aayath-darse-quran", name: "Aayath Darse Quran", defaultLink: "https://www.youtube.com/@aayathdarsequran" },
-  { key: "qspot", name: "QSPOT", defaultLink: "" },
-];
+// FR-09 — QSC's allied initiatives: the two built-in ones, then those defined in
+// Landing Page Settings. The State Admin manages each one's coordinators
+// (name + mobile) and web link here.
 const MAX_COORDINATORS = 20;
+
+// Built-ins first, in their fixed order, then Landing Page Settings' list in its
+// own order. Same settings record the public site reads (the first one).
+const listInitiatives = async () => {
+  const settings = await M.FloatingSettings.findOne({}, { alliedInitiatives: 1 }).lean();
+  return [
+    ...BUILT_IN_INITIATIVES.map((def) => ({ ...def, description: "", builtIn: true })),
+    ...configuredInitiatives(settings?.alliedInitiatives).map((def) => ({ ...def, builtIn: false })),
+  ];
+};
 
 const present = (def, doc) => ({
   key: def.key,
   name: def.name,
+  description: def.description || "",
+  builtIn: def.builtIn,
   link: doc ? doc.link || "" : def.defaultLink,
   coordinators: (doc?.coordinators || []).map((c) => ({ _id: c._id, name: c.name, phone: c.phone })),
   updatedAt: doc?.updatedAt || null,
@@ -21,9 +31,10 @@ const present = (def, doc) => ({
 // @access   public
 export const getAlliedInitiatives = async (req, res) => {
   try {
-    const docs = await M.AlliedInitiative.find({ key: { $in: INITIATIVES.map((i) => i.key) } }).lean();
+    const initiatives = await listInitiatives();
+    const docs = await M.AlliedInitiative.find({ key: { $in: initiatives.map((i) => i.key) } }).lean();
     const byKey = new Map(docs.map((d) => [d.key, d]));
-    res.status(200).json({ success: true, response: INITIATIVES.map((def) => present(def, byKey.get(def.key))) });
+    res.status(200).json({ success: true, response: initiatives.map((def) => present(def, byKey.get(def.key))) });
   } catch (err) {
     console.error(err);
     res.status(400).json({ success: false, message: err.message });
@@ -35,7 +46,7 @@ export const getAlliedInitiatives = async (req, res) => {
 // @access   State Admin (role "Admin")
 export const updateAlliedInitiative = async (req, res) => {
   try {
-    const def = INITIATIVES.find((i) => i.key === req.params.key);
+    const def = (await listInitiatives()).find((i) => i.key === req.params.key);
     if (!def) return res.status(404).json({ success: false, message: "Unknown initiative." });
 
     const { link = "", coordinators = [] } = req.body || {};
