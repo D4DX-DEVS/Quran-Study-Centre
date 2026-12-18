@@ -1,0 +1,35 @@
+// Rebuilt on 2026-12-17 from the live qsc-api Worker (account Islamonlive@d4dx.co's Account).
+// Bindings, vars, cron and runtime settings match the dashboard. JWT_SECRET is a secret
+// already stored on Cloudflare: it is kept across deploys and is not in this file.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "qsc-api",
+  "account_id": "11db52d533a8e831855c86597bd02144",
+  "main": "src/index.js",
+  "compatibility_date": "2025-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "workers_dev": true,
+  "rules": [
+    { "type": "Data", "globs": ["**/*.ttf", "**/*.jpg", "**/*.pdf"], "fallthrough": true }
+  ],
+  "vars": {
+    "FILE_FOLDER": "QSC",
+    "PUBLIC_API_URL": "https://qsc-api.d4dx-fatwa.workers.dev"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "qsc-db", "database_id": "abd10dfa-b4cc-4891-888f-344eb72db514" }
+  ],
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "qsc-files" }
+  ],
+  "images": { "binding": "IMAGES" },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  // The public site (cms) is served from the same Worker, as in the Nov 4 version.
+  // Build it first: cd ../cms && VITE_API=/api/v1 VITE_CDN=/files/ VITE_APP_CDN=/files/ npx vite build
+  "assets": {
+    "directory": "../cms/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/files/*", "/health"]
+  }
+}
