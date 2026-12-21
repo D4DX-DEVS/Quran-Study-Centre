@@ -1,7 +1,10 @@
-/* Home page "About QSC" band: intro + link on the left, Director's Note card
-   (arch portrait + short profile) on the right; stacked on smaller screens.
-   Navy palette only: #294A96 base, #223D7B hover, #1B3164 deep. */
+/* Home page "About QSC" band: intro + link on the left, Director card
+   (arch portrait + short profile with MORE / LESS) on the right; stacked on
+   smaller screens. Navy palette only: #294A96 base, #223D7B hover, #1B3164 deep.
+   Malayalam text uses Noto Sans Malayalam (loaded from Google Fonts in
+   index.html); English labels set their own font below. */
 .landing-about {
+  font-family: "Noto Sans Malayalam", "Noto Sans", sans-serif;
   margin-top: var(--landing-section-gap, 56px);
   padding: 72px 0;
   background: linear-gradient(180deg, #eef3fb 0%, #e6edf8 100%);
@@ -34,7 +37,7 @@
 
 .landing-about-title {
   margin: 0;
-  font-family: "Noto Sans Malayalam", sans-serif;
+  font-family: "Noto Sans Malayalam", "Noto Sans", sans-serif;
   font-size: clamp(1.6rem, 2.6vw, 2.25rem);
   font-weight: 700;
   line-height: 1.35;
@@ -43,7 +46,7 @@
 
 .landing-about-intro {
   margin: 0;
-  font-family: "Noto Sans Malayalam", sans-serif;
+  font-family: "Noto Sans Malayalam", "Noto Sans", sans-serif;
   font-size: 17px;
   line-height: 1.8;
   color: #40566b;
@@ -54,7 +57,7 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  font-family: "Noto Sans Malayalam", sans-serif;
+  font-family: "Noto Sans Malayalam", "Noto Sans", sans-serif;
   font-size: 16px;
   font-weight: 700;
   color: #294a96;
@@ -126,7 +129,7 @@
 
 .landing-about-director-name {
   margin: 0;
-  font-family: "Noto Sans Malayalam", sans-serif;
+  font-family: "Noto Sans Malayalam", "Noto Sans", sans-serif;
   font-size: 21px;
   font-weight: 700;
   line-height: 1.4;
@@ -135,10 +138,49 @@
 
 .landing-about-director-text {
   margin: 4px 0 0;
-  font-family: "Noto Sans Malayalam", sans-serif;
+  font-family: "Noto Sans Malayalam", "Noto Sans", sans-serif;
   font-size: 15px;
   line-height: 1.75;
   color: #40566b;
+}
+
+/* MORE / LESS: shows or hides the rest of the Director's profile. */
+.landing-about-director-toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 7px 16px;
+  border: 1.5px solid #294a96;
+  border-radius: 999px;
+  background: transparent;
+  color: #294a96;
+  font-family: "Inter", "Manrope", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.landing-about-director-toggle:hover {
+  background: #223d7b;
+  border-color: #223d7b;
+  color: #ffffff;
+}
+
+.landing-about-director-toggle:focus-visible {
+  outline: 3px solid rgba(41, 74, 150, 0.35);
+  outline-offset: 2px;
+}
+
+.landing-about-director-toggle-icon {
+  transition: transform 0.2s ease;
+}
+
+.landing-about-director-toggle-icon.open {
+  transform: rotate(180deg);
 }
 
 /* Below ~1100px the card's text column gets too narrow beside the photo, so
@@ -180,12 +222,18 @@
     align-items: center;
   }
 
+  .landing-about-director-toggle {
+    align-self: center;
+  }
+
   .landing-about-director-name {
     font-size: 19px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .landing-about-director-toggle,
+  .landing-about-director-toggle-icon,
   .landing-about-more,
   .landing-about-more svg {
     transition: none;

@@ -15,7 +15,8 @@
 
 .qsc-footer-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.2fr);
+  /* Brand on the left, Contact on the right with a divider before it. */
+  grid-template-columns: minmax(0, 1fr) auto;
   row-gap: 32px;
 }
 
@@ -146,7 +147,7 @@
   color: #ffffff;
 }
 
-/* Tablets: 2 x 2 (brand + Public links, then About + Contact). */
+/* Tablets: brand and Contact side by side in equal columns. */
 @media (max-width: 960px) {
   .qsc-footer-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

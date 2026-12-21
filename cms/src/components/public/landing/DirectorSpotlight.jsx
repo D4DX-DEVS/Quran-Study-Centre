@@ -1,12 +1,12 @@
-import React from "react";
-import { ArrowRight } from "lucide-react";
+import React, { useState } from "react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { reveal } from "./scrollReveal";
 import directorPhoto from "./assets/qsc-director.webp";
 import "./directorSpotlight.css";
 
 // Home page "About QSC" band: a short introduction with a link to the About
-// page on the left, and the Director's Note card (photo + short profile) on
-// the right. Static Malayalam copy.
+// page on the left, and the Director card (photo + short profile, with MORE /
+// LESS to show the rest) on the right. Static Malayalam copy.
 const ABOUT = {
   eyebrow: "About QSC",
   title: "ഖുർആൻ സ്റ്റഡി സെന്റർ കേരള",
@@ -17,13 +17,18 @@ const ABOUT = {
 };
 
 const DIRECTOR = {
-  label: "Director's Note",
+  label: "Director",
   name: "അബ്ദുൽ ഹകീം നദ്‌വി",
   description:
-    "ഖുർആൻ സ്റ്റഡി സെന്റർ കേരളയുടെ (QSC) ഡയറക്ടറായ അബ്ദുൽ ഹകീം നദ്‌വി കേരളം ആസ്ഥാനമായുള്ള ഒരു ഇസ്‌ലാമിക പണ്ഡിതനും എഴുത്തുകാരനും പ്രഭാഷകനുമാണ്. ജമാഅത്തെ ഇസ്‌ലാമി ഹിന്ദ് കേരളയുടെ സെക്രട്ടറിയായും അദ്ദേഹം സേവനമനുഷ്ഠിക്കുന്നു.",
+    "ഇസ്‌ലാമിക പണ്ഡിതനും എഴുത്തുകാരനും പ്രഭാഷകനും അധ്യാപകനുമാണ് അബ്ദുൽ ഹകീം നദ്‌വി. പാലക്കാട് ജില്ലയിലെ വല്ലപ്പുഴയിൽ ജനിച്ച അദ്ദേഹം കാലിക്കറ്റ് സർവകലാശാലയിൽനിന്ന് ബിരുദവും ലഖ്‌നൗ ദാറുൽ ഉലൂം നദ്‌വത്തുൽ ഉലമായിൽനിന്ന് ആലിമിയത്ത് ബിരുദവും നേടി.",
+  // Shown only after MORE is clicked.
+  moreDescription:
+    "ഖുർആൻ സ്റ്റഡി സെന്റർ കേരളയുടെ (QSC) ഡയറക്ടറായ അദ്ദേഹം 2021 മുതൽ ജമാഅത്തെ ഇസ്‌ലാമി ഹിന്ദ് കേരളയുടെ സംസ്ഥാന സെക്രട്ടറിയായും പ്രവർത്തിക്കുന്നു. ഇസ്‌ലാമികവും സമകാലികവുമായ വിഷയങ്ങളിൽ പ്രഭാഷണങ്ങളും ലേഖനങ്ങളും അവതരിപ്പിച്ചുവരുന്നു. പ്രബോധനം വാരികയുടെ സഹപത്രാധിപർ, ഒമാൻ കേരള ഇസ്‌ലാമിക് അസോസിയേഷൻ പ്രസിഡന്റ്, തളിക്കുളം ഇസ്‌ലാമിയ കോളജ് പ്രിൻസിപ്പൽ എന്നീ നിലകളിൽ സേവനമനുഷ്ഠിച്ചിട്ടുണ്ട്. ശാന്തപുരം അൽജാമിഅ അൽ ഇസ്‌ലാമിയയിലും തളിക്കുളം ഇസ്‌ലാമിയ കോളജിലും ഗസ്റ്റ് അധ്യാപകനായും പ്രവർത്തിച്ചിട്ടുണ്ട്.",
 };
 
 export default function DirectorSpotlight() {
+  const [showMore, setShowMore] = useState(false);
+
   return (
     <section className="landing-about" aria-labelledby="landing-about-title" lang="ml">
       <div className="landing-page-shell landing-about-inner">
@@ -64,6 +69,27 @@ export default function DirectorSpotlight() {
               {DIRECTOR.name}
             </h3>
             <p className="landing-about-director-text">{DIRECTOR.description}</p>
+            {showMore && (
+              <p className="landing-about-director-text" id="landing-about-director-more">
+                {DIRECTOR.moreDescription}
+              </p>
+            )}
+            <button
+              type="button"
+              className="landing-about-director-toggle"
+              lang="en"
+              aria-expanded={showMore}
+              aria-controls="landing-about-director-more"
+              onClick={() => setShowMore((open) => !open)}
+            >
+              {showMore ? "LESS" : "MORE"}
+              <ChevronDown
+                size={16}
+                strokeWidth={2.4}
+                aria-hidden="true"
+                className={showMore ? "landing-about-director-toggle-icon open" : "landing-about-director-toggle-icon"}
+              />
+            </button>
           </div>
         </article>
       </div>

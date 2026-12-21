@@ -1,0 +1,541 @@
+/* Public Result page (/result). Everything is scoped under .qsc-result.
+   Navy palette: #294A96 base, #223D7B hover, #1B3164 deep. */
+
+.qsc-result {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* ---------- Hero banner ---------- */
+.qsc-result-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 330px;
+  padding: 40px 48px;
+  border: 1px solid rgba(41, 74, 150, 0.1);
+  border-radius: 24px;
+  background: linear-gradient(100deg, #f6f9fe 0%, #edf3fc 45%, #dfe8f7 100%);
+  box-shadow: 0 14px 34px rgba(27, 49, 100, 0.08);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Subtle geometric (eight-point star) pattern, fading out to the right. */
+.qsc-result-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 60%;
+  z-index: -1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23294A96' stroke-opacity='0.14' stroke-width='1'%3E%3Crect x='18' y='18' width='36' height='36'/%3E%3Crect x='18' y='18' width='36' height='36' transform='rotate(45 36 36)'/%3E%3Cpath d='M0 36h10M62 36h10M36 0v10M36 62v10'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 72px 72px;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.6) 40%, transparent 90%);
+  mask-image: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, 0.6) 40%, transparent 90%);
+}
+
+.qsc-result-hero-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  width: 64%;
+  min-width: 0;
+}
+
+.qsc-result-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  border-radius: 12px;
+  background: #1b3164;
+  color: #ffffff;
+  font-family: "Manrope", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: 0 8px 18px rgba(27, 49, 100, 0.25);
+}
+
+.qsc-result-title {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: clamp(22px, 2.05vw, 31px);
+  font-weight: 800;
+  line-height: 1.45;
+  color: #1b3164;
+  overflow-wrap: anywhere;
+}
+
+.qsc-result-title-rule {
+  display: block;
+  width: 136px;
+  height: 4px;
+  border-radius: 999px;
+  background: #294a96;
+}
+
+.qsc-result-subtitle {
+  margin: 0;
+  max-width: 720px;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: clamp(15px, 1.35vw, 18px);
+  line-height: 1.75;
+  color: #22304f;
+}
+
+/* The drawing fills the right of the banner and bleeds to its edges. */
+.qsc-result-hero-visual {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 44%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 16%);
+}
+
+.qsc-result-hero-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Cards ---------- */
+.qsc-result-card {
+  min-width: 0;
+  padding: 24px 28px;
+  border: 1px solid rgba(41, 74, 150, 0.12);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgba(27, 49, 100, 0.07);
+}
+
+/* ---------- Guidance card ---------- */
+.qsc-result-guide {
+  display: grid;
+  grid-template-columns: 56px 1px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 26px;
+  row-gap: 14px;
+  padding: 24px 32px;
+}
+
+.qsc-result-guide-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  grid-column: 1;
+  color: #294a96;
+}
+
+.qsc-result-guide-icon-info {
+  grid-row: 1;
+}
+
+.qsc-result-guide-icon-download {
+  grid-row: 2;
+}
+
+.qsc-result-guide-divider {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  width: 1px;
+  background: rgba(41, 74, 150, 0.35);
+}
+
+.qsc-result-guide-text {
+  grid-column: 3;
+  margin: 0;
+  min-width: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 17px;
+  line-height: 2.1;
+  color: #1f2a44;
+}
+
+.qsc-result-pill {
+  display: inline-block;
+  padding: 1px 14px;
+  border-radius: 999px;
+  background: rgba(41, 74, 150, 0.12);
+  color: #1b3164;
+  font-weight: 800;
+  line-height: 1.8;
+  white-space: nowrap;
+}
+
+.qsc-result-pill-solid {
+  background: #294a96;
+  color: #ffffff;
+  font-family: "Manrope", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ---------- Search card ---------- */
+.qsc-result-search {
+  position: relative;
+  width: 100%;
+  max-width: 980px;
+  margin: 14px auto 0;
+  padding: 58px 40px 30px;
+}
+
+.qsc-result-search-ornament {
+  position: absolute;
+  top: 19px;
+  left: 50%;
+  width: min(460px, 72%);
+  height: 1.5px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent 0%, #294a96 6%, #294a96 40%, transparent 40%, transparent 60%, #294a96 60%, #294a96 94%, transparent 100%);
+}
+
+.qsc-result-search-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 4px solid #ffffff;
+  border-radius: 50%;
+  background: #294a96;
+  color: #ffffff;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 8px 18px rgba(27, 49, 100, 0.25);
+}
+
+.qsc-result-search-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.qsc-result-search-field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.qsc-result-search-field > div {
+  width: 100%;
+  margin: 0;
+}
+
+/* The field's label stays for screen readers; the placeholder shows the same words. */
+.qsc-result-search-field label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.qsc-result-search-user {
+  position: absolute;
+  top: 50%;
+  left: 20px;
+  z-index: 1;
+  color: #5b6b8c;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.qsc-result .qsc-result-search-field input {
+  height: 58px;
+  padding-left: 58px;
+  border: 1px solid #c9d4ec;
+  border-radius: 14px;
+  background: #ffffff;
+  font-size: 16px;
+  color: #1f2a44;
+}
+
+.qsc-result .qsc-result-search-field input::placeholder {
+  color: #6b7894;
+}
+
+.qsc-result .qsc-result-search-field input:focus {
+  border-color: #294a96;
+  box-shadow: 0 0 0 3px rgba(41, 74, 150, 0.18);
+  outline: none;
+}
+
+.qsc-result-search-action {
+  flex-shrink: 0;
+}
+
+.qsc-result-search-action > div,
+.qsc-result-download > div {
+  margin: 0;
+}
+
+.qsc-result .qsc-result-search-action button.custom,
+.qsc-result .qsc-result-download button.custom {
+  height: 58px;
+  padding: 0 30px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #294a96 0%, #1b3164 100%);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 10px 22px rgba(27, 49, 100, 0.22);
+}
+
+.qsc-result .qsc-result-download button.custom {
+  height: 50px;
+  font-size: 15px;
+}
+
+.qsc-result .qsc-result-search-action button.custom svg,
+.qsc-result .qsc-result-download button.custom svg {
+  color: #ffffff;
+}
+
+.qsc-result .qsc-result-search-action button.custom:not(:disabled):hover,
+.qsc-result .qsc-result-download button.custom:not(:disabled):hover {
+  background: #223d7b;
+}
+
+.qsc-result .qsc-result-search-action button.custom:not(:disabled):active,
+.qsc-result .qsc-result-download button.custom:not(:disabled):active {
+  background: #1b3164;
+}
+
+.qsc-result .qsc-result-search-action button.custom:focus-visible,
+.qsc-result .qsc-result-download button.custom:focus-visible {
+  outline: 3px solid rgba(41, 74, 150, 0.35);
+  outline-offset: 2px;
+}
+
+.qsc-result-search .landing-result-note,
+.qsc-result-search .landing-result-skeleton {
+  max-width: 820px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ---------- Results ---------- */
+.qsc-result-published {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
+  font-family: "Manrope", sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  color: #1b3164;
+}
+
+.qsc-result-published svg {
+  color: #294a96;
+}
+
+.qsc-result-item {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  border-left: 4px solid #294a96;
+}
+
+.qsc-result-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+  margin: 0;
+}
+
+.qsc-result-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(41, 74, 150, 0.06);
+}
+
+.qsc-result-detail-wide {
+  grid-column: 1 / -1;
+}
+
+.qsc-result-detail dt {
+  font-weight: 700;
+  color: #1b3164;
+}
+
+.qsc-result-detail dd {
+  margin: 0;
+  min-width: 0;
+  color: #1f2a44;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Tablets: drawing moves under the text ---------- */
+@media (max-width: 900px) {
+  .qsc-result-hero {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+    padding: 32px 28px 0;
+  }
+
+  .qsc-result-hero::before {
+    width: 100%;
+  }
+
+  .qsc-result-hero-copy {
+    width: 100%;
+  }
+
+  .qsc-result-hero-visual {
+    position: relative;
+    width: calc(100% + 56px);
+    height: 230px;
+    margin: 22px -28px 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  /* Whole drawing at the visual's height, right-aligned so the curve meets the corner. */
+  .qsc-result-hero-art {
+    width: auto;
+    max-width: 100%;
+    margin-left: auto;
+  }
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 600px) {
+  .qsc-result {
+    gap: 18px;
+  }
+
+  .qsc-result-hero {
+    padding: 24px 18px 0;
+    border-radius: 18px;
+  }
+
+  .qsc-result-hero-copy {
+    gap: 12px;
+  }
+
+  .qsc-result-badge {
+    padding: 7px 14px;
+    font-size: 14px;
+  }
+
+  .qsc-result-title {
+    font-size: 21px;
+  }
+
+  .qsc-result-title-rule {
+    width: 96px;
+  }
+
+  .qsc-result-subtitle {
+    font-size: 14.5px;
+  }
+
+  .qsc-result-hero-visual {
+    width: calc(100% + 36px);
+    height: 180px;
+    margin: 18px -18px 0;
+  }
+
+  .qsc-result-card {
+    padding: 18px 16px;
+    border-radius: 16px;
+  }
+
+  .qsc-result-guide {
+    grid-template-columns: 40px 1px minmax(0, 1fr);
+    column-gap: 14px;
+    padding: 18px 16px;
+  }
+
+  .qsc-result-guide-icon svg {
+    width: 34px;
+    height: 34px;
+  }
+
+  .qsc-result-guide-icon-download svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .qsc-result-guide-text {
+    font-size: 15px;
+    line-height: 2;
+  }
+
+  /* The long Malayalam pill wraps as highlighted text, line by line. */
+  .qsc-result-pill:not(.qsc-result-pill-solid) {
+    display: inline;
+    padding: 3px 8px;
+    border-radius: 8px;
+    white-space: normal;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .qsc-result-pill-solid {
+    font-size: 14px;
+  }
+
+  .qsc-result-search {
+    padding: 52px 16px 20px;
+  }
+
+  .qsc-result-search-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .qsc-result .qsc-result-search-field input {
+    height: 52px;
+    padding-left: 48px;
+    font-size: 14px;
+  }
+
+  .qsc-result-search-user {
+    left: 16px;
+  }
+
+  .qsc-result .qsc-result-search-action button.custom,
+  .qsc-result .qsc-result-download button.custom {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .qsc-result-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qsc-result .qsc-result-search-action button.custom,
+  .qsc-result .qsc-result-download button.custom {
+    transition: none;
+  }
+}

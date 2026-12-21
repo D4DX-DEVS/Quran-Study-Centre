@@ -5,8 +5,8 @@ import { getData } from "../../../backend/api";
 import { normalizeLandingSettings, isQuestionBankOn } from "./defaults";
 import { thafheem } from "../../project/brand";
 import { AppleLogo, PlayStoreLogo, StoreBadge } from "./storeBadges";
-import heroScene from "./assets/hero-scene.webp";
-import heroCalligraphy from "./assets/hero-calligraphy.svg";
+import heroBanner from "./assets/qsc-banner.jpg";
+import "./heroBanner.css";
 import { reveal } from "./scrollReveal";
 import useLatestVideos from "./useLatestVideos";
 import { VideoCardSkeleton } from "./VideoCard";
@@ -58,9 +58,9 @@ const defaultContent = {
   welcomeImage: "",
 };
 
-// Welcome hero copy — the hadith that used to be baked into the banner image.
-// The Arabic is the original calligraphy traced to SVG (hero-calligraphy.svg);
-// `arabic` is its alt text. The Malayalam is live text so it reflows on phones.
+// The hadith shown in the hero banner image (qsc-banner.jpg). The image has
+// the Arabic calligraphy and the Malayalam text baked in, so this is only used
+// for its alt text.
 const HERO_HADITH = {
   arabic: "خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ",
   malayalam: [
@@ -98,36 +98,17 @@ function WelcomeHero({ settings = null }) {
   const secondaryLabel = "ചോദ്യബാങ്ക് / രജിസ്റ്റർ";
   return (
     <>
-      <section className="landing-hero-shell landing-hero-full">
+      <section className="landing-hero-shell landing-hero-banner">
         <img
-          src={heroScene}
-          alt="Open Holy Quran on a wooden rehal with prayer beads"
-          className="landing-hero-full-img"
+          src={heroBanner}
+          alt={`Hadith banner: ${HERO_HADITH.arabic} — ${HERO_HADITH.malayalam.join(" ")} ${HERO_HADITH.source}. Open Holy Quran on a wooden rehal with blue prayer beads.`}
+          className="landing-hero-banner-img"
+          width="1600"
+          height="640"
           loading="eager"
           fetchpriority="high"
           decoding="async"
         />
-        <div className="landing-hero-hadith">
-          <figure className="landing-hero-hadith-figure">
-            <blockquote>
-              <img
-                src={heroCalligraphy}
-                alt={HERO_HADITH.arabic}
-                lang="ar"
-                className="landing-hero-hadith-ar"
-                loading="eager"
-              />
-              <p className="landing-hero-hadith-ml" lang="ml">
-                {HERO_HADITH.malayalam.map((line) => (
-                  <span key={line}>{line}</span>
-                ))}
-              </p>
-            </blockquote>
-            <figcaption className="landing-hero-hadith-source" lang="ml">
-              {HERO_HADITH.source}
-            </figcaption>
-          </figure>
-        </div>
       </section>
 
       {/* Mission, main buttons and Quick Action Bar: a plain white band directly

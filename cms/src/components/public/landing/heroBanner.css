@@ -1,0 +1,31 @@
+/* Homepage hero banner (qsc-banner.jpg, 1600 x 640). The calligraphy and the
+   Malayalam hadith are part of the image, so they must never be cropped.
+   Text block in the image: about x 220-945, y 165-480 (of 1600 x 640). */
+.landing-hero-shell.landing-hero-banner {
+  padding: 0;
+  overflow: hidden;
+  background: #f4f6fa;
+  border-bottom: 1px solid rgba(41, 74, 150, 0.14);
+}
+
+/* Desktop and tablet: the whole image at its own 5:2 shape. */
+.landing-hero-banner-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1600 / 640;
+  max-height: 640px;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+/* Phones: the full image would make the text too small to read, so show a
+   4:3 window around the text block (image x 160-1013), trimming only the
+   decorative book and Quran at the sides. */
+@media (max-width: 640px) {
+  .landing-hero-banner-img {
+    aspect-ratio: 4 / 3;
+    max-height: none;
+    object-position: 21.5% 50%;
+  }
+}
