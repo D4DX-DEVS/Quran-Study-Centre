@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { VideoCard } from "./VideoCard";
 
 const AUTO_ADVANCE_MS = 6000;
+
+// A horizontal finger movement longer than this (px) counts as a swipe.
+const SWIPE_MIN_PX = 40;
 
 // Cards visible at once — matches the old grid breakpoints (3 / 2 / 1 columns).
 const perViewFor = (width) => (width <= 560 ? 1 : width <= 900 ? 2 : 3);
@@ -18,6 +21,7 @@ export default function VideoCarousel({ videos }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [playingVideoId, setPlayingVideoId] = useState(null);
+  const touchStart = useRef(null);
 
   const maxIndex = Math.max(0, videos.length - perView);
   const current = Math.min(index, maxIndex);
@@ -44,6 +48,22 @@ export default function VideoCarousel({ videos }) {
     setIndex(next < 0 ? maxIndex : next > maxIndex ? 0 : next);
   };
 
+  // Touch: swipe left / right to move one card (vertical scrolling still works).
+  const onTouchStart = (event) => {
+    const touch = event.touches[0];
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  };
+  const onTouchEnd = (event) => {
+    const start = touchStart.current;
+    const touch = event.changedTouches[0];
+    touchStart.current = null;
+    if (!start || !touch || maxIndex === 0) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy)) return;
+    goTo(current + (dx < 0 ? 1 : -1));
+  };
+
   const pauseOnMouse = (event) => event.pointerType === "mouse" && setPaused(true);
   const resumeOnMouse = (event) => event.pointerType === "mouse" && setPaused(false);
   const pauseOnKeyboardFocus = (event) =>
@@ -58,7 +78,11 @@ export default function VideoCarousel({ videos }) {
       onFocus={pauseOnKeyboardFocus}
       onBlur={() => setPaused(false)}
     >
-      <div className="landing-video-carousel-viewport">
+      <div
+        className="landing-video-carousel-viewport"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
         <div
           className="landing-video-carousel-track"
           style={{ "--index": current }}

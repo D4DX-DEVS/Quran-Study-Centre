@@ -94,6 +94,26 @@ const PageRouter = () => {
     });
   }, [userData.menu, createRouter]);
 
+  // Public website pages (Question Bank, Results, Videos, About Us, ...) for a
+  // signed-in user too, so the public navbar does not lead to the admin 404.
+  // /admin and /student keep their signed-in behaviour, and a path the user's
+  // own admin menu already uses (e.g. the Syllabus or Leadership editors) stays
+  // the admin page. Disabled legacy menu entries do not count.
+  const signedInPublicRoutes = useMemo(() => {
+    const adminPaths = new Set();
+    const addPath = (item) => {
+      if (item?.path && item.status !== false && item.status !== 0) adminPaths.add(item.path);
+    };
+    (userData?.menu ?? []).forEach((menu) => {
+      addPath(menu);
+      (menu.submenus ?? []).forEach(addPath);
+    });
+    return CustomPublicRoute().filter((route) => {
+      const path = route.props.path;
+      return path !== "/admin" && path !== "/student" && !adminPaths.has(path);
+    });
+  }, [userData.menu]);
+
   const groupedSubMenuSections = useMemo(() => getGroupedSubMenuSections(selectedSubMenuItem?.submenus ?? []), [selectedSubMenuItem]);
 
   const renderGroupedSubMenus = () =>
@@ -129,6 +149,7 @@ const PageRouter = () => {
         <Routes>
         {/* The public home page renders on its own, without the admin sidebar, header and footer. */}
         <Route key="public-home" path="/" element={<Switch page="login" />} />
+        <React.Fragment key="public-routes-signed-in">{signedInPublicRoutes}</React.Fragment>
         <Route
           key="admin-layout"
           path="*"

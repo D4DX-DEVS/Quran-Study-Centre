@@ -462,7 +462,7 @@
   overflow: hidden;
   background: var(--hero-cream);
   isolation: isolate;
-  border-bottom: 1px solid rgba(29, 78, 216, 0.08);
+  border-bottom: 1px solid rgba(41, 74, 150, 0.14);
 }
 
 .landing-hero-full-img {
@@ -508,8 +508,218 @@
   color: #1e3a8a;
 }
 
+.landing-hero-hadith-figure,
 .landing-hero-hadith blockquote {
   margin: 0;
+}
+
+/* Mission, the two main buttons and the Quick Action Bar: a plain white band
+   directly below the hero (not over the image). */
+.landing-hero-intro {
+  padding: 56px 0 64px;
+  background: linear-gradient(180deg, #ffffff 0%, #f3f6fc 100%);
+}
+
+.landing-hero-intro-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+}
+
+.landing-hero-mission {
+  max-width: 640px;
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.7;
+  color: #40566b;
+  text-wrap: balance;
+}
+
+.landing-hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+/* Pill buttons: filled navy (Result) and outlined navy (Question Bank / Register),
+   with a gentle lift, one soft sheen pass and a press. */
+.landing-hero-cta {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 32px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.25s ease, background-color 0.2s ease, border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.landing-hero-cta.primary {
+  color: #ffffff;
+  background: linear-gradient(135deg, #294a96, #1b3164);
+  box-shadow: 0 10px 24px rgba(41, 74, 150, 0.3);
+}
+
+.landing-hero-cta.secondary {
+  color: #294a96;
+  background: #ffffff;
+  border-color: #294a96;
+}
+
+.landing-hero-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.22) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+}
+
+.landing-hero-cta.secondary::after {
+  background: linear-gradient(110deg, transparent 30%, rgba(41, 74, 150, 0.08) 50%, transparent 70%);
+}
+
+.landing-hero-cta:hover,
+.landing-hero-cta:focus-visible {
+  transform: translateY(-2px);
+}
+
+.landing-hero-cta:hover::after,
+.landing-hero-cta:focus-visible::after {
+  transform: translateX(120%);
+}
+
+.landing-hero-cta.primary:hover,
+.landing-hero-cta.primary:focus-visible {
+  color: #ffffff;
+  background: linear-gradient(135deg, #223d7b, #1b3164);
+  box-shadow: 0 14px 28px rgba(41, 74, 150, 0.34);
+}
+
+.landing-hero-cta.secondary:hover,
+.landing-hero-cta.secondary:focus-visible {
+  color: #223d7b;
+  border-color: #223d7b;
+  background: #f3f6fc;
+  box-shadow: 0 10px 22px rgba(15, 39, 67, 0.1);
+}
+
+.landing-hero-cta:active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: 0.1s;
+}
+
+.landing-hero-cta.primary:active {
+  background: #1b3164;
+}
+
+.landing-hero-cta.secondary:active {
+  color: #1b3164;
+  border-color: #1b3164;
+}
+
+.landing-hero-cta:focus-visible {
+  outline: 2px solid #223d7b;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero-cta {
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .landing-hero-cta:hover,
+  .landing-hero-cta:focus-visible,
+  .landing-hero-cta:active {
+    transform: none;
+  }
+
+  .landing-hero-cta::after {
+    display: none;
+  }
+}
+
+/* Compact result notice under the header, on the site's navy. */
+.landing-announce {
+  background: #294a96;
+  color: #ffffff;
+  border-bottom: 1px solid #223d7b;
+}
+
+.landing-announce-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  width: min(var(--landing-shell-max), calc(100% - var(--landing-gutter)));
+  margin: 0 auto;
+  padding: 7px 0;
+  text-align: center;
+}
+
+.landing-announce-icon {
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.landing-announce-text {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.landing-announce-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.45);
+  text-underline-offset: 3px;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+.landing-announce-link:hover,
+.landing-announce-link:focus-visible {
+  color: #ffffff;
+  text-decoration-color: currentColor;
+}
+
+.landing-announce-link:active {
+  color: #e8eefb;
+}
+
+.landing-announce-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .landing-hero-hadith-ar {
@@ -609,6 +819,28 @@
 
   .landing-hero-hadith-ml {
     font-size: clamp(0.98rem, 4.4vw, 1.15rem);
+  }
+
+  .landing-hero-intro {
+    padding: 36px 0 40px;
+  }
+
+  .landing-hero-mission {
+    font-size: 16px;
+  }
+
+  .landing-hero-ctas {
+    gap: 10px;
+  }
+
+  .landing-hero-cta {
+    min-height: 50px;
+    padding: 0 24px;
+    font-size: 16px;
+  }
+
+  .landing-announce-text {
+    font-size: 13px;
   }
 
   .landing-hero-full-img {

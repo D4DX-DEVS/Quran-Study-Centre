@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Globe, ArrowRight } from "lucide-react";
+import { Globe, ArrowRight, Megaphone } from "lucide-react";
 import "./style.css";
 import { getData } from "../../../backend/api";
-import { normalizeLandingSettings } from "./defaults";
+import { normalizeLandingSettings, isQuestionBankOn } from "./defaults";
 import { thafheem } from "../../project/brand";
 import { AppleLogo, PlayStoreLogo, StoreBadge } from "./storeBadges";
 import heroScene from "./assets/hero-scene.webp";
@@ -13,6 +13,11 @@ import { VideoCardSkeleton } from "./VideoCard";
 import VideoCarousel from "./VideoCarousel";
 import StoryGallery from "./StoryGallery";
 import DirectorSpotlight from "./DirectorSpotlight";
+import QuickActions from "./QuickActions";
+import SyllabusHighlights from "./SyllabusHighlights";
+import ResultStory from "./ResultStory";
+import ThafheemBanner from "./ThafheemBanner";
+import AayathVideos from "./AayathVideos";
 import qscLogo from "./assets/qsc-icon-mark.png";
 import aayathLogo from "./assets/aayath-logo.png";
 import { useSettingsVersion } from "../../project/liveSync";
@@ -65,37 +70,102 @@ const HERO_HADITH = {
   source: "(നബിവചനം)",
 };
 
-function WelcomeHero() {
+// Mission line in the white band below the hero.
+const HERO_MISSION =
+  "കേരളത്തിലുടനീളം ഖുർആൻ അർഥസഹിതം പഠിക്കാനും വാർഷിക പരീക്ഷയിലൂടെ വിലയിരുത്താനുമുള്ള പഠനപദ്ധതി.";
+
+const RESULT_NOTICE = "QSC വാർഷിക പരീക്ഷാ ഫലം പ്രസിദ്ധീകരിച്ചു";
+
+// Opens a Header panel (e.g. exam registration); the Header listens for this event.
+const openLandingAction = (action) =>
+  window.dispatchEvent(new CustomEvent("qsc:landing-action", { detail: action }));
+
+// The two main buttons, from the same switches the Header uses.
+// Result (filled) shows only while results are published. "ചോദ്യബാങ്ക് / രജിസ്റ്റർ"
+// (outlined) opens the registration panel while exam registration is open,
+// otherwise links to the Question Bank; it is hidden when both are off.
+// Nothing loaded yet = no buttons.
+const getHeroActions = (settings) => {
+  if (!settings) return { result: false, secondary: null };
+  let secondary = null;
+  if (settings.examRegistration === true) secondary = { action: "examRegistration" };
+  else if (isQuestionBankOn(settings)) secondary = { href: "/question-bank" };
+  return { result: settings.resultPublished === true, secondary };
+};
+
+function WelcomeHero({ settings = null }) {
+  const { result, secondary } = getHeroActions(settings);
+  const secondaryLabel = "ചോദ്യബാങ്ക് / രജിസ്റ്റർ";
   return (
-    <section className="landing-hero-shell landing-hero-full">
-      <img
-        src={heroScene}
-        alt="Open Holy Quran on a wooden rehal with prayer beads"
-        className="landing-hero-full-img"
-        loading="eager"
-        fetchpriority="high"
-        decoding="async"
-      />
-      <figure className="landing-hero-hadith">
-        <blockquote>
-          <img
-            src={heroCalligraphy}
-            alt={HERO_HADITH.arabic}
-            lang="ar"
-            className="landing-hero-hadith-ar"
-            loading="eager"
-          />
-          <p className="landing-hero-hadith-ml" lang="ml">
-            {HERO_HADITH.malayalam.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
+    <>
+      <section className="landing-hero-shell landing-hero-full">
+        <img
+          src={heroScene}
+          alt="Open Holy Quran on a wooden rehal with prayer beads"
+          className="landing-hero-full-img"
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+        />
+        <div className="landing-hero-hadith">
+          <figure className="landing-hero-hadith-figure">
+            <blockquote>
+              <img
+                src={heroCalligraphy}
+                alt={HERO_HADITH.arabic}
+                lang="ar"
+                className="landing-hero-hadith-ar"
+                loading="eager"
+              />
+              <p className="landing-hero-hadith-ml" lang="ml">
+                {HERO_HADITH.malayalam.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </p>
+            </blockquote>
+            <figcaption className="landing-hero-hadith-source" lang="ml">
+              {HERO_HADITH.source}
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {/* Mission, main buttons and Quick Action Bar: a plain white band directly
+          below the hero. The bar waits for settings, as before. */}
+      <section className="landing-hero-intro" aria-label="QSC">
+        <div className="landing-page-shell landing-hero-intro-inner">
+          <p className="landing-hero-mission" lang="ml">
+            {HERO_MISSION}
           </p>
-        </blockquote>
-        <figcaption className="landing-hero-hadith-source" lang="ml">
-          {HERO_HADITH.source}
-        </figcaption>
-      </figure>
-    </section>
+          {(result || secondary) && (
+            <div className="landing-hero-ctas">
+              {result && (
+                <a href="/result" className="landing-hero-cta primary" lang="ml">
+                  ഫലം കാണുക
+                  <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
+                </a>
+              )}
+              {secondary &&
+                (secondary.href ? (
+                  <a href={secondary.href} className="landing-hero-cta secondary" lang="ml">
+                    {secondaryLabel}
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    className="landing-hero-cta secondary"
+                    lang="ml"
+                    onClick={() => openLandingAction(secondary.action)}
+                  >
+                    {secondaryLabel}
+                  </button>
+                ))}
+            </div>
+          )}
+          {settings && <QuickActions settings={settings} />}
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -142,7 +212,12 @@ function Hero() {
         const menuRow = menuResponse?.data?.response?.[0] || {};
 
         setContent((current) => ({ ...current, ...aboutRow }));
-        setLandingSettings(normalizeLandingSettings(menuRow));
+        // Prefer the server's own Result verdict, as the Header and footer do.
+        const resultPublished =
+          typeof menuResponse?.data?.resultPublished === "boolean"
+            ? menuResponse.data.resultPublished
+            : menuRow.result === true;
+        setLandingSettings(normalizeLandingSettings({ ...menuRow, resultPublished }));
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -182,8 +257,8 @@ function Hero() {
 
   return (
     <main className="landing-home">
-      {/* ── Welcome hero: full-width scene + hadith ── */}
-      <WelcomeHero />
+      {/* ── Result strip + welcome hero: scene, hadith, mission, actions ── */}
+      <WelcomeHero settings={landingSettings} />
 
       {/* ── Hero highlights: eyebrow + story card + stat numbers, admin-controlled ── */}
       {(landingSettings.copy.heroEyebrow ||
@@ -216,9 +291,7 @@ function Hero() {
                       </h2>
                     )}
                     {landingSettings.copy.heroStoryDescription && (
-                      <p className="landing-hero-description">
-                        {renderBold(landingSettings.copy.heroStoryDescription)}
-                      </p>
+                      <ResultStory text={landingSettings.copy.heroStoryDescription} />
                     )}
                   </div>
                 </div>
@@ -245,117 +318,17 @@ function Hero() {
         </section>
       )}
 
-      {/* ── QSC intro: heading + copy + Read More, logo mark right ── */}
-      {hasIntroSection && (
-        <section className="landing-page-shell landing-section landing-intro-shell">
-          <div className="landing-intro-card" ref={reveal}>
-            <div className="landing-intro-grid">
-              <div className="landing-intro-copy">
-                {content.landingTitle && (
-                  <h1 className="landing-hero-title">{content.landingTitle}</h1>
-                )}
-                {content.landingDescription &&
-                  content.landingDescription.split("\n\n").map((para, index) => (
-                    <p className="landing-hero-description" key={index}>
-                      {renderBold(para)}
-                    </p>
-                  ))}
-              </div>
-              <div
-                className={`landing-intro-mark${
-                  showIntroBanner ? " landing-intro-mark-photo" : ""
-                }`}
-              >
-                <img
-                  src={introMarkSrc}
-                  alt="Quran Study Centre Kerala"
-                  onError={() => setIntroImageFailed(true)}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      {/* ── Syllabus: three highlight cards (replaces the long intro text) ── */}
+      <SyllabusHighlights />
+
+      {/* ── Apps & Resources: Thafheem ul Quran banner + store links ── */}
+      <ThafheemBanner />
+
+      {/* ── Aayath Darse Quran: latest episodes carousel ── */}
+      <AayathVideos videos={videos} status={videoStatus} />
 
       {/* ── QSC Director spotlight ── */}
       <DirectorSpotlight />
-
-      {/* ── App promo: ready-made Thafheem banner (phone mockups, logo, QR codes) ── */}
-      <section className="landing-page-shell landing-section">
-        <a
-          href={THAFHEEM_LINKS.banner}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="landing-app-banner"
-          ref={reveal}
-        >
-          <img src={thafheem} alt="Thafheem ul Quran — samagramaya Quran app" />
-        </a>
-
-        <div className="landing-thafheem-card" ref={reveal}>
-          <div className="landing-thafheem-copy">
-            <p className="landing-thafheem-malayalam">
-              പരീക്ഷ പൂർണമായും തഫ്ഹീമുൽ ഖുർആനെ അടിസ്ഥാനമാക്കിയുള്ളതാണ്. പഠനത്തിനായി
-              Thafheemul Quran വെബ്സൈറ്റും Android &amp; iOS മൊബൈൽ ആപ്പുകളും
-              ഉപയോഗിക്കാം.
-            </p>
-            <div className="landing-thafheem-actions">
-              <StoreBadge
-                href={THAFHEEM_LINKS.web}
-                icon={<Globe size={22} color="#3BA7FF" />}
-                eyebrow="Visit our"
-                title="Website"
-              />
-              <StoreBadge
-                href={THAFHEEM_LINKS.appStore}
-                icon={<AppleLogo size={22} />}
-                eyebrow="Download on the"
-                title="App Store"
-              />
-              <StoreBadge
-                href={THAFHEEM_LINKS.playStore}
-                icon={<PlayStoreLogo size={22} />}
-                eyebrow="GET IT ON"
-                title="Google Play"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Aayath Darse Quran videos ── */}
-      <section className="landing-page-shell landing-section landing-section-tight">
-        <div className="landing-video-head" ref={reveal}>
-          <div className="landing-video-title-group">
-            <img src={aayathLogo} alt="Aayath Darse Quran" className="landing-video-logo" />
-            <h2 className="landing-section-title">Aayath Darse Quran</h2>
-          </div>
-          <a
-            href="/videos"
-            className="landing-chip-button secondary landing-more-videos"
-            aria-label="More Videos"
-          >
-            <span className="landing-more-videos-text">More Videos</span>
-            <ArrowRight size={18} className="landing-more-videos-arrow" />
-          </a>
-        </div>
-        {videoStatus === "ready" && <VideoCarousel videos={videos} />}
-        {videoStatus === "loading" && (
-          <div className="landing-video-grid">
-            {[0, 1, 2].map((index) => (
-              <VideoCardSkeleton key={index} />
-            ))}
-          </div>
-        )}
-        {videoStatus === "error" && (
-          <p className="landing-video-error">
-            Videos couldn't load right now.{" "}
-            <a href="https://www.youtube.com/@aayathdarsequran/streams" target="_blank" rel="noopener noreferrer">
-              Watch on YouTube
-            </a>
-          </p>
-        )}
-      </section>
     </main>
   );
 }

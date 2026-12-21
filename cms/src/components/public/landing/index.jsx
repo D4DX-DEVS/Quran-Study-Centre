@@ -2,6 +2,7 @@ import React from "react";
 import Hero from "./Hero";
 import withLayout from "../layout";
 import Header from "./Header";
+import AnnouncementStrip from "./AnnouncementStrip";
 import Footer from "./footer/footer";
 import { usePageSeo } from "../../../utils/seo";
 
@@ -15,6 +16,7 @@ const Landing = (props) => {
 
   return (
     <>
+      <AnnouncementStrip />
       <Header {...props} />
       <Hero {...props} />
       <Footer {...props} />

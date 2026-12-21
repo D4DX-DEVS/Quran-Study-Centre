@@ -1,0 +1,252 @@
+/* Toppers block in the results story card: "Toppers" eyebrow, "വിജയികൾ"
+   heading and a full-list link, Preliminary / Secondary tabs in a soft pill,
+   then the navy-header ranking table. The poster gallery beside the card is
+   untouched. Navy palette only: #294A96 base, #223D7B hover, #1B3164 deep. */
+
+/* With the toppers block in place, the card's own announcement title is hidden
+   (the paragraphs are left out in ResultStory.jsx). Cards without toppers keep
+   their title. */
+.landing-story-card-copy:has(> .landing-toppers) > .landing-section-title {
+  display: none;
+}
+
+.landing-toppers {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.landing-toppers-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.landing-toppers-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.landing-toppers-eyebrow {
+  font-family: "Inter", "Manrope", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #294a96;
+}
+
+.landing-toppers-title {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: clamp(1.6rem, 2.6vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.35;
+  color: #1b3164;
+}
+
+.landing-toppers-subtitle {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: #40566b;
+}
+
+.landing-toppers-tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(41, 74, 150, 0.1);
+}
+
+.landing-toppers-tab {
+  min-height: 44px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #1b3164;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.landing-toppers-tab:hover {
+  color: #223d7b;
+  background: rgba(41, 74, 150, 0.1);
+}
+
+.landing-toppers-tab[aria-selected="true"] {
+  background: #294a96;
+  color: #ffffff;
+}
+
+.landing-toppers-tab[aria-selected="true"]:hover {
+  background: #223d7b;
+}
+
+.landing-toppers-tab:focus-visible,
+.landing-toppers-toggle:focus-visible,
+.landing-toppers-scroll:focus-visible {
+  outline: 2px solid #223d7b;
+  outline-offset: 2px;
+}
+
+.landing-toppers-panel {
+  min-width: 0;
+}
+
+.landing-toppers-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid rgba(41, 74, 150, 0.14);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(27, 49, 100, 0.07);
+  -webkit-overflow-scrolling: touch;
+}
+
+.landing-toppers-table {
+  width: 100%;
+  min-width: 440px;
+  border-collapse: collapse;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.landing-toppers-table thead tr {
+  background: #294a96;
+}
+
+.landing-toppers-table th {
+  padding: 14px 20px;
+  color: #ffffff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.landing-toppers-table td {
+  padding: 12px 20px;
+  border-top: 1px solid rgba(41, 74, 150, 0.1);
+  color: #1b3164;
+  vertical-align: middle;
+}
+
+.landing-toppers-table tbody tr:hover td {
+  background: rgba(41, 74, 150, 0.04);
+}
+
+.landing-toppers-rank-col,
+.landing-toppers-marks-col {
+  width: 96px;
+}
+
+.landing-toppers-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: rgba(41, 74, 150, 0.1);
+  color: #1b3164;
+  font-family: "Inter", "Manrope", sans-serif;
+  font-weight: 700;
+}
+
+.landing-toppers-rank.is-first {
+  background: #294a96;
+  color: #ffffff;
+}
+
+.landing-toppers-name {
+  font-weight: 600;
+}
+
+.landing-toppers-place {
+  color: #40566b;
+}
+
+.landing-toppers-marks {
+  font-family: "Inter", "Manrope", sans-serif;
+  color: #40566b;
+}
+
+/* "പൂർണ്ണ പട്ടിക കാണുക →": a plain navy link-style button on the right. */
+.landing-toppers-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: #294a96;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.landing-toppers-toggle:hover {
+  color: #223d7b;
+}
+
+.landing-toppers-toggle:active {
+  color: #1b3164;
+}
+
+.landing-toppers-toggle-icon {
+  font-family: "Inter", sans-serif;
+}
+
+@media (max-width: 640px) {
+  .landing-toppers {
+    gap: 16px;
+  }
+
+  .landing-toppers-subtitle {
+    font-size: 15px;
+  }
+
+  .landing-toppers-tab {
+    padding: 0 18px;
+    font-size: 15px;
+  }
+
+  .landing-toppers-table {
+    min-width: 400px;
+    font-size: 14px;
+  }
+
+  .landing-toppers-table th,
+  .landing-toppers-table td {
+    padding: 10px 12px;
+  }
+
+  .landing-toppers-rank-col,
+  .landing-toppers-marks-col {
+    width: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-toppers-tab,
+  .landing-toppers-toggle {
+    transition: none;
+  }
+}

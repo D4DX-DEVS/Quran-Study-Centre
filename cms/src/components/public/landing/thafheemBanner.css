@@ -1,0 +1,194 @@
+/* Homepage "Apps & Resources": label + heading, the Thafheem ul Quran banner
+   image, then three pill links (Google Play, App Store, Website).
+   Navy palette only: #294A96 base, #223D7B hover, #1B3164 deep. */
+.landing-apps {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.landing-apps-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 760px;
+}
+
+.landing-apps-eyebrow {
+  font-family: "Inter", "Manrope", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #294a96;
+}
+
+.landing-apps-title {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: clamp(1.6rem, 2.6vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.35;
+  color: #1b3164;
+}
+
+.landing-apps-intro {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 17px;
+  line-height: 1.7;
+  color: #40566b;
+}
+
+.landing-apps-banner {
+  display: block;
+  overflow: hidden;
+  border-radius: 24px;
+  line-height: 0;
+  box-shadow: 0 12px 30px rgba(27, 49, 100, 0.14);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.landing-apps-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.landing-apps-banner:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 36px rgba(27, 49, 100, 0.2);
+}
+
+.landing-apps-banner:focus-visible {
+  outline: 3px solid #223d7b;
+  outline-offset: 3px;
+}
+
+.landing-apps-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-apps-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 28px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-family: "Inter", "Manrope", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease,
+    border-color 0.2s ease, color 0.2s ease;
+}
+
+.landing-apps-btn.is-solid {
+  background: #294a96;
+  color: #ffffff;
+}
+
+.landing-apps-btn.is-deep {
+  background: #1b3164;
+  color: #ffffff;
+}
+
+.landing-apps-btn.is-outline {
+  border-color: #294a96;
+  background: #ffffff;
+  color: #294a96;
+}
+
+.landing-apps-btn:hover,
+.landing-apps-btn:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(27, 49, 100, 0.2);
+}
+
+.landing-apps-btn.is-solid:hover,
+.landing-apps-btn.is-solid:focus-visible,
+.landing-apps-btn.is-deep:hover,
+.landing-apps-btn.is-deep:focus-visible {
+  background: #223d7b;
+  color: #ffffff;
+}
+
+.landing-apps-btn.is-outline:hover,
+.landing-apps-btn.is-outline:focus-visible {
+  border-color: #223d7b;
+  background: #f3f6fc;
+  color: #223d7b;
+}
+
+.landing-apps-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.landing-apps-btn.is-solid:active,
+.landing-apps-btn.is-deep:active {
+  background: #1b3164;
+}
+
+.landing-apps-btn.is-outline:active {
+  border-color: #1b3164;
+  color: #1b3164;
+}
+
+.landing-apps-btn:focus-visible {
+  outline: 2px solid #223d7b;
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .landing-apps {
+    gap: 18px;
+  }
+
+  .landing-apps-intro {
+    font-size: 15px;
+  }
+
+  .landing-apps-banner {
+    border-radius: 18px;
+  }
+
+  /* Phones: equal-width buttons that wrap neatly. */
+  .landing-apps-actions {
+    gap: 10px;
+  }
+
+  .landing-apps-actions > li {
+    flex: 1 1 140px;
+  }
+
+  .landing-apps-btn {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 18px;
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-apps-banner,
+  .landing-apps-btn {
+    transition: none;
+  }
+
+  .landing-apps-banner:hover,
+  .landing-apps-btn:hover,
+  .landing-apps-btn:focus-visible,
+  .landing-apps-btn:active {
+    transform: none;
+  }
+}

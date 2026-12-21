@@ -1,0 +1,159 @@
+/* Homepage syllabus summary: eyebrow + title, then three navy highlight cards.
+   Navy palette only: #294A96 base, #223D7B hover, #1B3164 deep. */
+.landing-syllabus {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.landing-syllabus-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 720px;
+}
+
+.landing-syllabus-eyebrow {
+  font-family: "Inter", "Manrope", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #294a96;
+}
+
+.landing-syllabus-title {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: clamp(1.6rem, 2.6vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.35;
+  color: #1b3164;
+}
+
+.landing-syllabus-intro {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  color: #40566b;
+}
+
+.landing-syllabus-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-syllabus-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 32px 28px;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #294a96, #1b3164);
+  box-shadow: 0 12px 28px rgba(27, 49, 100, 0.18);
+  color: #ffffff;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.landing-syllabus-card:hover {
+  transform: translateY(-4px);
+  background: linear-gradient(160deg, #223d7b, #1b3164);
+  box-shadow: 0 18px 34px rgba(27, 49, 100, 0.26);
+}
+
+.landing-syllabus-mark {
+  position: absolute;
+  top: -30px;
+  right: -30px;
+  color: rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+}
+
+.landing-syllabus-value,
+.landing-syllabus-label,
+.landing-syllabus-text {
+  position: relative;
+}
+
+.landing-syllabus-value {
+  font-family: "Inter", "Manrope", sans-serif;
+  font-size: 60px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+.landing-syllabus-label {
+  margin-top: 4px;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.landing-syllabus-text {
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 15px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.86);
+  overflow-wrap: break-word;
+}
+
+/* Tablets: smaller numbers so "80–20" stays on one line in a narrow card. */
+@media (max-width: 1024px) {
+  .landing-syllabus-grid {
+    gap: 16px;
+  }
+
+  .landing-syllabus-card {
+    padding: 28px 22px;
+  }
+
+  .landing-syllabus-value {
+    font-size: 48px;
+  }
+}
+
+/* Mobile: one card per row. */
+@media (max-width: 760px) {
+  .landing-syllabus {
+    gap: 24px;
+  }
+
+  .landing-syllabus-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .landing-syllabus-card {
+    padding: 24px 22px;
+    border-radius: 20px;
+  }
+
+  .landing-syllabus-intro {
+    font-size: 15px;
+  }
+
+  .landing-syllabus-label {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-syllabus-card {
+    transition: none;
+  }
+
+  .landing-syllabus-card:hover {
+    transform: none;
+  }
+}

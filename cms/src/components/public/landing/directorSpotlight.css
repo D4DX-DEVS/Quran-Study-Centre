@@ -1,0 +1,197 @@
+/* Home page "About QSC" band: intro + link on the left, Director's Note card
+   (arch portrait + short profile) on the right; stacked on smaller screens.
+   Navy palette only: #294A96 base, #223D7B hover, #1B3164 deep. */
+.landing-about {
+  margin-top: var(--landing-section-gap, 56px);
+  padding: 72px 0;
+  background: linear-gradient(180deg, #eef3fb 0%, #e6edf8 100%);
+}
+
+.landing-about-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 48px;
+}
+
+.landing-about-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.landing-about-eyebrow,
+.landing-about-director-label {
+  font-family: "Inter", "Manrope", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #294a96;
+}
+
+.landing-about-title {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: clamp(1.6rem, 2.6vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.35;
+  color: #1b3164;
+}
+
+.landing-about-intro {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 17px;
+  line-height: 1.8;
+  color: #40566b;
+}
+
+.landing-about-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #294a96;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.landing-about-more svg {
+  transition: transform 0.2s ease;
+}
+
+.landing-about-more:hover {
+  color: #223d7b;
+}
+
+.landing-about-more:hover svg {
+  transform: translateX(3px);
+}
+
+.landing-about-more:active {
+  color: #1b3164;
+}
+
+.landing-about-more:focus-visible {
+  outline: 2px solid #223d7b;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Director's Note card */
+.landing-about-director {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+  padding: 28px;
+  border: 1px solid rgba(41, 74, 150, 0.14);
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 12px 30px rgba(27, 49, 100, 0.1);
+}
+
+/* Arch frame with the photo's own 4:5 ratio, so cover never cuts the face. */
+.landing-about-director-photo {
+  flex: 0 0 auto;
+  width: 150px;
+  aspect-ratio: 4 / 5;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 999px 999px 20px 20px;
+  background: #e6edf8;
+  box-shadow: 0 0 0 4px #ffffff, 0 0 0 5px rgba(41, 74, 150, 0.22);
+}
+
+.landing-about-director-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 15%;
+}
+
+.landing-about-director-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.landing-about-director-name {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #1b3164;
+}
+
+.landing-about-director-text {
+  margin: 4px 0 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 15px;
+  line-height: 1.75;
+  color: #40566b;
+}
+
+/* Below ~1100px the card's text column gets too narrow beside the photo, so
+   stack: intro first, then the card at full width. */
+@media (max-width: 1100px) {
+  .landing-about {
+    padding: 56px 0;
+  }
+
+  .landing-about-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+}
+
+/* Phones: photo above the profile, centred. */
+@media (max-width: 560px) {
+  .landing-about {
+    padding: 44px 0;
+  }
+
+  .landing-about-intro {
+    font-size: 15px;
+  }
+
+  .landing-about-director {
+    flex-direction: column;
+    gap: 18px;
+    padding: 24px 20px;
+    border-radius: 24px;
+    text-align: center;
+  }
+
+  .landing-about-director-photo {
+    width: 140px;
+  }
+
+  .landing-about-director-copy {
+    align-items: center;
+  }
+
+  .landing-about-director-name {
+    font-size: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-about-more,
+  .landing-about-more svg {
+    transition: none;
+  }
+
+  .landing-about-more:hover svg {
+    transform: none;
+  }
+}

@@ -1,0 +1,207 @@
+/* Public site footer: brand + social, Public links, About, Contact, then a
+   thin divider and the copyright line. Navy gradient (#1B3164 -> #294A96). */
+.landing-footer-shell.qsc-footer {
+  margin-top: 0;
+  padding: 56px 0 28px;
+  background: linear-gradient(120deg, #1b3164 0%, #223d7b 45%, #294a96 100%);
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.qsc-footer-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.qsc-footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.2fr);
+  row-gap: 32px;
+}
+
+.qsc-footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 32px;
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.qsc-footer-col:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.qsc-footer-col:last-child {
+  padding-right: 0;
+}
+
+.qsc-footer-brand {
+  gap: 22px;
+}
+
+/* The brand logo, shown in white on the navy background. */
+.qsc-footer-logo {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 60px;
+  object-fit: contain;
+  object-position: left center;
+  filter: brightness(0) invert(1);
+}
+
+.qsc-footer-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.qsc-footer-social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.qsc-footer-social-link:hover {
+  background: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.qsc-footer-label {
+  margin-bottom: 2px;
+  font-family: "Inter", "Manrope", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.qsc-footer-link {
+  width: fit-content;
+  max-width: 100%;
+  font-family: "Inter", "Manrope", sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.84);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color 0.15s ease;
+}
+
+.qsc-footer-link:hover {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.qsc-footer-icon-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qsc-footer-icon-link svg {
+  flex: 0 0 auto;
+}
+
+.qsc-footer-link:focus-visible,
+.qsc-footer-social-link:focus-visible,
+.qsc-footer-powered:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.qsc-footer-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
+  font-family: "Inter", "Manrope", sans-serif;
+  font-size: 14px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.qsc-footer-powered {
+  font-weight: 600;
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.qsc-footer-powered:hover {
+  color: #ffffff;
+}
+
+/* Tablets: 2 x 2 (brand + Public links, then About + Contact). */
+@media (max-width: 960px) {
+  .qsc-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .qsc-footer-col:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .qsc-footer-col:nth-child(even) {
+    padding-right: 0;
+  }
+}
+
+/* Phones: one column, separated by thin lines. */
+@media (max-width: 560px) {
+  .landing-footer-shell.qsc-footer {
+    padding: 40px 0 24px;
+  }
+
+  .qsc-footer-inner {
+    gap: 28px;
+  }
+
+  .qsc-footer-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .qsc-footer-col,
+  .qsc-footer-col:nth-child(odd),
+  .qsc-footer-col:nth-child(even) {
+    padding: 20px 0;
+    border-left: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .qsc-footer-col:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .qsc-footer-logo {
+    height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qsc-footer-social-link,
+  .qsc-footer-link {
+    transition: none;
+  }
+
+  .qsc-footer-social-link:hover {
+    transform: none;
+  }
+}

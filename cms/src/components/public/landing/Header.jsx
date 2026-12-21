@@ -470,41 +470,32 @@ function Header(props) {
     };
   }, []);
 
-  const navLinks = [
-    { label: "Home", href: "/" },
-    showAboutUs
-      ? showLeadership
-        ? {
-            label: "About Us",
-            dropdown: [
-              { label: "About Us", href: "/about-us" },
-              { label: "Leadership", href: "/leadership" },
-              { label: "Coordinator Directory", href: "/coordinators" },
-            ],
-          }
-        : { label: "About Us", href: "/about-us" }
-      : showLeadership
-        ? { label: "Coordinators", href: "/coordinators" }
-        : null,
-    // FR-09.1: direct access to QSC's allied initiatives.
-    {
-      label: "Initiatives",
-      dropdown: [
-        { label: "Aayath Darse Quran", href: "/allied-initiatives#aayath-darse-quran" },
-        { label: "QSPOT", href: "/allied-initiatives#qspot" },
-        ...extraInitiatives.map((item) => ({ label: item.name, href: `/allied-initiatives#${item.key}` })),
-      ],
-    },
-    // FR-11: Downloads is no longer a main-menu option (its old page still opens
-    // at /question-papers). Syllabus and Question Bank are fixed resources shown
-    // as their own options beside the year-wise Model Question & Answer Key.
-    showSyllabus ? { label: "Syllabus", href: "/syllabus" } : null,
+  // Main menu (desktop + mobile): Results, Syllabus, Resources, Videos, About QSC.
+  // Every item keeps its admin switch; the logo links Home. Downloads still
+  // opens at /question-papers (FR-11) but is not a menu option.
+  const resourceLinks = [
     showQuestionBank ? { label: "Question Bank", href: "/question-bank" } : null,
     showModelQuestions ? { label: "Model Question & Answer Key", href: "/model-questions" } : null,
-    showMaterial ? { label: "Material", action: "material" } : null,
+  ].filter(Boolean);
+
+  const aboutLinks = [
+    showAboutUs ? { label: "About Us", href: "/about-us" } : null,
+    showLeadership ? { label: "Leadership", href: "/leadership" } : null,
+    showLeadership ? { label: "Coordinator Directory", href: "/coordinators" } : null,
+    // FR-09.1: direct access to QSC's allied initiatives.
+    { label: "Allied Initiatives", href: "/allied-initiatives" },
+  ].filter(Boolean);
+
+  const navLinks = [
     // Shown only while the Result toggle is ON. The Result page and its API enforce
     // the same switch, so hiding the link is not the only guard.
-    showResult ? { label: "Result", href: "/result" } : null,
+    showResult ? { label: "Results", href: "/result" } : null,
+    showSyllabus ? { label: "Syllabus", href: "/syllabus" } : null,
+    resourceLinks.length ? { label: "Resources", dropdown: resourceLinks } : null,
+    { label: "Videos", href: "/videos" },
+    { label: "About QSC", dropdown: aboutLinks },
+    // Admin-switched study material access stays available while it is ON.
+    showMaterial ? { label: "Material", action: "material" } : null,
   ].filter(Boolean);
 
   const renderModal = (content) => (

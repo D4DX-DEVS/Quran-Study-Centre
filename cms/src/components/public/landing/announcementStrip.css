@@ -1,0 +1,125 @@
+/* Result announcement strip at the very top of the home page (above the
+   fixed navbar). Navy palette: #1B3164 deep, #223D7B, #294A96 base. */
+.qsc-announce {
+  position: relative;
+  z-index: 1001;
+  background: linear-gradient(90deg, #1b3164 0%, #223d7b 50%, #294a96 100%);
+  color: #ffffff;
+}
+
+.qsc-announce-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  width: min(var(--landing-shell-max, 1200px), calc(100% - var(--landing-gutter, 32px)));
+  margin: 0 auto;
+  padding: 9px 0;
+  text-align: center;
+}
+
+.qsc-announce-badge {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1b3164;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.qsc-announce-text {
+  margin: 0;
+  min-width: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.94);
+  overflow-wrap: anywhere;
+}
+
+.qsc-announce-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.5);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+
+.qsc-announce-link svg {
+  transition: transform 0.2s ease;
+}
+
+.qsc-announce-link:hover,
+.qsc-announce-link:active {
+  color: #ffffff;
+  text-decoration-color: currentColor;
+}
+
+.qsc-announce-link:hover svg {
+  transform: translateX(2px);
+}
+
+.qsc-announce-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Keep the fixed navbar just below the visible strip. (The mobile menu sits
+   inside the navbar and is positioned from it, so it follows on its own.) */
+.landing-site-header {
+  translate: 0 var(--qsc-announce-offset, 0px);
+}
+
+/* Phones: one centred flowing paragraph (badge, text, link) instead of
+   separate rows, so the strip stays short. */
+@media (max-width: 560px) {
+  .qsc-announce-inner {
+    display: block;
+    padding: 7px 0;
+    line-height: 1.55;
+  }
+
+  .qsc-announce-badge {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 1px 8px;
+    font-size: 11px;
+    vertical-align: 1px;
+  }
+
+  .qsc-announce-text {
+    display: inline;
+    font-size: 13px;
+  }
+
+  .qsc-announce-link {
+    display: inline-flex;
+    margin-left: 8px;
+    font-size: 13px;
+    vertical-align: bottom;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qsc-announce-link,
+  .qsc-announce-link svg {
+    transition: none;
+  }
+
+  .qsc-announce-link:hover svg {
+    transform: none;
+  }
+}
