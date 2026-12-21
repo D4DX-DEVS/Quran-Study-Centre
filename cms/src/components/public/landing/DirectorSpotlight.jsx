@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown, Quote } from "lucide-react";
 import { reveal } from "./scrollReveal";
 import directorPhoto from "./assets/qsc-director.webp";
+import qscMark from "./assets/qsc-icon-mark.png";
 import "./directorSpotlight.css";
 
 // Home page "About QSC" band: a short introduction with a link to the About
@@ -16,7 +17,8 @@ const ABOUT = {
   moreHref: "/about-us",
 };
 
-const DIRECTOR = {
+// Also used by the About Us page's Director card, so the bio stays in one place.
+export const DIRECTOR = {
   label: "Director",
   name: "അബ്ദുൽ ഹകീം നദ്‌വി",
   description:
@@ -32,7 +34,9 @@ export default function DirectorSpotlight() {
   return (
     <section className="landing-about" aria-labelledby="landing-about-title" lang="ml">
       <div className="landing-page-shell landing-about-inner">
-        <div className="landing-about-copy" ref={reveal}>
+        <div className="landing-about-card" ref={reveal}>
+        <img src={qscMark} alt="" aria-hidden="true" className="landing-about-mark" width="120" height="120" loading="lazy" />
+        <div className="landing-about-copy">
           <span className="landing-about-eyebrow" lang="en">
             {ABOUT.eyebrow}
           </span>
@@ -45,12 +49,14 @@ export default function DirectorSpotlight() {
             <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
           </a>
         </div>
+        </div>
 
         <article
           className="landing-about-director"
           aria-labelledby="landing-about-director-name"
           ref={reveal}
         >
+          <Quote className="landing-about-director-quote" size={56} strokeWidth={1.5} aria-hidden="true" />
           <figure className="landing-about-director-photo">
             <img
               src={directorPhoto}

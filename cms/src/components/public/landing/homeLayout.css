@@ -1,0 +1,272 @@
+/* Homepage page-level styles and the shared soft panel.
+   Section styles live with their own components (heroBanner.css,
+   syllabusHighlights.css, thafheemBanner.css, aayathVideos.css,
+   directorSpotlight.css, quickActions.css, style.css); this file only holds
+   what spans the page. Scoped to .landing-homepage (on <main> in Hero.jsx), so
+   other pages that reuse .landing-home are not affected.
+   Navy palette: #294A96 base, #223D7B hover, #1B3164 deep; light-blue tints. */
+
+.landing-homepage {
+  background: linear-gradient(180deg, #f4f8fe 0%, #eef4fc 40%, #f4f8fe 100%);
+}
+
+/* Start the banner right under the fixed navbar (85px tall; 79px on phones),
+   so the navbar never covers the top of the image. The shared .landing-home
+   rule reserves 81px / 59px, which suits the other pages' padded content but
+   hid 4-26px of the banner. */
+.landing-home.landing-homepage {
+  padding-top: 85px;
+}
+
+@media (max-width: 640px) {
+  .landing-home.landing-homepage {
+    padding-top: 79px;
+  }
+}
+
+/* Malayalam copy on the homepage uses Noto Sans Malayalam (loaded in index.html). */
+.landing-homepage [lang="ml"] {
+  font-family: "Noto Sans Malayalam", "Noto Sans", sans-serif;
+}
+
+/* Soft rounded panel with an icon-badge header, shared by the Syllabus,
+   Apps & Resources and YouTube sections. */
+.landing-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  padding: clamp(20px, 3vw, 36px);
+  border: 1px solid rgba(41, 74, 150, 0.1);
+  border-radius: 28px;
+  background: linear-gradient(135deg, #ffffff 0%, #f1f6fd 60%, #e6effb 100%);
+  box-shadow: 0 14px 36px rgba(27, 49, 100, 0.08);
+}
+
+.landing-panel-head {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.landing-panel-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.landing-panel-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #294a96, #1b3164);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(27, 49, 100, 0.25);
+}
+
+@media (max-width: 640px) {
+  .landing-panel {
+    border-radius: 22px;
+  }
+
+  .landing-panel-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .landing-panel-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+/* ---------- Compact rhythm (homepage reference) ----------
+   Spacing and type sizes only: tighter section gaps and panel padding,
+   shorter topper rows, smaller syllabus numbers and a 5-line About intro (its
+   "Read more" link opens the full text). Scoped to .landing-homepage so inner
+   pages keep their own spacing. Director text, photo and MORE toggle are
+   untouched. */
+.landing-homepage .landing-hero-intro {
+  padding: 28px 0 32px;
+}
+
+.landing-homepage .landing-hero-intro-inner {
+  gap: 16px;
+}
+
+/* Intro line, the two buttons and the 4 quick-action cards, tighter. */
+.landing-homepage .landing-hero-mission {
+  font-size: 16.5px;
+  line-height: 1.65;
+}
+
+.landing-homepage .landing-hero-ctas {
+  gap: 14px;
+  margin-top: 0;
+}
+
+.landing-homepage .landing-hero-cta {
+  min-height: 48px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+
+@media (min-width: 641px) {
+  .landing-homepage .landing-quick-actions {
+    margin-top: 12px;
+  }
+
+  .landing-homepage .landing-quick-actions-grid {
+    gap: 16px;
+  }
+
+  .landing-homepage .landing-quick-action {
+    gap: 14px;
+    padding: 16px 20px;
+  }
+
+  .landing-homepage .landing-quick-action-icon {
+    width: 46px;
+    height: 46px;
+  }
+}
+
+.landing-homepage .landing-section {
+  padding-top: 22px;
+}
+
+.landing-homepage .landing-section-tight {
+  padding-bottom: 20px;
+}
+
+.landing-homepage .landing-panel {
+  gap: 18px;
+  padding: clamp(18px, 2.2vw, 28px);
+}
+
+/* Toppers table and poster carousel */
+.landing-homepage .landing-story-card {
+  padding: 20px 24px;
+}
+
+.landing-homepage .landing-toppers-table th {
+  padding: 10px 18px;
+}
+
+.landing-homepage .landing-toppers-table td {
+  padding: 7px 18px;
+}
+
+.landing-homepage .landing-toppers-rank {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+}
+
+.landing-homepage .landing-story-stage {
+  width: 100%;
+  max-width: 330px;
+  margin: 0 auto;
+}
+
+/* Syllabus: 10 / 50 / 80-20 cards */
+.landing-homepage .landing-syllabus-grid {
+  gap: 18px;
+}
+
+.landing-homepage .landing-syllabus-card {
+  gap: 6px;
+  padding: 22px 64px 22px 24px;
+  border-radius: 20px;
+}
+
+.landing-homepage .landing-syllabus-icon {
+  top: 20px;
+  right: 20px;
+}
+
+.landing-homepage .landing-syllabus-value {
+  font-size: 46px;
+}
+
+.landing-homepage .landing-syllabus-label {
+  margin-top: 2px;
+  font-size: 17px;
+}
+
+.landing-homepage .landing-syllabus-text {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* About QSC + Director row */
+.landing-homepage .landing-about {
+  margin-top: 10px;
+  padding: 22px 0 48px;
+}
+
+.landing-homepage .landing-about-inner {
+  gap: 22px;
+}
+
+.landing-homepage .landing-about-card {
+  padding: 24px;
+}
+
+.landing-homepage .landing-about-mark {
+  width: 104px;
+  height: 104px;
+}
+
+.landing-homepage .landing-about-intro {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
+}
+
+@media (max-width: 1024px) {
+  .landing-homepage .landing-syllabus-value {
+    font-size: 42px;
+  }
+}
+
+@media (max-width: 760px) {
+  .landing-homepage .landing-syllabus-card {
+    padding: 20px 64px 20px 20px;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-homepage .landing-hero-intro {
+    padding: 24px 0 28px;
+  }
+
+  .landing-homepage .landing-story-card {
+    padding: 16px;
+  }
+
+  .landing-homepage .landing-toppers-table th,
+  .landing-homepage .landing-toppers-table td {
+    padding: 8px 12px;
+  }
+
+  .landing-homepage .landing-about {
+    padding-bottom: 36px;
+  }
+
+  .landing-homepage .landing-about-card {
+    padding: 20px;
+  }
+
+  .landing-homepage .landing-about-mark {
+    width: 84px;
+    height: 84px;
+  }
+}

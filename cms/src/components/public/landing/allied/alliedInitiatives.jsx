@@ -1,153 +1,49 @@
 import React, { useEffect, useRef } from "react";
-import styled from "styled-components";
-import { ExternalLink, PlayCircle, Youtube } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import withLayout from "../../layout";
 import Header from "../Header";
 import Footer from "../footer/footer";
 import { reveal } from "../scrollReveal";
 import { usePageSeo } from "../../../../utils/seo";
-import aayathLogo from "../assets/aayath-logo.png";
-import { AAYATH_KEY, QSPOT_KEY, AlliedButton, ForMoreInformation, useAlliedInitiatives } from "./shared";
+import AboutBanner from "../about/AboutBanner";
+import "./allied.css";
+import { AAYATH_KEY, QSPOT_KEY, ForMoreInformation, useAlliedInitiatives } from "./shared";
 
 // FR-09.1 / FR-09.2 — direct access to QSC's allied initiatives (Aayath Darse
 // Quran with its videos, and QSPOT), each with a "For more information" block
 // listing the coordinators the State Admin manages.
 
-const Shell = styled.div`
-  padding: var(--landing-page-pad-top) 0 var(--landing-page-pad-bottom);
-`;
-
-const Hero = styled.section`
-  padding: 26px 30px 28px;
-  background: linear-gradient(135deg, rgba(41, 74, 150, 0.08), rgba(41, 74, 150, 0.03));
-  border-radius: var(--landing-card-radius);
-  margin: 0 auto 26px;
-  font-family: "Manrope", sans-serif;
-
-  .eyebrow {
-    display: inline-block;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #294a96;
-    margin-bottom: 6px;
-  }
-  h1 {
-    font-family: "Fraunces", serif;
-    font-size: var(--landing-h1);
-    font-weight: 700;
-    color: #0f2743;
-    margin: 0 0 8px;
-  }
-  p {
-    font-size: 15px;
-    line-height: 1.7;
-    color: #4d607f;
-    max-width: 640px;
-    margin: 0;
-  }
-  @media (max-width: 640px) {
-    padding: 20px 18px 22px;
-  }
-`;
-
-const Grid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 18px;
-
-  @media (max-width: 420px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
-const InitiativeCard = styled.article`
-  /* Room for the fixed site header when opened from a menu link (#qspot). */
-  scroll-margin-top: 120px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  background: #ffffff;
-  border-radius: var(--landing-card-radius-sm);
-  box-shadow: var(--landing-card-shadow);
-  padding: 20px;
-  font-family: "Manrope", sans-serif;
-
-  .card-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-  }
-  .card-logo {
-    width: 52px;
-    height: 52px;
-    border-radius: 12px;
-    object-fit: contain;
-    background: #f5f8fd;
-    flex-shrink: 0;
-  }
-  .card-mark {
-    width: 52px;
-    height: 52px;
-    border-radius: 12px;
-    background: #294a96;
-    color: #ffffff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    font-size: 18px;
-    flex-shrink: 0;
-  }
-  h2 {
-    font-size: 21px;
-    font-weight: 800;
-    color: #0f2743;
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-  .card-sub {
-    font-size: 12px;
-    font-weight: 700;
-    color: #6b7a90;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-  .card-text {
-    font-size: 14.5px;
-    line-height: 1.65;
-    color: #4d607f;
-    margin: 0;
-  }
-  .card-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  > :last-child {
-    margin-top: auto;
-  }
-`;
-
-const Initiative = ({ id, logo, mark, name, text, actions, initiative, status }) => (
-  <InitiativeCard id={id} ref={reveal}>
-    <div className="card-head">
-      {logo ? <img src={logo} alt={name} className="card-logo" /> : <span className="card-mark" aria-hidden="true">{mark}</span>}
-      <div style={{ minWidth: 0 }}>
-        <div className="card-sub">Allied initiative</div>
-        <h2>{name}</h2>
+// One numbered card: badge, name, short text, its links, then the coordinators.
+// The "For more information" box shows only once coordinators have been added
+// in Landing Page Settings; with none it was just a placeholder, so it is hidden.
+const Initiative = ({ id, number, name, text, actions, initiative, status }) => (
+  <li id={id} className="qsc-allied-card" ref={reveal}>
+    <span className="qsc-allied-badge" aria-hidden="true">
+      {number}
+    </span>
+    <h2 className="qsc-allied-name">{name}</h2>
+    <p className="qsc-allied-text">{text}</p>
+    {actions.length > 0 && <div className="qsc-allied-actions">{actions}</div>}
+    {status === "ready" && initiative?.coordinators?.length > 0 && (
+      <div className="qsc-allied-info">
+        <ForMoreInformation initiative={initiative} status={status} />
       </div>
-    </div>
-    <p className="card-text">{text}</p>
-    {actions.length > 0 && <div className="card-actions">{actions}</div>}
-    <ForMoreInformation initiative={initiative || { name }} status={status} />
-  </InitiativeCard>
+    )}
+  </li>
+);
+
+// "Visit website ->" style text link; same href and target as before.
+const CardLink = ({ children, ...rest }) => (
+  <a className="qsc-allied-link" {...rest}>
+    {children}
+    <ArrowRight size={15} strokeWidth={2.2} aria-hidden="true" />
+  </a>
 );
 
 const external = { target: "_blank", rel: "noopener noreferrer" };
+
+// QSPOT's website, used unless a link is set for QSPOT in Landing Page Settings.
+const QSPOT_WEBSITE = "https://d4dx.co/work/qspot";
 
 const AlliedInitiativesPage = (props) => {
   usePageSeo({
@@ -173,39 +69,39 @@ const AlliedInitiativesPage = (props) => {
   }, [status]);
 
   const aayathActions = [
-    <AlliedButton key="videos" href="/videos" className="primary">
-      <PlayCircle size={17} /> Watch Videos
-    </AlliedButton>,
+    <CardLink key="videos" href="/videos">
+      Watch videos
+    </CardLink>,
   ];
   if (aayath?.link) {
     aayathActions.push(
-      <AlliedButton key="link" href={aayath.link} className="outline" {...external}>
-        <Youtube size={17} /> YouTube Channel
-      </AlliedButton>
+      <CardLink key="link" href={aayath.link} {...external}>
+        YouTube channel
+      </CardLink>
     );
   }
-  const qspotActions = qspot?.link
-    ? [
-        <AlliedButton key="link" href={qspot.link} className="primary" {...external}>
-          <ExternalLink size={16} /> Visit QSPOT
-        </AlliedButton>,
-      ]
-    : [];
+  const qspotActions = [
+    <CardLink key="link" href={qspot?.link || QSPOT_WEBSITE} aria-label="View the QSPOT website" {...external}>
+      View website
+    </CardLink>,
+  ];
 
   return (
     <>
       <Header {...props} />
-      <main className="landing-home">
-        <Shell className="landing-page-shell">
-          <Hero ref={reveal}>
-            <span className="eyebrow">Quran Study Centre Kerala</span>
-            <h1>Allied Initiatives</h1>
-            <p>Reach QSC's allied initiatives directly. For more information, call the coordinators listed with each initiative.</p>
-          </Hero>
-          <Grid>
+      <main className="landing-home qsc-about-page qsc-allied-page">
+        <AboutBanner
+          current="/allied-initiatives"
+          title="Allied Institutions"
+          titleMl="സഹ സ്ഥാപനങ്ങൾ"
+          lead="Institutions and initiatives that work alongside Quran Study Centre Kerala."
+          headingId="qsc-allied-heading"
+        />
+        <div className="landing-page-shell qsc-allied-body">
+          <ol className="qsc-allied-grid">
             <Initiative
               id={AAYATH_KEY}
-              logo={aayathLogo}
+              number={1}
               name="Aayath Darse Quran"
               text="Quran lessons from Aayath Darse Quran. Watch the latest episodes here, or the full collection on the YouTube channel."
               actions={aayathActions}
@@ -214,30 +110,26 @@ const AlliedInitiativesPage = (props) => {
             />
             <Initiative
               id={QSPOT_KEY}
-              mark="Q"
+              number={2}
               name="QSPOT"
-              text={
-                qspot?.link
-                  ? "QSPOT, an allied initiative of Quran Study Centre Kerala. Visit QSPOT for its programmes and updates."
-                  : "QSPOT, an allied initiative of Quran Study Centre Kerala. Contact the coordinators below for details."
-              }
+              text="QSPOT, an allied initiative of Quran Study Centre Kerala. Visit QSPOT for its programmes and updates."
               actions={qspotActions}
               initiative={qspot}
               status={status}
             />
-            {extra.map((item) => (
+            {extra.map((item, index) => (
               <Initiative
                 key={item.key}
                 id={item.key}
-                mark={(item.name.trim()[0] || "•").toUpperCase()}
+                number={index + 3}
                 name={item.name}
                 text={item.description || `${item.name}, an allied initiative of Quran Study Centre Kerala. Contact the coordinators below for details.`}
                 actions={
                   item.link
                     ? [
-                        <AlliedButton key="link" href={item.link} className="primary" {...external}>
-                          <ExternalLink size={16} /> Visit {item.name}
-                        </AlliedButton>,
+                        <CardLink key="link" href={item.link} aria-label={`Visit the ${item.name} website`} {...external}>
+                          Visit website
+                        </CardLink>,
                       ]
                     : []
                 }
@@ -245,8 +137,8 @@ const AlliedInitiativesPage = (props) => {
                 status={status}
               />
             ))}
-          </Grid>
-        </Shell>
+          </ol>
+        </div>
       </main>
       <Footer />
     </>

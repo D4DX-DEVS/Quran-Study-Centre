@@ -233,4 +233,6 @@ function ResultStory({ text }) {
   return <ToppersTable groups={groups} />;
 }
 
+// The Result page shows the toppers block only when the text has a toppers list.
+export { parseStory };
 export default ResultStory;

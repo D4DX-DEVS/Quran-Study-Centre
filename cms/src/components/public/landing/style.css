@@ -516,8 +516,8 @@
 /* Mission, the two main buttons and the Quick Action Bar: a plain white band
    directly below the hero (not over the image). */
 .landing-hero-intro {
-  padding: 56px 0 64px;
-  background: linear-gradient(180deg, #ffffff 0%, #f3f6fc 100%);
+  padding: 40px 0 48px;
+  background: linear-gradient(180deg, #eaf2fc 0%, #f2f7fe 100%);
 }
 
 .landing-hero-intro-inner {
@@ -535,7 +535,7 @@
   font-size: 18px;
   font-weight: 500;
   line-height: 1.7;
-  color: #40566b;
+  color: #22304f;
   text-wrap: balance;
 }
 
@@ -574,7 +574,7 @@
 
 .landing-hero-cta.primary {
   color: #ffffff;
-  background: linear-gradient(135deg, #294a96, #1b3164);
+  background: linear-gradient(135deg, #2f63b8 0%, #294a96 55%, #1b3164 100%);
   box-shadow: 0 10px 24px rgba(41, 74, 150, 0.3);
 }
 
@@ -822,7 +822,7 @@
   }
 
   .landing-hero-intro {
-    padding: 36px 0 40px;
+    padding: 28px 0 36px;
   }
 
   .landing-hero-mission {
@@ -1438,8 +1438,9 @@
   gap: 10px;
   justify-content: center;
   background: var(--landing-surface-strong);
-  border-radius: var(--landing-card-radius);
-  box-shadow: var(--landing-card-shadow);
+  border: 1px solid rgba(41, 74, 150, 0.12);
+  border-radius: 24px;
+  box-shadow: 0 14px 36px rgba(27, 49, 100, 0.08);
   padding: var(--landing-card-pad);
 }
 

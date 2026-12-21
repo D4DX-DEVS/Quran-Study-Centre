@@ -1,16 +1,9 @@
-/* Homepage syllabus summary: eyebrow + title, then three navy highlight cards.
-   Navy palette only: #294A96 base, #223D7B hover, #1B3164 deep. */
-.landing-syllabus {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-}
-
-.landing-syllabus-head {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-width: 720px;
+/* Homepage syllabus summary inside a pale-blue panel (.landing-panel from
+   homeLayout.css lays out the header): icon badge, eyebrow + title, then three
+   cards - royal blue (10), teal-blue (50), dark navy (80-20). */
+.landing-syllabus .landing-panel {
+  border-color: rgba(41, 74, 150, 0.12);
+  background: linear-gradient(135deg, #f3f8fe 0%, #e8f1fc 55%, #dde9f9 100%);
 }
 
 .landing-syllabus-eyebrow {
@@ -55,26 +48,47 @@
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  padding: 32px 28px;
+  /* Right padding keeps the text clear of the corner icon. */
+  padding: 32px 72px 32px 28px;
   border-radius: 24px;
-  background: linear-gradient(160deg, #294a96, #1b3164);
+  background: linear-gradient(160deg, #2a5fc0 0%, #1f4a9e 55%, #1a3f86 100%);
   box-shadow: 0 12px 28px rgba(27, 49, 100, 0.18);
   color: #ffffff;
   transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
+.landing-syllabus-card:nth-child(2) {
+  background: linear-gradient(160deg, #1f8fb0 0%, #1a6f9c 55%, #1b5486 100%);
+}
+
+.landing-syllabus-card:nth-child(3) {
+  background: linear-gradient(160deg, #22407e 0%, #1a3164 55%, #122450 100%);
+}
+
 .landing-syllabus-card:hover {
   transform: translateY(-4px);
-  background: linear-gradient(160deg, #223d7b, #1b3164);
+  background: linear-gradient(160deg, #2556b0, #1a3f86);
   box-shadow: 0 18px 34px rgba(27, 49, 100, 0.26);
 }
 
+.landing-syllabus-card:nth-child(2):hover {
+  background: linear-gradient(160deg, #1b80a0, #1b4f7f);
+}
+
+.landing-syllabus-card:nth-child(3):hover {
+  background: linear-gradient(160deg, #1e3a73, #0f1f46);
+}
+
+/* The cards are plain fills; the corner pattern (CornerMark) is not shown. */
 .landing-syllabus-mark {
+  display: none;
+}
+
+.landing-syllabus-icon {
   position: absolute;
-  top: -30px;
-  right: -30px;
-  color: rgba(255, 255, 255, 0.18);
-  pointer-events: none;
+  top: 24px;
+  right: 24px;
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .landing-syllabus-value,
@@ -115,7 +129,7 @@
   }
 
   .landing-syllabus-card {
-    padding: 28px 22px;
+    padding: 28px 72px 28px 22px;
   }
 
   .landing-syllabus-value {
@@ -125,17 +139,13 @@
 
 /* Mobile: one card per row. */
 @media (max-width: 760px) {
-  .landing-syllabus {
-    gap: 24px;
-  }
-
   .landing-syllabus-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
 
   .landing-syllabus-card {
-    padding: 24px 22px;
+    padding: 24px 72px 24px 22px;
     border-radius: 20px;
   }
 
@@ -145,6 +155,25 @@
 
   .landing-syllabus-label {
     font-size: 18px;
+  }
+}
+
+/* Phones: a smaller corner icon, so the text can use the full width. */
+@media (max-width: 640px) {
+  .landing-syllabus-card {
+    padding-right: 24px;
+  }
+
+  .landing-syllabus-icon {
+    top: 20px;
+    right: 20px;
+    width: 28px;
+    height: 28px;
+  }
+
+  /* Keep the big number clear of the corner icon. */
+  .landing-syllabus-value {
+    padding-right: 40px;
   }
 }
 

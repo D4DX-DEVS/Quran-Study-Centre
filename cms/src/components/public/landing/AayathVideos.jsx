@@ -22,6 +22,7 @@ function AayathVideos({ videos = [], status = "loading" }) {
       className="landing-page-shell landing-section landing-section-tight landing-aayath"
       aria-labelledby="landing-aayath-title"
     >
+      <div className="landing-panel landing-aayath-panel">
       <div className="landing-aayath-head" ref={reveal}>
         <div className="landing-aayath-heading">
           <img src={aayathLogo} alt="" aria-hidden="true" className="landing-aayath-logo" />
@@ -57,6 +58,7 @@ function AayathVideos({ videos = [], status = "loading" }) {
           </a>
         </p>
       )}
+      </div>
     </section>
   );
 }

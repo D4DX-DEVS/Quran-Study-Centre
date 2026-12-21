@@ -1,5 +1,5 @@
 import React from "react";
-import { Globe } from "lucide-react";
+import { Globe, Smartphone } from "lucide-react";
 import { thafheem } from "../../project/brand";
 import { AppleLogo } from "./storeBadges";
 import { reveal } from "./scrollReveal";
@@ -54,15 +54,21 @@ function ThafheemBanner() {
       className="landing-page-shell landing-section landing-apps"
       aria-labelledby="landing-apps-title"
     >
-      <header className="landing-apps-head">
-        <span className="landing-apps-eyebrow">Apps &amp; Resources</span>
-        <h2 id="landing-apps-title" className="landing-apps-title" lang="ml">
-          തഫ്ഹീമുൽ ഖുർആൻ ആപ്പ്
-        </h2>
-        <p className="landing-apps-intro" lang="ml">
-          പരീക്ഷ പൂർണമായും തഫ്ഹീമുൽ ഖുർആനെ അടിസ്ഥാനമാക്കിയുള്ളതാണ്. പഠനത്തിനായി
-          Thafheemul Quran വെബ്സൈറ്റും Android &amp; iOS മൊബൈൽ ആപ്പുകളും ഉപയോഗിക്കാം.
-        </p>
+      <div className="landing-panel">
+      <header className="landing-apps-head landing-panel-head">
+        <span className="landing-panel-icon" aria-hidden="true">
+          <Smartphone size={26} strokeWidth={2} />
+        </span>
+        <div className="landing-panel-head-text">
+          <span className="landing-apps-eyebrow">Apps &amp; Resources</span>
+          <h2 id="landing-apps-title" className="landing-apps-title" lang="ml">
+            തഫ്ഹീമുൽ ഖുർആൻ ആപ്പ്
+          </h2>
+          <p className="landing-apps-intro" lang="ml">
+            പരീക്ഷ പൂർണമായും തഫ്ഹീമുൽ ഖുർആനെ അടിസ്ഥാനമാക്കിയുള്ളതാണ്. പഠനത്തിനായി
+            Thafheemul Quran വെബ്സൈറ്റും Android &amp; iOS മൊബൈൽ ആപ്പുകളും ഉപയോഗിക്കാം.
+          </p>
+        </div>
       </header>
 
       <a
@@ -91,6 +97,7 @@ function ThafheemBanner() {
           </li>
         ))}
       </ul>
+      </div>
     </section>
   );
 }

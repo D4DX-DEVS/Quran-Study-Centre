@@ -1,18 +1,7 @@
-/* Homepage "Apps & Resources": label + heading, the Thafheem ul Quran banner
-   image, then three pill links (Google Play, App Store, Website).
+/* Homepage "Apps & Resources" inside a soft panel (.landing-panel from
+   homeLayout.css lays out the header): icon badge, label + heading, the
+   Thafheem ul Quran banner image, then three centred pill links.
    Navy palette only: #294A96 base, #223D7B hover, #1B3164 deep. */
-.landing-apps {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.landing-apps-head {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-width: 760px;
-}
 
 .landing-apps-eyebrow {
   font-family: "Inter", "Manrope", sans-serif;
@@ -68,6 +57,7 @@
 .landing-apps-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
   margin: 0;
   padding: 0;
@@ -150,10 +140,6 @@
 }
 
 @media (max-width: 640px) {
-  .landing-apps {
-    gap: 18px;
-  }
-
   .landing-apps-intro {
     font-size: 15px;
   }

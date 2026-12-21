@@ -7,6 +7,7 @@ import { thafheem } from "../../project/brand";
 import { AppleLogo, PlayStoreLogo, StoreBadge } from "./storeBadges";
 import heroBanner from "./assets/qsc-banner.jpg";
 import "./heroBanner.css";
+import "./homeLayout.css";
 import { reveal } from "./scrollReveal";
 import useLatestVideos from "./useLatestVideos";
 import { VideoCardSkeleton } from "./VideoCard";
@@ -109,6 +110,28 @@ function WelcomeHero({ settings = null }) {
           fetchpriority="high"
           decoding="async"
         />
+        {/* Wave under the banner (as in the reference): a navy-to-blue swoosh that
+            sweeps down from the left, a gold swoosh rising to the right edge, a thin
+            gold line above the blue, and the page's light blue below. Only its lower
+            part covers the banner's bottom edge, clear of the hadith text. */}
+        <svg className="landing-hero-banner-wave" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="landing-hero-wave-band" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#1B3164" />
+              <stop offset="0.45" stopColor="#294A96" />
+              <stop offset="1" stopColor="#4a86d4" />
+            </linearGradient>
+            <linearGradient id="landing-hero-wave-gold" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#c8902a" />
+              <stop offset="0.55" stopColor="#e8b84a" />
+              <stop offset="1" stopColor="#f2cf6a" />
+            </linearGradient>
+          </defs>
+          <path d="M0 140 L0 114 C 360 128, 760 142, 1100 122 C 1260 112, 1360 98, 1440 88 L1440 140 Z" fill="#eaf2fc" />
+          <path d="M0 70 C 260 78, 600 112, 980 126 C 640 127, 300 117, 0 112 Z" fill="url(#landing-hero-wave-band)" />
+          <path d="M520 134 C 860 136, 1180 104, 1440 58 L1440 88 C 1200 120, 880 141, 520 134 Z" fill="url(#landing-hero-wave-gold)" />
+          <path d="M0 60 C 300 68, 620 102, 1000 120" fill="none" stroke="url(#landing-hero-wave-gold)" strokeWidth="2.5" />
+        </svg>
       </section>
 
       {/* Mission, main buttons and Quick Action Bar: a plain white band directly
@@ -219,7 +242,7 @@ function Hero() {
   // defaults flash on screen before setContent/setLandingSettings swap them out.
   if (loading) {
     return (
-      <main className="landing-home" aria-busy="true">
+      <main className="landing-home landing-homepage" aria-busy="true">
         <WelcomeHero />
       </main>
     );
@@ -237,7 +260,7 @@ function Hero() {
   const introMarkSrc = showIntroBanner ? introBannerUrl : qscLogo;
 
   return (
-    <main className="landing-home">
+    <main className="landing-home landing-homepage">
       {/* ── Result strip + welcome hero: scene, hadith, mission, actions ── */}
       <WelcomeHero settings={landingSettings} />
 

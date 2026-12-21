@@ -8,19 +8,15 @@ import withLayout from "../../layout";
 import Header from "../Header";
 import Footer from "../footer/footer";
 import { reveal } from "../scrollReveal";
+import ResultStory, { parseStory } from "../ResultStory";
 import { useSettingsVersion } from "../../../project/liveSync";
 import "./results.css";
 
-// Hero drawing (decorative): soft desk scene with books, an EXAM RESULT sheet,
-// a graduation cap and the blue curve along the bottom edge.
+// Hero drawing (decorative): books, an EXAM RESULT sheet, a graduation cap and
+// the blue curve along the bottom edge. Drawn whole at every width (never cropped).
 const ResultHeroArt = () => (
-  <svg className="qsc-result-hero-art" viewBox="0 0 560 340" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
+  <svg className="qsc-result-hero-art" viewBox="0 0 560 340" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
     <defs>
-      <linearGradient id="qsc-rh-bg" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor="#e9f0fb" stopOpacity="0" />
-        <stop offset="0.3" stopColor="#dde7f7" />
-        <stop offset="1" stopColor="#c8d6ef" />
-      </linearGradient>
       <linearGradient id="qsc-rh-curve" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stopColor="#294A96" />
         <stop offset="1" stopColor="#1B3164" />
@@ -32,13 +28,11 @@ const ResultHeroArt = () => (
         <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#1B3164" floodOpacity="0.22" />
       </filter>
     </defs>
-    <rect width="560" height="340" fill="url(#qsc-rh-bg)" />
     <g filter="url(#qsc-rh-blur)">
       <rect x="300" y="-10" width="96" height="170" rx="8" fill="#ffffff" opacity="0.55" />
       <rect x="420" y="-10" width="120" height="180" rx="8" fill="#ffffff" opacity="0.45" />
       <circle cx="210" cy="70" r="44" fill="#ffffff" opacity="0.5" />
     </g>
-    <rect x="0" y="246" width="560" height="94" fill="#cfdbf0" opacity="0.55" />
     <g filter="url(#qsc-rh-shadow)">
       <rect x="120" y="222" width="230" height="30" rx="4" fill="#223D7B" />
       <rect x="120" y="230" width="222" height="14" fill="#f4ecda" />
@@ -124,6 +118,8 @@ const SERVICE_UNAVAILABLE_MESSAGE = "The result service is not available right n
 const Results = (props) => {
   usePageSeo({ title: "Exam Result - Quran Study Centre Kerala", description: "Check your Quran Study Centre Kerala exam result and download your certificate using your register number or mobile number." });
   const [regNo, setRegNo] = useState("");
+  // Toppers lists come from the same Landing Page Settings text the homepage uses.
+  const [toppersText, setToppersText] = useState("");
   // Published results returned by the server for the last search. Each carries
   // only name / exam / mark / grade plus a short-lived `ref` that the
   // certificate download needs — nothing else about the student.
@@ -147,6 +143,7 @@ const Results = (props) => {
         setPageState("error");
         return;
       }
+      setToppersText(response.data.response[0]?.copy?.heroStoryDescription || "");
       // The Result toggle decides. Prefer the server's own verdict (the same check the result API enforces).
       const live = typeof response.data.resultPublished === "boolean" ? response.data.resultPublished : response.data.response[0]?.result === true;
       setPageState(live ? "ready" : "off");
@@ -234,6 +231,7 @@ const Results = (props) => {
   };
 
   const searching = search.status === "loading";
+  const hasToppers = parseStory(toppersText).groups.length > 0;
 
   const renderBody = () => {
     if (pageState === "loading") return <LoadingPanel label="Loading…" />;
@@ -367,6 +365,12 @@ const Results = (props) => {
             </div>
           </article>
         ))}
+
+        {hasToppers && (
+          <div ref={reveal} className="qsc-result-toppers">
+            <ResultStory text={toppersText} />
+          </div>
+        )}
       </div>
     );
   };

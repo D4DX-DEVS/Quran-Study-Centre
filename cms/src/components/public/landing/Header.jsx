@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import "./style.css";
+import "./headerBar.css";
 import { Container } from "../../core/layout/styels"; // Corrected "styels" to "styles"
 import { GiHamburgerMenu } from "react-icons/gi";
 import { RiCloseFill } from "react-icons/ri";
@@ -470,12 +471,13 @@ function Header(props) {
     };
   }, []);
 
-  // Main menu (desktop + mobile): Results, Syllabus, Resources, Videos, About QSC.
-  // Every item keeps its admin switch; the logo links Home. Downloads still
-  // opens at /question-papers (FR-11) but is not a menu option.
+  // Main menu (desktop + mobile): Results, Resources, Videos, About QSC (+ Login).
+  // Every item keeps its admin switch; the logo links Home and Syllabus sits in
+  // Resources. Downloads still opens at /question-papers (FR-11) but is not a menu option.
   const resourceLinks = [
     showQuestionBank ? { label: "Question Bank", href: "/question-bank" } : null,
     showModelQuestions ? { label: "Model Question & Answer Key", href: "/model-questions" } : null,
+    showSyllabus ? { label: "Syllabus", href: "/syllabus" } : null,
   ].filter(Boolean);
 
   const aboutLinks = [
@@ -490,7 +492,6 @@ function Header(props) {
     // Shown only while the Result toggle is ON. The Result page and its API enforce
     // the same switch, so hiding the link is not the only guard.
     showResult ? { label: "Results", href: "/result" } : null,
-    showSyllabus ? { label: "Syllabus", href: "/syllabus" } : null,
     resourceLinks.length ? { label: "Resources", dropdown: resourceLinks } : null,
     { label: "Videos", href: "/videos" },
     { label: "About QSC", dropdown: aboutLinks },
@@ -531,7 +532,12 @@ function Header(props) {
                   {item.label}
                 </button>
               ) : (
-                <a key={item.label} href={item.href}>
+                <a
+                  key={item.label}
+                  href={item.href}
+                  className={window.location.pathname === item.href ? "active" : undefined}
+                  aria-current={window.location.pathname === item.href ? "page" : undefined}
+                >
                   {item.label}
                 </a>
               )
@@ -584,7 +590,7 @@ function Header(props) {
                 Verify Your Registration
               </button>
             )}
-            <a href="/admin" className="landing-header-btn secondary">
+            <a href="/admin" className="landing-header-btn primary landing-header-login">
               Login
             </a>
             <button

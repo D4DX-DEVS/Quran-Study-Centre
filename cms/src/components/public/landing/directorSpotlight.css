@@ -1,20 +1,42 @@
-/* Home page "About QSC" band: intro + link on the left, Director card
-   (arch portrait + short profile with MORE / LESS) on the right; stacked on
-   smaller screens. Navy palette only: #294A96 base, #223D7B hover, #1B3164 deep.
+/* Home page bottom row: "About QSC" card (QSC mark + intro + link) on the
+   left, Director card (arch portrait + short profile with MORE / LESS) on the
+   right; stacked below 1100px. Navy palette: #294A96 base, #223D7B hover,
+   #1B3164 deep; the Director card has a warm cream surface.
    Malayalam text uses Noto Sans Malayalam (loaded from Google Fonts in
    index.html); English labels set their own font below. */
 .landing-about {
   font-family: "Noto Sans Malayalam", "Noto Sans", sans-serif;
-  margin-top: var(--landing-section-gap, 56px);
-  padding: 72px 0;
-  background: linear-gradient(180deg, #eef3fb 0%, #e6edf8 100%);
+  margin-top: 28px;
+  padding: 24px 0 64px;
+  background: transparent;
 }
 
 .landing-about-inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 28px;
+}
+
+/* About QSC card: QSC mark beside the copy. */
+.landing-about-card {
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 48px;
+  gap: 24px;
+  min-width: 0;
+  padding: 28px;
+  border: 1px solid rgba(41, 74, 150, 0.12);
+  border-radius: 28px;
+  background: linear-gradient(135deg, #ffffff 0%, #f1f6fd 100%);
+  box-shadow: 0 12px 30px rgba(27, 49, 100, 0.08);
+}
+
+.landing-about-mark {
+  flex: 0 0 auto;
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
 }
 
 .landing-about-copy {
@@ -38,7 +60,7 @@
 .landing-about-title {
   margin: 0;
   font-family: "Noto Sans Malayalam", "Noto Sans", sans-serif;
-  font-size: clamp(1.6rem, 2.6vw, 2.25rem);
+  font-size: clamp(1.4rem, 2vw, 1.9rem);
   font-weight: 700;
   line-height: 1.35;
   color: #1b3164;
@@ -47,7 +69,7 @@
 .landing-about-intro {
   margin: 0;
   font-family: "Noto Sans Malayalam", "Noto Sans", sans-serif;
-  font-size: 17px;
+  font-size: 15.5px;
   line-height: 1.8;
   color: #40566b;
 }
@@ -56,9 +78,12 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 42px;
+  padding: 0 20px;
+  border: 1.5px solid #294a96;
+  border-radius: 999px;
   font-family: "Noto Sans Malayalam", "Noto Sans", sans-serif;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: #294a96;
   text-decoration: none;
@@ -70,7 +95,9 @@
 }
 
 .landing-about-more:hover {
-  color: #223d7b;
+  background: #223d7b;
+  border-color: #223d7b;
+  color: #ffffff;
 }
 
 .landing-about-more:hover svg {
@@ -81,23 +108,37 @@
   color: #1b3164;
 }
 
+.landing-about-more:active:hover {
+  color: #ffffff;
+}
+
 .landing-about-more:focus-visible {
   outline: 2px solid #223d7b;
   outline-offset: 3px;
   border-radius: 6px;
 }
 
-/* Director's Note card */
+/* Director card: warm cream surface with a faint quote mark. */
 .landing-about-director {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 24px;
   min-width: 0;
   padding: 28px;
-  border: 1px solid rgba(41, 74, 150, 0.14);
+  border: 1px solid rgba(201, 160, 92, 0.24);
   border-radius: 28px;
-  background: #ffffff;
+  background: linear-gradient(135deg, #fffdf8 0%, #fbf4e8 100%);
   box-shadow: 0 12px 30px rgba(27, 49, 100, 0.1);
+}
+
+.landing-about-director-quote {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  color: rgba(185, 140, 70, 0.22);
+  pointer-events: none;
 }
 
 /* Arch frame with the photo's own 4:5 ratio, so cover never cuts the face. */
@@ -186,26 +227,28 @@
 /* Below ~1100px the card's text column gets too narrow beside the photo, so
    stack: intro first, then the card at full width. */
 @media (max-width: 1100px) {
-  .landing-about {
-    padding: 56px 0;
-  }
-
   .landing-about-inner {
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
+  }
+}
+
+/* Phones: QSC mark above the About copy. */
+@media (max-width: 640px) {
+  .landing-about-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px 20px;
+    border-radius: 22px;
+  }
+
+  .landing-about-mark {
+    width: 84px;
+    height: 84px;
   }
 }
 
 /* Phones: photo above the profile, centred. */
 @media (max-width: 560px) {
-  .landing-about {
-    padding: 44px 0;
-  }
-
-  .landing-about-intro {
-    font-size: 15px;
-  }
-
   .landing-about-director {
     flex-direction: column;
     gap: 18px;

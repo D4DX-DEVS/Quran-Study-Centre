@@ -19,6 +19,50 @@
   text-align: center;
 }
 
+/* Badge + notice, centred. */
+.qsc-announce-main {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+/* Date and time on the left: only where there is room (900px and up). */
+.qsc-announce-date {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .qsc-announce-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .qsc-announce-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    justify-self: start;
+    font-family: "Noto Sans Malayalam", sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.86);
+  }
+
+  .qsc-announce-time {
+    font-family: "Inter", "Manrope", sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .qsc-announce-link {
+    justify-self: end;
+  }
+}
+
 .qsc-announce-badge {
   flex: 0 0 auto;
   padding: 3px 10px;
@@ -90,6 +134,10 @@
     display: block;
     padding: 7px 0;
     line-height: 1.55;
+  }
+
+  .qsc-announce-main {
+    display: inline;
   }
 
   .qsc-announce-badge {

@@ -2,7 +2,7 @@ import React, { useCallback, useRef, useState } from "react";
 import styled from "styled-components";
 import { getData } from "../../../backend/api";
 import { useEffect } from "react";
-import { Download } from "lucide-react";
+import { ArrowRight, Download, FileText } from "lucide-react";
 import { useSettingsVersion } from "../../project/liveSync";
 import { examOrderOf } from "./examCategories";
 import withLayout from "../layout";
@@ -10,33 +10,7 @@ import Header from "./Header";
 import Footer from "./footer/footer";
 import { reveal } from "./scrollReveal";
 import { usePageSeo } from "../../../utils/seo";
-
-const Main = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 24px;
-  width: 100%;
-
-  @media (max-width: 768px) {
-    flex-direction: column;
-    align-items: center;
-    gap: 0;
-  }
-`;
-
-const Column = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  max-width: 640px;
-
-  @media (max-width: 768px) {
-    width: 100%;
-  }
-`;
+import "./questionPapers.css";
 
 const Title = styled.h1`
   display: flex;
@@ -45,79 +19,9 @@ const Title = styled.h1`
   font-family: "Fraunces", serif;
   font-size: var(--landing-h2);
   font-weight: 700;
-  color: #0f2743;
+  color: #1b3164;
   margin: var(--landing-page-pad-top) 0 0;
   width: 100%;
-`;
-
-const ContentBox = styled.div`
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  background: #ffffff;
-  border-radius: var(--landing-card-radius);
-  box-shadow: var(--landing-card-shadow);
-  margin: 14px 0 var(--landing-page-pad-bottom);
-  padding: 18px 0;
-`;
-
-const ListItem = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 24px;
-  color: #005ca3;
-  font-weight: 700;
-  font-size: 15px;
-
-  @media (max-width: 768px) {
-    padding: 6px 14px;
-    font-size: 14px;
-  }
-`;
-
-const PaperTitle = styled.span`
-  flex: 1;
-  min-width: 0;
-  color: #0f2743;
-  word-break: break-word;
-`;
-
-// FR-11: each paper downloads from a navy button (#294A96 / #223D7B / #1B3164).
-const DownloadButton = styled.a`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  background: #294a96;
-  color: #ffffff;
-  font-family: "Manrope", sans-serif;
-  font-weight: 700;
-  font-size: 13px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-
-  &:hover,
-  &:focus-visible {
-    background: #223d7b;
-    color: #ffffff;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #223d7b !important;
-    outline-offset: 2px;
-  }
-
-  &:active {
-    background: #1b3164;
-    color: #ffffff;
-  }
-`;
-
-const Arrow = styled.span`
-  margin-right: 10px;
 `;
 
 // Download status: a small note fixed near the bottom of the screen, so the
@@ -218,6 +122,18 @@ const sortQuestionBank = (items) =>
     return orderA - orderB || String(a.title || "").localeCompare(String(b.title || ""));
   });
 
+// Study years 1-10 = the ten exams in order (Preliminary I-VI, Secondary I-IV),
+// the same ten years the Syllabus page shows. A paper whose title matches none
+// of them has no year: it is listed under "All" only.
+const YEARS = Array.from({ length: 10 }, (_, index) => index + 1);
+const yearOf = (item) => {
+  const order = examOrderOf(item.title);
+  return order === -1 ? null : order + 1;
+};
+
+// "PDF" for "…/file.pdf" (or an unknown type, which the download treats as PDF).
+const fileKindOf = (item) => extensionOf(item.attachment).slice(1).toUpperCase();
+
 const QuestionPapersComponent = (props) => {
   usePageSeo({ title: "Question Bank - Quran Study Centre Kerala", description: "Download previous question papers (Question Bank) of Quran Study Centre Kerala exams." });
   const [papers, setPapers] = useState([]);
@@ -226,6 +142,11 @@ const QuestionPapersComponent = (props) => {
   const [status, setStatus] = useState(null);
   const statusTimer = useRef(null);
   const busy = useRef(new Set());
+  // Year filter: "all" or 1-10 (display only; the list is loaded once, as before).
+  const [year, setYear] = useState("all");
+  // The answers callout links to Model Q&A only while that section is switched
+  // on, read the same way the Model Q&A page reads it.
+  const [modelQuestionsOn, setModelQuestionsOn] = useState(false);
 
   useEffect(
     () => () => {
@@ -305,42 +226,103 @@ const QuestionPapersComponent = (props) => {
     // FR-11: re-read when an Admin adds, edits or removes a Question Bank file.
   }, [settingsVersion]);
 
+  useEffect(() => {
+    let cancelled = false;
+    getData({}, "floating-menu-settings")
+      .then((res) => {
+        if (!cancelled) setModelQuestionsOn(res?.data?.response?.[0]?.modelQuestions === true);
+      })
+      .catch(() => {
+        if (!cancelled) setModelQuestionsOn(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [settingsVersion]);
+
+  const visiblePapers = year === "all" ? papers : papers.filter((item) => yearOf(item) === year);
+
   return (
     <>
       <Header {...props} />
       <main className="landing-home">
-        <div className="landing-page-shell">
-          <Main>
-            <Column>
-              <Title ref={reveal}>Question Bank</Title>
-              <Lead>Question papers for each exam, Preliminary I to Secondary IV.</Lead>
-              <ContentBox ref={reveal}>
-                {papers.length === 0 ? (
-                  <p style={{ textAlign: "center", color: "#888" }}>
-                    No question papers found.
-                  </p>
-                ) : (
-                  papers.map((item) => (
-                    <ListItem key={item._id}>
-                      <Arrow>&#11208;</Arrow>
-                      <PaperTitle>{item.title}</PaperTitle>
-                      <DownloadButton
-                        href={fileUrlOf(item)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        download={fileNameFor(item)}
-                        onClick={(event) => handleDownload(event, item)}
-                        aria-label={`Download ${item.title || "question paper"}`}
-                      >
-                        <Download size={14} aria-hidden="true" />
-                        Download
-                      </DownloadButton>
-                    </ListItem>
-                  ))
-                )}
-              </ContentBox>
-            </Column>
-          </Main>
+        <div className="landing-page-shell qsc-qb">
+          <Title ref={reveal}>Question Bank</Title>
+          <Lead>Question papers for each exam, Preliminary I to Secondary IV.</Lead>
+
+          <div className="qsc-qb-years" role="group" aria-labelledby="qsc-qb-years-label">
+            <span id="qsc-qb-years-label" className="qsc-qb-years-label">
+              Year
+            </span>
+            <div className="qsc-qb-years-list">
+              {["all", ...YEARS].map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`qsc-qb-year${value === "all" ? " is-all" : ""}${year === value ? " is-active" : ""}`}
+                  aria-pressed={year === value}
+                  aria-label={value === "all" ? "All years" : `Year ${value}`}
+                  onClick={() => setYear(value)}
+                >
+                  {value === "all" ? "All" : value}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {papers.length === 0 ? (
+            <p className="qsc-qb-empty">No question papers found.</p>
+          ) : visiblePapers.length === 0 ? (
+            <p className="qsc-qb-empty">No question paper for Year {year} yet.</p>
+          ) : (
+            <ul className="qsc-qb-grid" ref={reveal}>
+              {visiblePapers.map((item) => {
+                const paperYear = yearOf(item);
+                return (
+                  <li key={item._id} className="qsc-qb-card">
+                    <div className="qsc-qb-card-head">
+                      <span className="qsc-qb-card-icon" aria-hidden="true">
+                        <FileText size={22} strokeWidth={2} />
+                      </span>
+                      <div className="qsc-qb-card-text">
+                        <h2 className="qsc-qb-card-title">
+                          {paperYear ? `Year ${paperYear} Question Bank` : item.title}
+                        </h2>
+                        <p className="qsc-qb-card-sub">{paperYear ? item.title : "Question paper"}</p>
+                      </div>
+                    </div>
+                    <a
+                      className="qsc-qb-download"
+                      href={fileUrlOf(item)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download={fileNameFor(item)}
+                      onClick={(event) => handleDownload(event, item)}
+                      aria-label={`Download ${item.title || "question paper"}`}
+                    >
+                      <Download size={18} strokeWidth={2.2} aria-hidden="true" />
+                      Download {fileKindOf(item)}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {modelQuestionsOn && (
+            <aside className="qsc-qb-callout" aria-labelledby="qsc-qb-callout-title">
+              <div className="qsc-qb-callout-text">
+                <h2 id="qsc-qb-callout-title" className="qsc-qb-callout-title">
+                  Looking for answers too?
+                </h2>
+                <p className="qsc-qb-callout-sub">Model question papers come with answer keys.</p>
+              </div>
+              <a href="/model-questions" className="qsc-qb-callout-btn">
+                Model Question &amp; Answer Key
+                <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
+              </a>
+            </aside>
+          )}
         </div>
         <DownloadStatus role="status" aria-live="polite" aria-atomic="true">
           {status?.text}

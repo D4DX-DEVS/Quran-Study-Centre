@@ -1,37 +1,66 @@
-/* Public site footer: brand + social, Public links, About, Contact, then a
-   thin divider and the copyright line. Navy gradient (#1B3164 -> #294A96). */
+/* Public site footer (shared by every public page): brand + social, a divider,
+   Contact, then the centred copyright line, over a faint mosque skyline.
+   Navy gradient (#1B3164 -> #294A96). */
 .landing-footer-shell.qsc-footer {
+  position: relative;
+  overflow: hidden;
   margin-top: 0;
-  padding: 56px 0 28px;
-  background: linear-gradient(120deg, #1b3164 0%, #223d7b 45%, #294a96 100%);
+  padding: 30px 0 18px;
+  background:
+    radial-gradient(ellipse 60% 90% at 85% 100%, rgba(120, 160, 235, 0.22), transparent 70%),
+    linear-gradient(120deg, #1b3164 0%, #223d7b 45%, #294a96 100%);
   color: rgba(255, 255, 255, 0.84);
 }
 
+/* Mosque / dome skyline along the bottom right (decorative). */
+.qsc-footer-skyline {
+  position: absolute;
+  right: clamp(0px, 3vw, 48px);
+  bottom: 0;
+  z-index: 0;
+  width: auto;
+  height: clamp(110px, 13vw, 172px);
+  aspect-ratio: 440 / 200;
+  max-width: 60%;
+  color: rgba(150, 185, 245, 0.3);
+  /* Slight fade on the left edge only. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18%);
+  pointer-events: none;
+}
+
 .qsc-footer-inner {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 36px;
+  gap: 22px;
 }
 
 .qsc-footer-grid {
   display: grid;
-  /* Brand on the left, Contact on the right with a divider before it. */
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* Brand on the left, then a divider and Contact; the skyline fills the right. */
+  grid-template-columns: auto minmax(0, 1fr);
   row-gap: 32px;
 }
 
 .qsc-footer-col {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
-  padding: 4px 32px;
+  padding: 2px 32px;
   border-left: 1px solid rgba(255, 255, 255, 0.24);
 }
 
 .qsc-footer-col:first-child {
   padding-left: 0;
+  padding-right: 48px;
   border-left: 0;
+}
+
+.qsc-footer-contact {
+  padding-left: 44px;
 }
 
 .qsc-footer-col:last-child {
@@ -39,7 +68,7 @@
 }
 
 .qsc-footer-brand {
-  gap: 22px;
+  gap: 18px;
 }
 
 /* The brand logo, shown in white on the navy background. */
@@ -47,7 +76,7 @@
   display: block;
   width: auto;
   max-width: 100%;
-  height: 60px;
+  height: 50px;
   object-fit: contain;
   object-position: left center;
   filter: brightness(0) invert(1);
@@ -63,8 +92,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
@@ -78,9 +107,9 @@
 }
 
 .qsc-footer-label {
-  margin-bottom: 2px;
+  margin-bottom: 4px;
   font-family: "Inter", "Manrope", sans-serif;
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -91,9 +120,9 @@
   width: fit-content;
   max-width: 100%;
   font-family: "Inter", "Manrope", sans-serif;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.84);
+  color: rgba(255, 255, 255, 0.86);
   text-decoration: none;
   overflow-wrap: anywhere;
   transition: color 0.15s ease;
@@ -115,6 +144,29 @@
   flex: 0 0 auto;
 }
 
+/* Address is plain text (not a link), aligned to its first line. */
+.qsc-footer-address {
+  margin: 0;
+  align-items: flex-start;
+  max-width: 560px;
+}
+
+.qsc-footer-address svg {
+  margin-top: 3px;
+}
+
+/* Admin panel: a small plain text link under the contact lines. */
+.qsc-footer-admin {
+  margin-top: 4px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.qsc-footer-address:hover {
+  color: rgba(255, 255, 255, 0.84);
+  text-decoration: none;
+}
+
 .qsc-footer-link:focus-visible,
 .qsc-footer-social-link:focus-visible,
 .qsc-footer-powered:focus-visible {
@@ -123,15 +175,17 @@
   border-radius: 4px;
 }
 
+/* Copyright and Powered by share one centred line; they wrap on small screens. */
 .qsc-footer-bottom {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 6px;
-  padding-top: 22px;
-  border-top: 1px solid rgba(255, 255, 255, 0.24);
+  gap: 6px 22px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
   font-family: "Inter", "Manrope", sans-serif;
-  font-size: 14px;
+  font-size: 13px;
   text-align: center;
   color: rgba(255, 255, 255, 0.84);
 }
@@ -147,6 +201,20 @@
   color: #ffffff;
 }
 
+/* Desktop: brand block set in from the left, a wide gap to the divider, then
+   CONTACT, as in the reference (at 1280px: logo ~106px, divider ~418px,
+   CONTACT ~508px from the left). */
+@media (min-width: 961px) {
+  .qsc-footer-col:first-child {
+    padding-left: clamp(0px, 5vw, 66px);
+    padding-right: clamp(48px, 13vw, 168px);
+  }
+
+  .qsc-footer-contact {
+    padding-left: clamp(44px, 7vw, 90px);
+  }
+}
+
 /* Tablets: brand and Contact side by side in equal columns. */
 @media (max-width: 960px) {
   .qsc-footer-grid {
@@ -155,7 +223,16 @@
 
   .qsc-footer-col:nth-child(odd) {
     padding-left: 0;
+    padding-right: 32px;
     border-left: 0;
+  }
+
+  .qsc-footer-contact {
+    padding-left: 32px;
+  }
+
+  .qsc-footer-skyline {
+    height: clamp(100px, 15vw, 130px);
   }
 
   .qsc-footer-col:nth-child(even) {
@@ -166,11 +243,15 @@
 /* Phones: one column, separated by thin lines. */
 @media (max-width: 560px) {
   .landing-footer-shell.qsc-footer {
-    padding: 40px 0 24px;
+    padding: 32px 0 22px;
   }
 
   .qsc-footer-inner {
-    gap: 28px;
+    gap: 22px;
+  }
+
+  .qsc-footer-bottom {
+    flex-direction: column;
   }
 
   .qsc-footer-grid {
@@ -192,7 +273,13 @@
   }
 
   .qsc-footer-logo {
-    height: 52px;
+    height: 46px;
+  }
+
+  .qsc-footer-skyline {
+    right: 0;
+    height: 110px;
+    color: rgba(150, 185, 245, 0.2);
   }
 }
 

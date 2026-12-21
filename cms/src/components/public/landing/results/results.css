@@ -10,12 +10,16 @@
 }
 
 /* ---------- Hero banner ---------- */
+/* Text on the left, the drawing in its own column on the right, bleeding to the
+   card's right and bottom edges. */
 .qsc-result-hero {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.78fr);
   align-items: center;
+  column-gap: 24px;
   min-height: 330px;
-  padding: 40px 48px;
+  padding: 44px 48px;
   border: 1px solid rgba(41, 74, 150, 0.1);
   border-radius: 24px;
   background: linear-gradient(100deg, #f6f9fe 0%, #edf3fc 45%, #dfe8f7 100%);
@@ -44,7 +48,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
-  width: 64%;
   min-width: 0;
 }
 
@@ -89,15 +92,13 @@
   color: #22304f;
 }
 
-/* The drawing fills the right of the banner and bleeds to its edges. */
+/* The whole drawing at the drawing's own proportions, so nothing is cropped. */
 .qsc-result-hero-visual {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 44%;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 16%);
+  position: relative;
+  align-self: end;
+  min-width: 0;
+  margin: 0 -48px -44px 0;
+  aspect-ratio: 560 / 340;
 }
 
 .qsc-result-hero-art {
@@ -127,20 +128,37 @@
   padding: 24px 32px;
 }
 
+/* Circular badges: solid navy "i", soft blue download. */
 .qsc-result-guide-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   grid-column: 1;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
   color: #294a96;
 }
 
 .qsc-result-guide-icon-info {
   grid-row: 1;
+  background: #294a96;
+  box-shadow: 0 8px 18px rgba(41, 74, 150, 0.22);
+}
+
+/* Only the white "i" shows on the navy badge (the icon's own ring is hidden). */
+.qsc-result-guide-icon-info svg circle {
+  stroke: none;
 }
 
 .qsc-result-guide-icon-download {
   grid-row: 2;
+  background: rgba(41, 74, 150, 0.1);
+}
+
+.qsc-result-guide-icon-download svg {
+  width: 28px;
+  height: 28px;
 }
 
 .qsc-result-guide-divider {
@@ -185,30 +203,28 @@
   position: relative;
   width: 100%;
   max-width: 980px;
-  margin: 14px auto 0;
-  padding: 58px 40px 30px;
+  margin: 40px auto 0;
+  padding: 50px 40px 32px;
 }
 
+/* The search badge sits centred on the card's top edge. */
 .qsc-result-search-ornament {
   position: absolute;
-  top: 19px;
+  top: 0;
   left: 50%;
-  width: min(460px, 72%);
-  height: 1.5px;
-  transform: translateX(-50%);
-  background: linear-gradient(90deg, transparent 0%, #294a96 6%, #294a96 40%, transparent 40%, transparent 60%, #294a96 60%, #294a96 94%, transparent 100%);
+  width: 0;
+  height: 0;
 }
 
 .qsc-result-search-badge {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  top: 0;
+  left: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
-  border: 4px solid #ffffff;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   background: #294a96;
   color: #ffffff;
@@ -262,7 +278,7 @@
   height: 58px;
   padding-left: 58px;
   border: 1px solid #c9d4ec;
-  border-radius: 14px;
+  border-radius: 999px;
   background: #ffffff;
   font-size: 16px;
   color: #1f2a44;
@@ -390,11 +406,53 @@
   overflow-wrap: anywhere;
 }
 
+/* ---------- Toppers (same block as the homepage, styled for this page) ---------- */
+.qsc-result-toppers {
+  min-width: 0;
+  margin-top: 26px;
+}
+
+.qsc-result-toppers .landing-toppers-title {
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  font-weight: 800;
+}
+
+.qsc-result-toppers .landing-toppers-scroll {
+  border-radius: 22px;
+  box-shadow: 0 12px 30px rgba(27, 49, 100, 0.08);
+}
+
+.qsc-result-toppers .landing-toppers-table thead tr {
+  background: linear-gradient(90deg, #294a96 0%, #223d7b 100%);
+}
+
+.qsc-result-toppers .landing-toppers-table th {
+  padding: 18px 22px;
+}
+
+.qsc-result-toppers .landing-toppers-table th + th {
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.qsc-result-toppers .landing-toppers-table td {
+  padding: 14px 22px;
+}
+
+.qsc-result-toppers .landing-toppers-rank {
+  background: #e6effb;
+  color: #1b3164;
+}
+
+.qsc-result-toppers .landing-toppers-rank.is-first {
+  background: linear-gradient(145deg, #3b82c4 0%, #294a96 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(41, 74, 150, 0.28);
+}
+
 /* ---------- Tablets: drawing moves under the text ---------- */
 @media (max-width: 900px) {
   .qsc-result-hero {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr);
     min-height: 0;
     padding: 32px 28px 0;
   }
@@ -403,24 +461,11 @@
     width: 100%;
   }
 
-  .qsc-result-hero-copy {
-    width: 100%;
-  }
-
+  /* Right-aligned so the curve meets the card's bottom-right corner. */
   .qsc-result-hero-visual {
-    position: relative;
-    width: calc(100% + 56px);
-    height: 230px;
-    margin: 22px -28px 0;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-
-  /* Whole drawing at the visual's height, right-aligned so the curve meets the corner. */
-  .qsc-result-hero-art {
-    width: auto;
-    max-width: 100%;
-    margin-left: auto;
+    justify-self: end;
+    width: min(calc(100% + 28px), 460px);
+    margin: 12px -28px 0 0;
   }
 }
 
@@ -457,9 +502,8 @@
   }
 
   .qsc-result-hero-visual {
-    width: calc(100% + 36px);
-    height: 180px;
-    margin: 18px -18px 0;
+    width: calc(100% + 18px);
+    margin: 8px -18px 0 0;
   }
 
   .qsc-result-card {
@@ -473,14 +517,19 @@
     padding: 18px 16px;
   }
 
+  .qsc-result-guide-icon {
+    width: 40px;
+    height: 40px;
+  }
+
   .qsc-result-guide-icon svg {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
   }
 
   .qsc-result-guide-icon-download svg {
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
   }
 
   .qsc-result-guide-text {
@@ -503,7 +552,22 @@
   }
 
   .qsc-result-search {
-    padding: 52px 16px 20px;
+    margin-top: 34px;
+    padding: 44px 16px 20px;
+  }
+
+  .qsc-result-search-badge {
+    width: 48px;
+    height: 48px;
+  }
+
+  .qsc-result-toppers {
+    margin-top: 14px;
+  }
+
+  .qsc-result-toppers .landing-toppers-table th,
+  .qsc-result-toppers .landing-toppers-table td {
+    padding: 12px 12px;
   }
 
   .qsc-result-search-row {

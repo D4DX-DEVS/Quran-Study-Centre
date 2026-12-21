@@ -1,4 +1,5 @@
 import React from "react";
+import { BookOpen, ClipboardList, GraduationCap, Layers } from "lucide-react";
 import { reveal } from "./scrollReveal";
 import "./syllabusHighlights.css";
 
@@ -9,18 +10,21 @@ import "./syllabusHighlights.css";
 const HIGHLIGHTS = [
   {
     key: "years",
+    Icon: BookOpen,
     value: "10",
     label: "വർഷത്തെ പാഠ്യപദ്ധതി",
     text: "പ്രിലിമിനറി 6 വർഷം, സെക്കൻഡറി 4 വർഷം — ഘട്ടം ഘട്ടമായുള്ള പഠനം.",
   },
   {
     key: "marks",
+    Icon: Layers,
     value: "50",
     label: "മാർക്കിന്റെ പരീക്ഷ",
     text: "50 മാർക്കിന് 50 ഒബ്ജക്റ്റീവ് ചോദ്യങ്ങൾ.",
   },
   {
     key: "pattern",
+    Icon: ClipboardList,
     value: "80–20",
     label: "ചോദ്യഘടന",
     text: "80% ചോദ്യങ്ങൾ ഔദ്യോഗിക ചോദ്യബാങ്കിൽ നിന്ന്, 20% പാഠഭാഗത്തെ അടിസ്ഥാനമാക്കിയുള്ള പുതിയ ചോദ്യങ്ങൾ.",
@@ -52,19 +56,26 @@ function SyllabusHighlights() {
       className="landing-page-shell landing-section landing-syllabus"
       aria-labelledby="landing-syllabus-title"
     >
-      <header className="landing-syllabus-head">
-        <span className="landing-syllabus-eyebrow">Syllabus</span>
-        <h2 id="landing-syllabus-title" className="landing-syllabus-title" lang="ml">
-          10 വർഷത്തെ പഠനപദ്ധതി
-        </h2>
-        <p className="landing-syllabus-intro" lang="ml">
-          തഫ്ഹീമുൽ ഖുർആൻ അടിസ്ഥാനമാക്കിയുള്ള വാർഷിക പരീക്ഷ — ഒറ്റനോട്ടത്തിൽ.
-        </p>
+      <div className="landing-panel">
+      <header className="landing-syllabus-head landing-panel-head">
+        <span className="landing-panel-icon" aria-hidden="true">
+          <GraduationCap size={26} strokeWidth={2} />
+        </span>
+        <div className="landing-panel-head-text">
+          <span className="landing-syllabus-eyebrow">Syllabus</span>
+          <h2 id="landing-syllabus-title" className="landing-syllabus-title" lang="ml">
+            10 വർഷത്തെ പഠനപദ്ധതി
+          </h2>
+          <p className="landing-syllabus-intro" lang="ml">
+            തഫ്ഹീമുൽ ഖുർആൻ അടിസ്ഥാനമാക്കിയുള്ള വാർഷിക പരീക്ഷ — ഒറ്റനോട്ടത്തിൽ.
+          </p>
+        </div>
       </header>
       <ul className="landing-syllabus-grid">
-        {HIGHLIGHTS.map(({ key, value, label, text }) => (
+        {HIGHLIGHTS.map(({ key, Icon, value, label, text }) => (
           <li key={key} className="landing-syllabus-card" ref={reveal}>
             <CornerMark />
+            <Icon className="landing-syllabus-icon" size={34} strokeWidth={1.8} aria-hidden="true" />
             <span className="landing-syllabus-value">{value}</span>
             <b className="landing-syllabus-label" lang="ml">
               {label}
@@ -75,6 +86,7 @@ function SyllabusHighlights() {
           </li>
         ))}
       </ul>
+      </div>
     </section>
   );
 }

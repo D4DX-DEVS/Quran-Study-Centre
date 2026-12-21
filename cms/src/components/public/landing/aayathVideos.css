@@ -4,7 +4,7 @@
 .landing-aayath-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 12px 20px;
   margin-bottom: 24px;
@@ -21,8 +21,31 @@
   flex: 0 0 auto;
   width: 56px;
   height: 56px;
-  border-radius: 16px;
+  border-radius: 50%;
   object-fit: contain;
+  box-shadow: 0 8px 18px rgba(27, 49, 100, 0.2);
+}
+
+.landing-aayath .landing-video-item {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 10px 10px 14px;
+  border: 1px solid rgba(41, 74, 150, 0.12);
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 8px 22px rgba(27, 49, 100, 0.08);
+}
+
+/* Three classes so it also beats the shared hover/focus shadow
+   (button.landing-video-card:hover); the white card carries the shadow. */
+.landing-aayath .landing-video-item .landing-video-card {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.landing-aayath .landing-video-title,
+.landing-aayath .landing-video-date {
+  padding: 0 4px;
 }
 
 .landing-aayath-heading-text {
@@ -147,7 +170,6 @@
   .landing-aayath-logo {
     width: 46px;
     height: 46px;
-    border-radius: 12px;
   }
 
   .landing-aayath-subtitle {

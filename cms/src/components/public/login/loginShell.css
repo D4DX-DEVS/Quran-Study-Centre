@@ -1,0 +1,482 @@
+/* Public login card (/student and /admin): light-blue backdrop, a rounded split
+   card (navy welcome panel + white sign-in panel) that stacks on phones.
+   Navy palette: #294A96 base, #223D7B hover, #1B3164 deep. */
+
+/* The card sets the page height (the site footer follows it), not the screen. */
+.landing-home.qsc-login-page {
+  min-height: 0;
+  padding-top: 85px;
+  background: #f1f6fc;
+}
+
+.qsc-login-wrap {
+  padding: 64px 0 80px;
+}
+
+.qsc-login-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  max-width: 760px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(27, 49, 100, 0.14);
+}
+
+/* ---------- Welcome panel ---------- */
+.qsc-login-welcome {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 48px 32px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.1' stroke-width='1.2'%3E%3Crect x='15' y='15' width='30' height='30'/%3E%3Crect x='15' y='15' width='30' height='30' transform='rotate(45 30 30)'/%3E%3Ccircle cx='30' cy='30' r='8'/%3E%3C/g%3E%3C/svg%3E")
+      repeat,
+    linear-gradient(160deg, #294a96 0%, #223d7b 55%, #1b3164 100%);
+  color: #ffffff;
+}
+
+.qsc-login-welcome .qsc-login-logo {
+  display: block;
+  width: 132px;
+  max-width: 100%;
+  height: auto;
+  margin-bottom: 6px;
+}
+
+.qsc-login-welcome-title {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  font-weight: 700;
+  line-height: 1.4;
+  color: #ffffff;
+}
+
+.qsc-login-welcome-text {
+  margin: 0;
+  max-width: 320px;
+  font-family: "Inter", "Noto Sans Malayalam", sans-serif;
+  font-size: 15px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ---------- Sign-in panel ---------- */
+.qsc-login-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 36px 30px 34px;
+  font-family: "Inter", "Noto Sans Malayalam", sans-serif;
+  color: #1b3164;
+}
+
+.qsc-login-title {
+  margin: 0;
+  font-family: "Inter", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #1b3164;
+}
+
+.qsc-login-roles {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #e6effb;
+}
+
+.qsc-login-role {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #1b3164;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.qsc-login-role:hover {
+  background: rgba(41, 74, 150, 0.1);
+  color: #1b3164;
+}
+
+.qsc-login-role.is-active,
+.qsc-login-role.is-active:hover {
+  background: #294a96;
+  color: #ffffff;
+}
+
+.qsc-login-role:focus-visible {
+  outline: 2px solid #223d7b;
+  outline-offset: 2px;
+}
+
+.qsc-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.qsc-login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.qsc-login-field label,
+.qsc-login-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1b3164;
+}
+
+.qsc-login-field input {
+  width: 100%;
+  height: 48px;
+  /* when the keyboard opens, scroll the field into view with room for the button below it */
+  scroll-margin: 100px 0 140px;
+  padding: 0 14px;
+  border: 1px solid #cfdcee;
+  border-radius: 12px;
+  background: #ffffff;
+  font: inherit;
+  font-size: 15px;
+  color: #1b3164;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qsc-login-field input::placeholder {
+  color: #8a97ab;
+}
+
+.qsc-login-field input:focus {
+  border-color: #294a96;
+  box-shadow: 0 0 0 3px rgba(41, 74, 150, 0.16);
+}
+
+.qsc-login-field input[aria-invalid="true"] {
+  border-color: #e5645a;
+}
+
+.qsc-login-field input:disabled {
+  background: #f6f8fc;
+  color: #6b7a90;
+  cursor: not-allowed;
+}
+
+.qsc-login-password {
+  position: relative;
+}
+
+.qsc-login-password input {
+  padding-right: 76px;
+}
+
+.qsc-login-show {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  min-width: 56px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: #e6effb;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1b3164;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color 0.15s ease;
+}
+
+.qsc-login-show:hover {
+  background: #d6e4f8;
+}
+
+.qsc-login-show:focus-visible {
+  outline: 2px solid #223d7b;
+  outline-offset: 1px;
+}
+
+.qsc-login-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: #6b7d95;
+}
+
+/* ---------- Keep signed in / Forgot / Register ---------- */
+.qsc-login-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qsc-login-options-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.qsc-login-keep {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  color: #40566b;
+  cursor: default;
+}
+
+/* Shown ticked and fixed (sign-ins already stay on this device), drawn in
+   navy rather than the browser's grey disabled look. */
+.qsc-login-keep input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  border: 1.5px solid #294a96;
+  border-radius: 4px;
+  background: #294a96 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 13px no-repeat;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: default;
+}
+
+.qsc-login-forgot {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #294a96;
+  cursor: pointer;
+}
+
+.qsc-login-forgot:hover {
+  color: #223d7b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.qsc-login-forgot:focus-visible,
+.qsc-login-register a:focus-visible {
+  outline: 2px solid #223d7b;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.qsc-login-help {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e6effb;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #1b3164;
+}
+
+.qsc-login-register {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: #40566b;
+}
+
+.qsc-login-register a {
+  font-weight: 700;
+  color: #294a96;
+  text-decoration: none;
+}
+
+.qsc-login-register a:hover {
+  color: #223d7b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.qsc-login-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.qsc-login-error {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #b42318;
+  overflow-wrap: anywhere;
+}
+
+.qsc-login-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #f4c7c3;
+  border-radius: 12px;
+  background: #fef3f2;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #b42318;
+}
+
+.qsc-login-alert svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.qsc-login-alert span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.qsc-login-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 50px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #294a96 0%, #1b3164 100%);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -10px rgba(41, 74, 150, 0.7);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.qsc-login-submit:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.qsc-login-submit:active:not(:disabled) {
+  transform: none;
+}
+
+.qsc-login-submit:focus-visible {
+  outline: 2px solid #223d7b;
+  outline-offset: 2px;
+}
+
+/* Disabled only while signing in: the deep navy, not a fade. */
+.qsc-login-submit:disabled {
+  background: #1b3164;
+  cursor: progress;
+}
+
+.qsc-login-spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: qsc-login-spin 0.8s linear infinite;
+}
+
+@keyframes qsc-login-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Phones: the welcome panel sits on top ---------- */
+@media (max-width: 720px) {
+  .qsc-login-wrap {
+    padding: 28px 0 44px;
+  }
+
+  .qsc-login-card {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 460px;
+    border-radius: 22px;
+  }
+
+  .qsc-login-welcome {
+    gap: 8px;
+    padding: 26px 22px;
+  }
+
+  .qsc-login-welcome .qsc-login-logo {
+    width: 110px;
+  }
+
+  .qsc-login-panel {
+    padding: 26px 22px 28px;
+  }
+
+  /* 16px text stops iOS from zooming in when a field is focused */
+  .qsc-login-field input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-home.qsc-login-page {
+    padding-top: 79px;
+  }
+}
+
+@media (max-width: 374px) {
+  .qsc-login-welcome,
+  .qsc-login-panel {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .qsc-login-role {
+    padding: 0 6px;
+    font-size: 13.5px;
+  }
+}
+
+@media (pointer: coarse) {
+  .qsc-login-show {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qsc-login-role,
+  .qsc-login-field input,
+  .qsc-login-show,
+  .qsc-login-submit {
+    transition: none;
+  }
+
+  .qsc-login-spinner {
+    animation-duration: 2s;
+  }
+}
