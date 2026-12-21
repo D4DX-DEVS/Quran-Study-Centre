@@ -6,8 +6,32 @@ const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 // After a failed refresh, keep serving the last good list and retry this soon.
 const RETRY_AFTER_FAILURE_MS = 60 * 1000;
 
-// Per-isolate cache. The old on-disk copy (os.tmpdir) has no Worker equivalent.
+// Last good list is also kept in R2 (the API keeps it in os.tmpdir), shared by every
+// Worker instance: a fresh instance starts from it instead of asking YouTube, and still
+// has videos to serve during a YouTube hiccup. (The Cache API does nothing on workers.dev.)
+const SHARED_CACHE_KEY = "cache/youtube-videos.json";
+
 let cache = { channelId: null, videos: null, fetchedAt: 0 };
+
+const readSharedCache = async (channelId) => {
+  try {
+    const saved = await (await env().FILES.get(SHARED_CACHE_KEY))?.json();
+    if (saved?.channelId === channelId && Array.isArray(saved.videos) && saved.videos.length) {
+      return saved;
+    }
+  } catch (_) {
+    // no saved copy yet
+  }
+  return null;
+};
+
+const writeSharedCache = async (entry) => {
+  try {
+    await env().FILES.put(SHARED_CACHE_KEY, JSON.stringify(entry), { httpMetadata: { contentType: "application/json" } });
+  } catch (err) {
+    console.log("youtube-videos: could not save cache", err.message);
+  }
+};
 
 const decodeEntities = (value = "") =>
   value
@@ -87,7 +111,7 @@ export const getLatestVideos = async (req, res) => {
   const limit = parseInt(req.query.limit) || 3;
 
   if (cache.channelId !== channelId) {
-    cache = { channelId, videos: null, fetchedAt: 0 };
+    cache = (await readSharedCache(channelId)) || { channelId, videos: null, fetchedAt: 0 };
   }
 
   const isCacheFresh = cache.videos && Date.now() - cache.fetchedAt < CACHE_TTL_MS;
@@ -96,6 +120,7 @@ export const getLatestVideos = async (req, res) => {
     try {
       const videos = await fetchChannelVideos(channelId);
       cache = { channelId, videos, fetchedAt: Date.now() };
+      await writeSharedCache(cache);
     } catch (err) {
       console.log("youtube-videos: feed refresh failed —", err.message);
       if (!cache.videos) {
