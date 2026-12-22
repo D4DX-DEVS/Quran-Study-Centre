@@ -4,7 +4,7 @@
    Navy palette only: #294A96 base, #223D7B hover, #1B3164 deep. */
 
 .landing-apps-eyebrow {
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -73,7 +73,7 @@
   padding: 0 28px;
   border: 2px solid transparent;
   border-radius: 999px;
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 16px;
   font-weight: 700;
   line-height: 1;

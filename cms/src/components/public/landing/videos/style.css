@@ -22,7 +22,8 @@
   }
 }
 
-.videos-page-head h1 {
+.videos-page-head h1,
+.videos-page-head h2 {
   font-family: "Noto Sans Malayalam", sans-serif;
   font-size: var(--landing-h1);
   color: #1a4993;
@@ -65,4 +66,31 @@
 .videos-page-info {
   max-width: 640px;
   margin: 28px auto 0;
+}
+
+/* QSPOT, below the Aayath Darse Quran videos. */
+.videos-page-qspot {
+  margin-top: 56px;
+}
+
+/* The shared phone style makes this button full width up to 640px, which would
+   cover the heading while the button is still pinned to the corner. */
+@media (min-width: 621px) {
+  .videos-page-qspot .videos-page-all-link {
+    width: auto;
+  }
+}
+
+.videos-page-qspot h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.videos-page-qspot h2 img {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
 }

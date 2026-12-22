@@ -48,7 +48,7 @@ export const FormContainer = styled.div`
     padding: 20px 0 8px;
 
     > div > span {
-      font-family: "Fraunces", serif;
+      font-family: "Fraunces", "Noto Sans Malayalam", serif;
       font-size: 26px;
       font-weight: 600;
       color: var(--landing-ink, #0f2743);
@@ -57,7 +57,7 @@ export const FormContainer = styled.div`
     > span {
       display: block;
       margin-top: 8px;
-      font-family: "Manrope", sans-serif;
+      font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
       font-size: 14px;
       color: var(--landing-muted, #59718a);
       line-height: 1.5;
@@ -95,7 +95,7 @@ export const FormContainer = styled.div`
     background: rgba(29, 78, 216, 0.06);
     border: 1px solid rgba(29, 78, 216, 0.14);
     border-radius: 12px;
-    font-family: "Manrope", sans-serif;
+    font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
     font-size: 13.5px;
     line-height: 1.6;
     color: var(--landing-ink, #0f2743);
@@ -137,7 +137,7 @@ export const FormContainer = styled.div`
       padding: 12px 14px !important;
       border: 1px solid var(--landing-line, #ddd) !important;
       border-radius: 10px !important;
-      font-family: "Manrope", sans-serif;
+      font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
       font-size: 15px;
       color: var(--landing-ink, #222);
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -188,7 +188,7 @@ export const FormContainer = styled.div`
       width: 100% !important;
       display: block !important;
       margin-bottom: 8px !important;
-      font-family: "Manrope", sans-serif;
+      font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
       font-weight: 600;
       font-size: 14px;
       color: var(--landing-ink, #222);
@@ -206,7 +206,7 @@ export const FormContainer = styled.div`
 
   /* Style for form title */
   h2 {
-    font-family: "Fraunces", serif;
+    font-family: "Fraunces", "Noto Sans Malayalam", serif;
     font-size: 28px;
     font-weight: 600;
     letter-spacing: -0.01em;
@@ -217,7 +217,7 @@ export const FormContainer = styled.div`
 
   /* Style for form description */
   p {
-    font-family: "Manrope", sans-serif;
+    font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
     font-size: 15px;
     line-height: 1.6;
     margin: 0 0 24px;

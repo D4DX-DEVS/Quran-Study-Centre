@@ -49,7 +49,7 @@
 
 .landing-about-eyebrow,
 .landing-about-director-label {
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -197,7 +197,7 @@
   border-radius: 999px;
   background: transparent;
   color: #294a96;
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;

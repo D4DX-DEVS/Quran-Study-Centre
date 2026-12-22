@@ -1,0 +1,339 @@
+/* Homepage YouTube block: one panel (.landing-panel from homeLayout.css) with a
+   header and two channel rows, Aayath Darse Quran and QSPOT. Each row has the
+   channel on the left and its video carousel on the right.
+   Navy palette: #294A96 base, #223D7B hover, #1B3164 deep; Subscribe is red. */
+.landing-yt-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.landing-yt-eyebrow {
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #294a96;
+}
+
+.landing-yt-title {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: clamp(1.6rem, 2.6vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.35;
+  color: #1b3164;
+}
+
+.landing-yt-more {
+  display: inline-flex;
+  grid-area: more;
+  justify-self: end;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #294a96;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.landing-yt-more svg {
+  transition: transform 0.2s ease;
+}
+
+.landing-yt-more:hover {
+  color: #223d7b;
+}
+
+.landing-yt-more:hover svg {
+  transform: translateX(3px);
+}
+
+/* ---------- Channel rows ---------- */
+.landing-yt-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The channel fills the left; More sits at the right edge, above the videos. */
+.landing-yt-row {
+  display: grid;
+  grid-template-areas:
+    "channel more"
+    "channel videos";
+  grid-template-columns: 304px minmax(0, 1fr);
+  gap: 8px 24px;
+  min-width: 0;
+  padding: 24px 0;
+}
+
+.landing-yt-row:first-child {
+  padding-top: 8px;
+}
+
+.landing-yt-row:last-child {
+  padding-bottom: 0;
+}
+
+.landing-yt-row + .landing-yt-row {
+  border-top: 1px solid rgba(41, 74, 150, 0.14);
+}
+
+.landing-yt-channel {
+  display: flex;
+  grid-area: channel;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding-right: 24px;
+  border-right: 1px solid rgba(41, 74, 150, 0.14);
+}
+
+.landing-yt-logo {
+  flex: 0 0 auto;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  object-fit: contain;
+  box-shadow: 0 8px 18px rgba(27, 49, 100, 0.2);
+}
+
+.landing-yt-channel-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.landing-yt-name {
+  margin: 0;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #1b3164;
+}
+
+.landing-yt-handle {
+  margin-top: 2px;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
+  font-size: 13.5px;
+  color: #5b6b80;
+  overflow-wrap: anywhere;
+}
+
+.landing-yt-subscribe {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  margin-top: 12px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #cc0000;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.landing-yt-subscribe:hover {
+  background: #a80000;
+  color: #ffffff;
+}
+
+.landing-yt-more:focus-visible,
+.landing-yt-subscribe:focus-visible {
+  outline: 2px solid #223d7b;
+  outline-offset: 3px;
+}
+
+.landing-yt-more:focus-visible {
+  border-radius: 6px;
+}
+
+/* ---------- Videos: arrows sit beside the cards, not over them ---------- */
+.landing-yt-videos {
+  grid-area: videos;
+  min-width: 0;
+}
+
+.landing-yt .landing-video-carousel {
+  --video-gap: 14px;
+  padding: 0 52px;
+}
+
+.landing-yt .landing-video-grid {
+  gap: 14px;
+  padding: 0 52px;
+}
+
+.landing-yt .landing-video-carousel-viewport {
+  touch-action: pan-y;
+}
+
+.landing-yt .landing-video-carousel-track {
+  transition-duration: 0.7s;
+}
+
+.landing-yt .landing-video-item .landing-video-card {
+  border-radius: 14px;
+  box-shadow: 0 6px 16px rgba(27, 49, 100, 0.14);
+}
+
+.landing-yt .landing-video-carousel-arrow {
+  top: calc(50% - 58px);
+  width: 40px;
+  height: 40px;
+  background: #ffffff;
+  color: #294a96;
+  box-shadow: 0 6px 18px rgba(27, 49, 100, 0.2);
+}
+
+.landing-yt .landing-video-carousel-arrow.prev {
+  left: 0;
+}
+
+.landing-yt .landing-video-carousel-arrow.next {
+  right: 0;
+}
+
+.landing-yt .landing-video-carousel-arrow:hover {
+  background: #294a96;
+  color: #ffffff;
+}
+
+.landing-yt .landing-video-carousel-arrow:active {
+  background: #1b3164;
+  color: #ffffff;
+}
+
+.landing-yt .landing-video-carousel-arrow:focus-visible {
+  outline: 3px solid #223d7b;
+  outline-offset: 2px;
+}
+
+/* The dot is drawn inside a taller button, so it stays round on phones (where
+   buttons have a minimum height) and is easier to tap. */
+.landing-yt .landing-video-carousel-dots {
+  margin-top: 8px;
+}
+
+.landing-yt .landing-video-carousel-dot {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  min-height: 24px;
+  background: none;
+}
+
+.landing-yt .landing-video-carousel-dot::before {
+  content: "";
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(41, 74, 150, 0.22);
+}
+
+.landing-yt .landing-video-carousel-dot.active::before {
+  background: #294a96;
+}
+
+.landing-yt .landing-video-carousel-dot:focus-visible {
+  outline: 2px solid #223d7b;
+  outline-offset: 2px;
+}
+
+/* ---------- Smaller screens: channel above its videos ---------- */
+/* More shares the channel's space: right edge, level with Subscribe. */
+@media (max-width: 1150px) {
+  .landing-yt-row {
+    grid-template-areas:
+      "channel"
+      "videos";
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .landing-yt-channel {
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  .landing-yt-more {
+    grid-area: channel;
+    align-self: end;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-yt-head {
+    gap: 12px;
+  }
+
+  .landing-yt-logo {
+    width: 64px;
+    height: 64px;
+  }
+
+  .landing-yt-name {
+    font-size: 18px;
+  }
+
+  /* One or two wide cards: the arrows sit over the edges to save room. */
+  .landing-yt .landing-video-carousel,
+  .landing-yt .landing-video-grid {
+    padding: 0;
+  }
+
+  .landing-yt .landing-video-carousel-arrow.prev {
+    left: 6px;
+  }
+
+  .landing-yt .landing-video-carousel-arrow.next {
+    right: 6px;
+  }
+}
+
+/* Narrowest phones: More gets its own line, as it has no room beside Subscribe,
+   and the heading's longest word stays inside the card. */
+@media (max-width: 350px) {
+  .landing-yt-row {
+    grid-template-areas:
+      "channel"
+      "more"
+      "videos";
+    row-gap: 8px;
+  }
+
+  .landing-yt-more {
+    grid-area: more;
+  }
+
+  .landing-yt-title {
+    font-size: 1.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-yt-more,
+  .landing-yt-more svg,
+  .landing-yt-subscribe {
+    transition: none;
+  }
+
+  .landing-yt-more:hover svg {
+    transform: none;
+  }
+}

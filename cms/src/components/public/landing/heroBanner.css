@@ -1,51 +1,62 @@
-/* Homepage hero banner (qsc-banner.jpg, 1600 x 640). The calligraphy and the
-   Malayalam hadith are part of the image, so they must never be cropped.
-   Text block in the image: about x 220-945, y 165-480 (of 1600 x 640). */
+/* Homepage hero banner: one 3:1 picture (assets/banner-new.webp) that already holds
+   the hadith, hanging stars, lantern, Quran and wave. The height is fixed per screen
+   width, so nothing moves while the picture loads. */
 .landing-hero-shell.landing-hero-banner {
+  --hero-h: max(300px, 29.5vw);
+  /* The picture's width when it fills the height (3:1). */
+  --hero-image-w: calc(var(--hero-h) * 3);
   position: relative;
+  height: var(--hero-h);
   padding: 0;
   overflow: hidden;
-  background: #f4f6fa;
+  background: #eef4fc;
 }
 
-/* Navy band + gold curve along the bottom edge (SVG in Hero.jsx), drawn over
-   the image's decorative bottom strip, below the text block. */
-.landing-hero-banner-wave {
+/* The last strip, below the wave, blends into the section underneath. */
+.landing-hero-shell.landing-hero-banner::after {
+  content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  display: block;
-  width: 100%;
-  height: clamp(30px, 7.6vw, 110px);
+  inset: auto 0 0;
+  height: 4%;
+  background: linear-gradient(180deg, rgba(234, 242, 252, 0), #eaf2fc);
   pointer-events: none;
-  overflow: hidden;
 }
 
-/* Every width: the whole image at its own 5:2 shape, never cropped. */
-.landing-hero-banner-img {
+/* Wide screens show the full width and trim a little plain wall at the top. */
+.landing-hero-banner-image {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 1600 / 640;
-  max-height: 640px;
+  height: 100%;
   object-fit: cover;
-  object-position: 50% 50%;
+  object-position: 0 85%;
 }
 
-/* Wider screens: a shorter banner, as in the reference. Only the empty band
-   above the calligraphy and the decorative strip below the hadith are trimmed
-   (visible y = about 76-546 of 640), so the text block (y 165-480) and the
-   Quran stay whole; the wave is a little lower too. Phones keep the full image. */
-@media (min-width: 761px) {
-  .landing-hero-banner-img {
-    aspect-ratio: 1600 / 470;
-    max-height: 470px;
-    object-position: 50% 45%;
-  }
-
-  .landing-hero-banner-wave {
-    height: clamp(52px, 7vw, 100px);
+/* Below this width the sides are trimmed instead. In the picture the text runs from
+   15.5% to 50% of the width, the hanging stars end at 7% and the Quran at 93.3%.
+   The left trim drops the stars and shows as much of the Quran as fits, but always
+   stops short of the text. */
+@media (max-width: 824px) {
+  .landing-hero-banner-image {
+    --hero-trim: min(
+      calc(var(--hero-image-w) * 0.155 - 12px),
+      max(calc(var(--hero-image-w) * 0.084), calc(var(--hero-image-w) * 0.933 - 100vw))
+    );
+    object-position: calc(var(--hero-trim) * -1) 50%;
   }
 }
 
+@media (max-width: 640px) {
+  .landing-hero-shell.landing-hero-banner {
+    --hero-h: clamp(204px, 108px + 30vw, 250px);
+  }
+}
+
+/* Phones: the text and the lantern (which ends at 67%); the Quran does not fit. */
+@media (max-width: 480px) {
+  .landing-hero-banner-image {
+    --hero-trim: min(
+      calc(var(--hero-image-w) * 0.155 - 10px),
+      max(calc(var(--hero-image-w) * 0.072), calc(var(--hero-image-w) * 0.676 - 100vw))
+    );
+  }
+}

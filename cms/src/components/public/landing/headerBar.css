@@ -22,7 +22,7 @@ header.landing-site-header .landing-navbar .landing-nav-btn {
   border-radius: 10px;
   background: transparent;
   color: #1b3164;
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 15.5px;
   font-weight: 500;
   letter-spacing: 0;
@@ -75,7 +75,7 @@ header.landing-site-header .landing-header-actions .landing-header-login {
   background: #294a96;
   color: #ffffff;
   box-shadow: none;
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 15.5px;
   font-weight: 700;
 }
@@ -93,6 +93,37 @@ header.landing-site-header .landing-header-actions .landing-header-login:active 
 
 header.landing-site-header .landing-hamburger {
   color: #1b3164;
+}
+
+/* Desktop row (reference layout): logo and Login closer to the page edges, a
+   slightly larger logo, the menu about 32px apart and right up to a 40px Login
+   pill. The bar keeps its 85px height (the pages' top offset). */
+@media (min-width: 1101px) {
+  header.landing-site-header .landing-header-shell {
+    width: min(1300px, calc(100% - 2 * clamp(24px, 3.6vw, 52px)));
+    gap: 18px;
+  }
+
+  header.landing-site-header .landing-brand img {
+    width: 144px;
+    height: 64px;
+  }
+
+  header.landing-site-header .landing-navbar {
+    gap: 4px;
+    padding-right: 0;
+  }
+
+  header.landing-site-header .landing-navbar a,
+  header.landing-site-header .landing-navbar .landing-nav-btn {
+    font-size: 15px;
+  }
+
+  header.landing-site-header .landing-header-actions .landing-header-login {
+    height: 40px;
+    padding: 0 24px;
+    font-size: 15px;
+  }
 }
 
 /* Below 1100px the menu and Login move into the hamburger drawer (style.css);

@@ -260,6 +260,7 @@ export default function StoryGallery({ images, label = "Homepage story images", 
               <div
                 key={src}
                 className={`landing-story-slide${active ? " active" : ""}`}
+                style={{ "--story-poster": `url(${JSON.stringify(src)})` }}
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`${position + 1} of ${count}`}

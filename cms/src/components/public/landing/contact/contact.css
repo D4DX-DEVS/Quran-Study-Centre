@@ -1,0 +1,246 @@
+/* Contact Us page (/contact): the shared navy banner (aboutUs.css), then the
+   contact card (email, phone, address) beside the map. Navy palette: #294A96 base, #223D7B hover,
+   #1B3164 deep; hairline #e4e9f1. */
+
+.qsc-contact-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr);
+  align-items: stretch;
+  gap: 24px;
+  padding: 48px 0 var(--landing-page-pad-bottom, 64px);
+}
+
+.qsc-contact-card {
+  min-width: 0;
+  border: 1px solid #e4e9f1;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgba(27, 49, 100, 0.07);
+}
+
+/* ---------- Contact card ---------- */
+.qsc-contact-address {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  padding: clamp(22px, 3vw, 34px);
+}
+
+.qsc-contact-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  color: #1b3164;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.qsc-contact-title-ml {
+  color: #294a96;
+  font-family: "Noto Sans Malayalam", sans-serif;
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+/* Email, phone and address: one row each, icon tile + label + value, with a
+   hairline between rows. */
+.qsc-contact-details {
+  margin: 0;
+  font-style: normal;
+}
+
+.qsc-contact-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qsc-contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid #e4e9f1;
+}
+
+.qsc-contact-item:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.qsc-contact-item-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #e4eef9;
+  color: #294a96;
+}
+
+.qsc-contact-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.qsc-contact-item-label {
+  color: #5a6a8a;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.qsc-contact-item-value {
+  color: #1b3164;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+a.qsc-contact-item-value:hover {
+  color: #294a96;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a.qsc-contact-item-value:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid #294a96;
+  outline-offset: 2px;
+}
+
+.qsc-contact-item-value.is-plain {
+  display: flex;
+  flex-direction: column;
+  color: #34466f;
+  font-weight: 500;
+}
+
+.qsc-contact-item-value.is-plain strong {
+  color: #1b3164;
+  font-weight: 700;
+}
+
+.qsc-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.qsc-contact-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1.5px solid #294a96;
+  border-radius: 999px;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.qsc-contact-btn.primary {
+  background: #294a96;
+  color: #ffffff;
+}
+
+.qsc-contact-btn.primary:hover {
+  border-color: #223d7b;
+  background: #223d7b;
+}
+
+.qsc-contact-btn.secondary {
+  background: #ffffff;
+  color: #294a96;
+}
+
+.qsc-contact-btn.secondary:hover {
+  background: #eef3fb;
+}
+
+.qsc-contact-btn:focus-visible {
+  outline: 2px solid #294a96;
+  outline-offset: 2px;
+}
+
+/* ---------- Map ---------- */
+.qsc-contact-map {
+  overflow: hidden;
+  padding: 8px;
+}
+
+.qsc-contact-map-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #e4eef9;
+}
+
+.qsc-contact-map-frame iframe {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Tablets and phones: address card above the map. */
+@media (max-width: 900px) {
+  .qsc-contact-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-top: 28px;
+  }
+
+  .qsc-contact-map-frame {
+    height: auto;
+    min-height: 0;
+    max-height: 440px;
+    aspect-ratio: 4 / 3;
+  }
+}
+
+@media (max-width: 480px) {
+  .qsc-contact-actions,
+  .qsc-contact-btn {
+    width: 100%;
+  }
+
+  .qsc-contact-btn {
+    white-space: normal;
+    text-align: center;
+  }
+
+  .qsc-contact-map {
+    padding: 6px;
+  }
+}

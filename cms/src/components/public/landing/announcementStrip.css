@@ -7,118 +7,136 @@
   color: #ffffff;
 }
 
+/* Not shown on phones and small tablets. It takes no height there, so the
+   navbar offset measured in AnnouncementStrip.jsx is 0. */
+@media (max-width: 768px) {
+  .qsc-announce {
+    display: none;
+  }
+}
+
 .qsc-announce-inner {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 6px 12px;
+  gap: 28px;
   width: min(var(--landing-shell-max, 1200px), calc(100% - var(--landing-gutter, 32px)));
   margin: 0 auto;
-  padding: 9px 0;
+  padding: 7px 0;
+}
+
+/* Date and time on the left. */
+.qsc-announce-date {
+  flex: 0 0 auto;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.qsc-announce-time {
+  margin-left: 4px;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The space to the right of the date. The link moves only inside it, so it
+   can never reach the date or widen the page. */
+.qsc-announce-track {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  overflow: clip;
   text-align: center;
 }
 
-/* Badge + notice, centred. */
-.qsc-announce-main {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px 12px;
-  min-width: 0;
-}
-
-/* Date and time on the left: only where there is room (900px and up). */
-.qsc-announce-date {
-  display: none;
-}
-
-@media (min-width: 900px) {
-  .qsc-announce-inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .qsc-announce-date {
-    display: inline-flex;
-    align-items: center;
-    gap: 14px;
-    justify-self: start;
-    font-family: "Noto Sans Malayalam", sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    white-space: nowrap;
-    color: rgba(255, 255, 255, 0.86);
-  }
-
-  .qsc-announce-time {
-    font-family: "Inter", "Manrope", sans-serif;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .qsc-announce-link {
-    justify-self: end;
-  }
-}
-
-.qsc-announce-badge {
-  flex: 0 0 auto;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #1b3164;
-  font-family: "Noto Sans Malayalam", sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.4;
+/* One link: the notice and "see the result". Without motion it is centred and
+   wraps on narrow screens. */
+.qsc-announce-link {
+  display: inline-block;
+  padding: 2px 6px;
+  color: #ffffff;
+  line-height: 1.5;
+  text-decoration: none;
 }
 
 .qsc-announce-text {
-  margin: 0;
-  min-width: 0;
   font-family: "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 500;
-  line-height: 1.5;
   color: rgba(255, 255, 255, 0.94);
-  overflow-wrap: anywhere;
 }
 
-.qsc-announce-link {
+.qsc-announce-cta {
   display: inline-flex;
-  flex: 0 0 auto;
   align-items: center;
   gap: 4px;
+  margin-left: 10px;
   font-family: "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 700;
-  color: #ffffff;
+  white-space: nowrap;
   text-decoration: underline;
   text-decoration-color: rgba(255, 255, 255, 0.5);
   text-underline-offset: 3px;
   transition: text-decoration-color 0.15s ease;
 }
 
-.qsc-announce-link svg {
+.qsc-announce-cta svg {
   transition: transform 0.2s ease;
 }
 
 .qsc-announce-link:hover,
 .qsc-announce-link:active {
   color: #ffffff;
+}
+
+.qsc-announce-link:hover .qsc-announce-cta,
+.qsc-announce-link:focus-visible .qsc-announce-cta {
   text-decoration-color: currentColor;
 }
 
-.qsc-announce-link:hover svg {
+.qsc-announce-link:hover .qsc-announce-cta svg {
   transform: translateX(2px);
 }
 
+/* Drawn inside the link, so the track does not cut it off. */
 .qsc-announce-link:focus-visible {
   outline: 2px solid #ffffff;
-  outline-offset: 3px;
+  outline-offset: -2px;
   border-radius: 4px;
+}
+
+/* Ticker: the link glides slowly from right to left, leaves the track and comes
+   back in on the right, at one steady speed. 100cqi is the track's width and
+   100% the link's. The negative delay starts it in view, not off to the right.
+   AnnouncementStrip.jsx eases it to a stop on hover and keyboard focus. */
+@supports (width: 1cqi) {
+  @media (prefers-reduced-motion: no-preference) {
+    .qsc-announce-track {
+      container-type: inline-size;
+      text-align: left;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+    }
+
+    .qsc-announce-link {
+      width: max-content;
+      white-space: nowrap;
+      vertical-align: top;
+      animation: qsc-announce-glide 36s linear -16s infinite;
+    }
+  }
+}
+
+@keyframes qsc-announce-glide {
+  from {
+    transform: translateX(100cqi);
+  }
+
+  to {
+    transform: translateX(-100%);
+  }
 }
 
 /* Keep the fixed navbar just below the visible strip. (The mobile menu sits
@@ -127,47 +145,13 @@
   translate: 0 var(--qsc-announce-offset, 0px);
 }
 
-/* Phones: one centred flowing paragraph (badge, text, link) instead of
-   separate rows, so the strip stays short. */
-@media (max-width: 560px) {
-  .qsc-announce-inner {
-    display: block;
-    padding: 7px 0;
-    line-height: 1.55;
-  }
-
-  .qsc-announce-main {
-    display: inline;
-  }
-
-  .qsc-announce-badge {
-    display: inline-block;
-    margin-right: 6px;
-    padding: 1px 8px;
-    font-size: 11px;
-    vertical-align: 1px;
-  }
-
-  .qsc-announce-text {
-    display: inline;
-    font-size: 13px;
-  }
-
-  .qsc-announce-link {
-    display: inline-flex;
-    margin-left: 8px;
-    font-size: 13px;
-    vertical-align: bottom;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .qsc-announce-link,
-  .qsc-announce-link svg {
+  .qsc-announce-cta,
+  .qsc-announce-cta svg {
     transition: none;
   }
 
-  .qsc-announce-link:hover svg {
+  .qsc-announce-link:hover .qsc-announce-cta svg {
     transform: none;
   }
 }

@@ -52,7 +52,7 @@ const Bar = styled.div`
   box-shadow: var(--landing-card-shadow);
   padding: 10px 12px;
   margin: 0 auto 24px;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
 `;
 
 const SearchBox = styled.label`
@@ -212,7 +212,7 @@ export const Card = styled.div`
   border-radius: var(--landing-card-radius-sm);
   box-shadow: var(--landing-card-shadow);
   overflow: hidden;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
 `;
 
 // $bg lets each page keep its own header colour.
@@ -359,7 +359,7 @@ const GenderChipBase = styled.span`
   border-radius: 999px;
   background: #eef3fc;
   color: #294a96;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -398,7 +398,7 @@ export const NoMatch = styled.div`
   text-align: center;
   padding: 18px;
   color: #6b7d9e;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   background: #ffffff;
   border-radius: var(--landing-card-radius-sm);

@@ -1,6 +1,5 @@
-/* Quick Action Bar: four cards in a row on the white band, right below the hero
-   buttons. Navy palette only: #294A96 base, #223D7B hover, #1B3164 pressed;
-   the Login card is the highlighted one. */
+/* Quick Action Bar: three equal cards in a row on the white band, right below
+   the hero. Navy palette only: #294A96 base, #223D7B hover, #1B3164 pressed. */
 .landing-quick-actions {
   align-self: stretch;
   margin-top: 28px;
@@ -9,7 +8,7 @@
 
 .landing-quick-actions-grid {
   display: grid;
-  grid-template-columns: repeat(var(--qa-cols, 4), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--qa-cols, 3), minmax(0, 1fr));
   gap: 20px;
   margin: 0;
   padding: 0;
@@ -59,7 +58,7 @@
 }
 
 .landing-quick-action-title {
-  font-family: "Manrope", "Inter", sans-serif;
+  font-family: "Manrope", "Inter", "Noto Sans Malayalam", sans-serif;
   font-size: 17px;
   font-weight: 700;
 }
@@ -71,22 +70,6 @@
   font-weight: 500;
   color: #4a5f75;
   overflow-wrap: break-word;
-}
-
-/* Highlighted Login card: navy gradient, translucent white icon box, white text. */
-.landing-quick-action-highlight {
-  border-color: transparent;
-  background: linear-gradient(135deg, #294a96, #1b3164);
-  box-shadow: 0 10px 28px rgba(27, 49, 100, 0.18);
-  color: #ffffff;
-}
-
-.landing-quick-action-highlight .landing-quick-action-icon {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.landing-quick-action-highlight .landing-quick-action-sub {
-  color: #ffffff;
 }
 
 .landing-quick-action:hover,
@@ -101,17 +84,6 @@
   background: #223d7b;
 }
 
-.landing-quick-action-highlight:hover,
-.landing-quick-action-highlight:focus-visible {
-  color: #ffffff;
-  background: linear-gradient(135deg, #223d7b, #1b3164);
-}
-
-.landing-quick-action-highlight:hover .landing-quick-action-icon,
-.landing-quick-action-highlight:focus-visible .landing-quick-action-icon {
-  background: rgba(255, 255, 255, 0.26);
-}
-
 .landing-quick-action:active {
   transform: translateY(-1px);
 }
@@ -120,44 +92,48 @@
   background: #1b3164;
 }
 
-.landing-quick-action-highlight:active {
-  background: #1b3164;
-}
-
-.landing-quick-action-highlight:active .landing-quick-action-icon {
-  background: rgba(255, 255, 255, 0.2);
-}
-
 .landing-quick-action:focus-visible {
   outline: 2px solid #223d7b;
   outline-offset: 2px;
 }
 
-/* Tablet and mobile: 2 x 2. */
-@media (max-width: 1024px) {
+/* Temporarily disabled card: same size and place, muted, no hover lift. */
+.landing-quick-action[aria-disabled="true"] {
+  background: #f6f8fc;
+  box-shadow: none;
+  color: #5a6b80;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.landing-quick-action[aria-disabled="true"] .landing-quick-action-icon {
+  background: #a3b0ca;
+}
+
+.landing-quick-action[aria-disabled="true"] .landing-quick-action-sub {
+  color: #5a6b80;
+}
+
+/* Small tablets and phones: one card per row. */
+@media (max-width: 768px) {
   .landing-quick-actions-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* Phones: icon above the text so the labels have room. */
 @media (max-width: 640px) {
   .landing-quick-actions {
     margin-top: 16px;
   }
 
   .landing-quick-actions-grid {
-    gap: 10px;
+    gap: 12px;
   }
 
   .landing-quick-action {
-    flex-direction: column;
-    justify-content: center;
-    gap: 10px;
-    padding: 16px 10px;
+    gap: 14px;
+    padding: 14px 16px;
     border-radius: 18px;
-    text-align: center;
   }
 
   .landing-quick-action-icon {
@@ -167,26 +143,11 @@
   }
 
   .landing-quick-action-title {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .landing-quick-action-sub {
     font-size: 13px;
-  }
-}
-
-/* Narrow phones: a little smaller so the longest label fits its card. */
-@media (max-width: 360px) {
-  .landing-quick-action {
-    padding: 14px 6px;
-  }
-
-  .landing-quick-action-title {
-    font-size: 14px;
-  }
-
-  .landing-quick-action-sub {
-    font-size: 12px;
   }
 }
 

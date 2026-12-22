@@ -20,7 +20,7 @@ const Card = styled.div`
   border-radius: 20px;
   box-shadow: var(--landing-shadow, 0 24px 80px rgba(13, 32, 58, 0.12));
   padding: 32px clamp(20px, 4vw, 40px) 36px;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   color: var(--landing-ink, #0f2743);
 `;
 
@@ -30,7 +30,7 @@ const TitleBox = styled.div`
 
   h2 {
     margin: 0 0 8px;
-    font-family: "Fraunces", serif;
+    font-family: "Fraunces", "Noto Sans Malayalam", serif;
     font-weight: 600;
     font-size: 26px;
   }
@@ -79,7 +79,7 @@ const CancelButton = styled.button`
   background: transparent;
   border-radius: 999px;
   padding: 12px 18px;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 700;
   color: var(--landing-muted, #59718a);
@@ -97,7 +97,7 @@ const SubmitButton = styled.button`
   border: none;
   border-radius: 999px;
   padding: 14px 18px;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 800;
   color: #ffffff;
@@ -143,7 +143,7 @@ const SessionHeader = styled.div`
 
   h3 {
     margin: 0;
-    font-family: "Fraunces", serif;
+    font-family: "Fraunces", "Noto Sans Malayalam", serif;
     font-size: 22px;
     font-weight: 600;
 
@@ -191,7 +191,7 @@ const DownloadButton = styled.button`
   border: none;
   border-radius: 999px;
   padding: 13px 18px;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 800;
   color: var(--landing-ink, #0f2743);
@@ -218,7 +218,7 @@ const FilterSelect = styled.select`
   border: 1px solid var(--landing-line, rgba(15, 39, 67, 0.14));
   border-radius: 12px;
   font-size: 14px;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   color: var(--landing-ink, #0f2743);
   background: #ffffff;
 

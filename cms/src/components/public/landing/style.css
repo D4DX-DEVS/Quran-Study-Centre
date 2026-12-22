@@ -1,5 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Sans+Malayalam:wght@400;600;700&display=swap");
+/* Noto Sans Malayalam (400-700) is loaded once for the whole app in index.html. */
+@import url("https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap");
 
 /* ─── Register Now pulse animation ─── */
 @keyframes landing-reg-pulse {
@@ -112,7 +113,7 @@
 }
 
 .landing-brand-copy span {
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -121,7 +122,7 @@
 }
 
 .landing-brand-copy strong {
-  font-family: "Fraunces", serif;
+  font-family: "Fraunces", "Noto Sans Malayalam", serif;
   font-size: 20px;
   font-weight: 600;
   line-height: 1;
@@ -150,7 +151,7 @@
   background: transparent;
   color: var(--landing-ink);
   text-decoration: none;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -205,7 +206,7 @@
   border: none;
   border-radius: 999px;
   padding: 12px 18px;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 800;
   text-decoration: none;
@@ -315,7 +316,7 @@
   border-radius: 10px;
   color: var(--landing-ink);
   text-decoration: none;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 700;
   transition: background-color 0.15s ease;
@@ -346,7 +347,7 @@
   color: #ffffff;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -366,7 +367,7 @@
   border: 1px solid rgba(255, 255, 255, 0.06);
   color: rgba(255, 255, 255, 0.88);
   text-decoration: none;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 13px;
   font-weight: 600;
 }
@@ -421,7 +422,7 @@
   text-decoration: none;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -885,7 +886,7 @@
   border-radius: 999px;
   background: rgba(30, 58, 138, 0.12);
   color: var(--landing-teal);
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -896,7 +897,7 @@
 .landing-section-title {
   margin: 0;
   color: var(--landing-ink);
-  font-family: "Fraunces", serif;
+  font-family: "Fraunces", "Noto Sans Malayalam", serif;
   font-size: clamp(1.8rem, 3.5vw, 3.4rem);
   font-weight: 600;
   line-height: 1.05;
@@ -935,7 +936,7 @@
 .landing-footer-text {
   margin: 0;
   color: var(--landing-muted);
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 13px;
   line-height: 1.65;
   overflow-wrap: anywhere;
@@ -1038,7 +1039,7 @@
   gap: 8px;
   border-radius: 999px;
   padding: 12px 20px;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 800;
   text-decoration: none;
@@ -1097,7 +1098,7 @@
 }
 
 .landing-store-badge-eyebrow {
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.03em;
@@ -1106,7 +1107,7 @@
 }
 
 .landing-store-badge-title {
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 16px;
   font-weight: 700;
 }
@@ -1189,7 +1190,7 @@
   display: inline-flex;
   margin-bottom: 12px;
   color: rgba(255, 255, 255, 0.72);
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -1214,7 +1215,7 @@
   align-items: center;
   min-height: 32px;
   text-decoration: none;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 600;
 }
@@ -1223,7 +1224,7 @@
   margin-top: 24px;
   padding-top: 20px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 13px;
   display: flex;
   align-items: center;
@@ -1308,7 +1309,7 @@
 .help-content h3 {
   margin: 0 0 12px;
   color: var(--landing-ink);
-  font-family: "Fraunces", serif;
+  font-family: "Fraunces", "Noto Sans Malayalam", serif;
   font-size: var(--landing-h1);
 }
 
@@ -1581,7 +1582,7 @@
   border-radius: 999px;
   background: rgba(15, 39, 67, 0.62);
   color: #ffffff;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -1736,7 +1737,7 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 13px;
   font-weight: 700;
   pointer-events: none;
@@ -1782,7 +1783,7 @@
   border-radius: 999px;
   background: rgba(29, 78, 216, 0.1);
   color: var(--landing-blue);
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -1817,14 +1818,14 @@
 }
 
 .landing-stat-value {
-  font-family: "Fraunces", serif;
+  font-family: "Fraunces", "Noto Sans Malayalam", serif;
   font-size: clamp(1.35rem, 2vw, 1.75rem);
   font-weight: 600;
   color: var(--landing-blue);
 }
 
 .landing-stat-label {
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 13px;
   font-weight: 600;
   color: var(--landing-muted);
@@ -2203,7 +2204,7 @@ button.landing-video-card:active {
 .landing-video-date {
   display: block;
   margin: 4px 2px 0;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 12px;
   font-weight: 600;
   color: var(--landing-muted);
@@ -2216,7 +2217,7 @@ button.landing-video-card:active {
   background: #ffffff;
   box-shadow: var(--landing-card-shadow);
   text-align: center;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   color: var(--landing-muted);
 }
@@ -2816,7 +2817,7 @@ button.landing-video-card:active {
   gap: 14px;
   padding: 28px 0;
   color: var(--landing-ink);
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 15px;
   font-weight: 600;
   animation: landing-result-fade 0.3s ease 0.15s backwards;
@@ -2864,7 +2865,7 @@ button.landing-video-card:active {
   margin-top: 14px;
   padding: 12px 16px;
   border-radius: 12px;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
@@ -2938,4 +2939,18 @@ button.landing-video-card:active {
   .landing-result-page button:not(:disabled):active {
     transform: none;
   }
+}
+
+/* ─── Malayalam font on every public page ───
+   The app-wide base rule (src/index.css: * { font-family: "Inter" }) has no
+   Malayalam font, so Malayalam text in elements without their own font rule
+   (toppers table, syllabus, API-loaded copy) fell back to a system font. On the
+   public pages (those with the landing header) the same base gets
+   "Noto Sans Malayalam" after Inter: Inter still draws Latin text, Noto Sans
+   Malayalam draws Malayalam. :where() keeps the specificity at zero, so any
+   element with its own font-family rule is unaffected; [lang="ml"] content gets
+   the same stack. */
+:where(body:has(.landing-site-header)) *,
+:where([lang="ml"], [lang="ml"] *) {
+  font-family: "Inter", "Noto Sans Malayalam", sans-serif;
 }

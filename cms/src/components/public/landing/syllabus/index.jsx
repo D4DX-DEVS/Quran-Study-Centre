@@ -28,7 +28,7 @@ const SECTIONS = [
     num: 1,
     roman: "I",
     heading: "ഒന്നാം വർഷം (PR I)",
-    portion: "ഖുർആൻ പഠനത്തിന് ഒരു മുഖവുര (തഫ്ഹീമുൽ ഖുർആൻ വാള്യം 1), സൂറ അൽ ഫാതിഹ, സൂറ അൽ അഅ്‌ലാ മുതൽ സൂറ അന്നാസ് വരെ",
+    portion: "ഖുർആൻ പഠനത്തിന് ഒരു മുഖവുര (തഫ്ഹീമുൽ ഖുർആൻ വാല്യം 1), സൂറ അൽ ഫാതിഹ, സൂറ അൽ അഅ്‌ലാ മുതൽ സൂറ അന്നാസ് വരെ",
     prayers:
       "പാഠഭാഗവുമായി ബന്ധപ്പെട്ട പ്രാർത്ഥനകൾ, ഹദീസുകൾ (ഖുർആൻ സ്റ്റഡി സെന്റർ തയ്യാറാക്കിയ ഒന്നാം വർഷ കൈപുസ്തകത്തിൽ പ്രതിപാദിക്കുന്നത്)",
     special:
@@ -40,7 +40,7 @@ const SECTIONS = [
     num: 2,
     roman: "II",
     heading: "രണ്ടാം വർഷം (PR II)",
-    portion: "സൂറ അത്തഹ്‌രീം മുതൽ സൂറ അത്താരിഖ് വരെ",
+    portion: "സൂറ അത്തഹ്‌രീം മുതൽ സൂറ അത്വ്യാരിഖ് വരെ",
     prayers:
       "പാഠഭാഗവുമായി ബന്ധപ്പെട്ട പ്രാർത്ഥനകൾ, ഹദീസുകൾ (ഖുർആൻ സ്റ്റഡി സെന്റർ തയ്യാറാക്കിയ രണ്ടാം വർഷ കൈപുസ്തകത്തിൽ പ്രതിപാദിക്കുന്നത്)",
     special:
@@ -97,7 +97,7 @@ const SECTIONS = [
     num: 2,
     roman: "II",
     heading: "രണ്ടാം വർഷം (SEC II)",
-    portion: "സൂറ അന്നൂർ മുതൽ സൂറ അസ്സുജ്ദ വരെ",
+    portion: "സൂറ അന്നൂർ മുതൽ സൂറ അസ്സുജദ വരെ",
     special: "സ്ത്രീ പുരുഷ ബന്ധങ്ങളിലെ സദാചാര നിയമങ്ങൾ",
   },
   {
@@ -115,34 +115,9 @@ const SECTIONS = [
     num: 4,
     roman: "IV",
     heading: "നാലാം വർഷം (SEC IV - FINAL)",
-    portion: "സൂറ മുഹമ്മദ് മുതൽ സൂറ അന്ത്യലാഖ് വരെ",
+    portion: "സൂറ മുഹമ്മദ് മുതൽ സൂറ അത്വലാഖ് വരെ",
   },
 ];
-
-// Admins may title papers with the short code ("PR1", "SEC I") or the full
-// word ("Preliminary I", "Secondary III(Final)") - match either form.
-const PREFIX_ALIASES = {
-  PR: ["PR", "Preliminary"],
-  SEC: ["SEC", "Secondary"],
-};
-
-// Typed-out roman numerals are easy to fat-finger/autocorrect (e.g. "III" -> "Ill"),
-// so treat I / l / 1 as interchangeable when matching each "I" in a roman numeral.
-const fuzzyRoman = (roman) => roman.replace(/I/g, "[Il1]");
-
-const findPreviousQuestionPaper = (papers, section) => {
-  const prefixes = PREFIX_ALIASES[section.code] || [section.code];
-  const patterns = prefixes.flatMap((prefix) => [
-    new RegExp(`\\b${prefix}\\s*-?\\s*${section.num}\\b`, "i"),
-    new RegExp(`\\b${prefix}\\s*-?\\s*${fuzzyRoman(section.roman)}\\b`, "i"),
-  ]);
-  const matches = papers.filter((paper) =>
-    patterns.some((pattern) => pattern.test(paper.title || ""))
-  );
-  if (!matches.length) return null;
-  // FR-11.3: the Question Bank is fixed, not year-wise — the latest upload wins.
-  return matches.sort((a, b) => String(b._id).localeCompare(String(a._id)))[0];
-};
 
 // FR-11.3: the syllabus is fixed — the most recently saved syllabus file is the
 // one offered, whatever year (if any) an older record was saved with.
@@ -252,11 +227,12 @@ const CardHeading = styled.h3`
   margin: 0;
 `;
 
-const Field = styled.div`
-  font-family: "Noto Sans Malayalam", sans-serif;
-`;
+const Field = styled.div``;
 
+// The font is named on each text element: the global `* { font-family }` rule in
+// index.css stops it being inherited from a parent.
 const FieldLabel = styled.div`
+  font-family: "Noto Sans Malayalam", sans-serif;
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
@@ -266,64 +242,10 @@ const FieldLabel = styled.div`
 `;
 
 const FieldValue = styled.div`
+  font-family: "Noto Sans Malayalam", sans-serif;
   font-size: 14.5px;
   line-height: 1.65;
   color: #333333;
-`;
-
-const CardFooter = styled.div`
-  margin-top: auto;
-  padding-top: 4px;
-`;
-
-// FR-11: navy palette, same states as the Download Syllabus button.
-const QpButton = styled.a`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: #294a96;
-  color: #ffffff;
-  font-family: "Noto Sans Malayalam", sans-serif;
-  font-weight: 700;
-  font-size: 13px;
-  padding: 10px 18px;
-  border-radius: 999px;
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-
-  &:hover,
-  &:focus-visible {
-    background: #223d7b;
-    color: #ffffff;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #223d7b !important;
-    outline-offset: 2px;
-  }
-
-  &:active {
-    background: #1b3164;
-    color: #ffffff;
-  }
-`;
-
-// FR-11: the unavailable state is the navy button faded (disabled look).
-const ComingSoon = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: #294a96;
-  color: #ffffff;
-  opacity: 0.5;
-  cursor: not-allowed;
-  user-select: none;
-  font-family: "Noto Sans Malayalam", sans-serif;
-  font-weight: 700;
-  font-size: 13px;
-  padding: 10px 18px;
-  border-radius: 999px;
 `;
 
 const SECTION_GROUPS = SECTIONS.reduce((groups, section) => {
@@ -337,7 +259,6 @@ const SECTION_GROUPS = SECTIONS.reduce((groups, section) => {
 }, []);
 
 const SyllabusPage = (props) => {
-  const [papers, setPapers] = useState([]);
   const [syllabusFile, setSyllabusFile] = useState(null);
   const settingsVersion = useSettingsVersion();
 
@@ -345,15 +266,6 @@ const SyllabusPage = (props) => {
 
   useEffect(() => {
     let cancelled = false;
-    getData({}, "old-question-papers")
-      .then((res) => {
-        if (!cancelled && res && res.data.response) {
-          setPapers(res.data.response);
-        }
-      })
-      .catch((error) => {
-        console.error("Error fetching question papers:", error);
-      });
     getData({}, "syllabus")
       .then((res) => {
         if (!cancelled && Array.isArray(res?.data?.response)) setSyllabusFile(newestSyllabus(res.data.response));
@@ -362,7 +274,7 @@ const SyllabusPage = (props) => {
     return () => {
       cancelled = true;
     };
-    // FR-11: re-read when an Admin changes the syllabus or Question Bank files.
+    // FR-11: re-read when an Admin changes the syllabus file.
   }, [settingsVersion]);
 
   return (
@@ -384,38 +296,20 @@ const SyllabusPage = (props) => {
             <GroupWrap key={groupBlock.group}>
               <GroupHeading ref={reveal}>{groupBlock.group}</GroupHeading>
               <CardGrid>
-                {groupBlock.items.map((section) => {
-                  const previousPaper = findPreviousQuestionPaper(papers, section);
-                  return (
-                    <Card
-                      key={`${section.code}-${section.num}`}
-                      ref={reveal}
-                      className="landing-hover-lift"
-                    >
-                      <CardHeading>{section.heading}</CardHeading>
+                {groupBlock.items.map((section) => (
+                  <Card
+                    key={`${section.code}-${section.num}`}
+                    ref={reveal}
+                    className="landing-hover-lift"
+                  >
+                    <CardHeading>{section.heading}</CardHeading>
 
-                      <Field>
-                        <FieldLabel>പഠിക്കേണ്ട ഭാഗം</FieldLabel>
-                        <FieldValue>{section.portion}</FieldValue>
-                      </Field>
-
-                      <CardFooter>
-                        {previousPaper ? (
-                          <QpButton
-                            href={CDN + previousPaper.attachment}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            download={CDN + previousPaper.attachment}
-                          >
-                            Question Bank
-                          </QpButton>
-                        ) : (
-                          <ComingSoon aria-disabled="true">Coming Soon</ComingSoon>
-                        )}
-                      </CardFooter>
-                    </Card>
-                  );
-                })}
+                    <Field>
+                      <FieldLabel>പഠിക്കേണ്ട ഭാഗം</FieldLabel>
+                      <FieldValue>{section.portion}</FieldValue>
+                    </Field>
+                  </Card>
+                ))}
               </CardGrid>
             </GroupWrap>
           ))}

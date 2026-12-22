@@ -415,7 +415,6 @@ function Header(props) {
   const [showQuestionBank, setQuestionBank] = useState(false);
   const [showModelQuestions, setModelQuestions] = useState(false);
   const [showResult, setShowResult] = useState(false);
-  const [showSyllabus, setSyllabus] = useState(true);
   const [showMaterial, setMaterial] = useState(false);
   const [showAboutUs, setAboutUs] = useState(false);
   const [showLeadership, setLeadership] = useState(true);
@@ -442,7 +441,6 @@ function Header(props) {
       // The Result toggle in Landing Page Settings controls the link. Prefer the
       // server's own verdict (the same check the result API enforces).
       setShowResult(typeof response?.data?.resultPublished === "boolean" ? response.data.resultPublished : settings.result === true);
-      setSyllabus(settings.syllabus !== false);
       setMaterial(settings.material !== false);
       setAboutUs(!!settings.about);
       setLeadership(settings.leadership !== false);
@@ -471,13 +469,13 @@ function Header(props) {
     };
   }, []);
 
-  // Main menu (desktop + mobile): Results, Resources, Videos, About QSC (+ Login).
-  // Every item keeps its admin switch; the logo links Home and Syllabus sits in
-  // Resources. Downloads still opens at /question-papers (FR-11) but is not a menu option.
+  // Main menu (desktop + mobile): Home, Results, Resources, Videos, About Us,
+  // Contact Us (+ Login). Every switched item keeps its admin switch; Syllabus is always
+  // listed in Resources. Downloads still opens at /question-papers (FR-11) but is not a menu option.
   const resourceLinks = [
     showQuestionBank ? { label: "Question Bank", href: "/question-bank" } : null,
     showModelQuestions ? { label: "Model Question & Answer Key", href: "/model-questions" } : null,
-    showSyllabus ? { label: "Syllabus", href: "/syllabus" } : null,
+    { label: "Syllabus", href: "/syllabus" },
   ].filter(Boolean);
 
   const aboutLinks = [
@@ -489,12 +487,14 @@ function Header(props) {
   ].filter(Boolean);
 
   const navLinks = [
+    { label: "Home", href: "/" },
     // Shown only while the Result toggle is ON. The Result page and its API enforce
     // the same switch, so hiding the link is not the only guard.
     showResult ? { label: "Results", href: "/result" } : null,
     resourceLinks.length ? { label: "Resources", dropdown: resourceLinks } : null,
     { label: "Videos", href: "/videos" },
-    { label: "About QSC", dropdown: aboutLinks },
+    { label: "About Us", dropdown: aboutLinks },
+    { label: "Contact Us", href: "/contact" },
     // Admin-switched study material access stays available while it is ON.
     showMaterial ? { label: "Material", action: "material" } : null,
   ].filter(Boolean);

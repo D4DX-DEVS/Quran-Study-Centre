@@ -1,31 +1,19 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { ArrowRight, ChevronDown, Download } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, Download } from "lucide-react";
 import { getData } from "../../../backend/api";
 import withLayout from "../layout";
 import Header from "./Header";
 import Footer from "./footer/footer";
 import { reveal } from "./scrollReveal";
 import { usePageSeo } from "../../../utils/seo";
-import { EXAM_CATEGORIES, MODEL_PAPER_KINDS } from "./examCategories";
-import { isQuestionBankOn } from "./defaults";
+import { EXAM_CATEGORY_GROUPS, MODEL_PAPER_KINDS } from "./examCategories";
 import { useSettingsVersion } from "../../project/liveSync";
 import { downloadModelPaper, modelPaperFileName, modelPaperUrl } from "./modelPaperDownload";
 import "./modelQuestions.css";
 
-// Study years 1-10 = the ten exams in order (Preliminary I-VI, Secondary I-IV),
-// the same ten years the Syllabus page and the Question Bank use.
-const STUDY_YEARS = EXAM_CATEGORIES.map((category, index) => ({ number: index + 1, exam: category.value }));
-
 // Button text for each kind of file: "Model question paper (PDF)", "Answer key (PDF)".
 const KIND_LABELS = { "Model Question Paper": "Model question paper", "Answer Key": "Answer key" };
 const fileTypeOf = (file) => modelPaperFileName(file).split(".").pop().toUpperCase();
-
-// The navy summary card: the exam facts the Syllabus page lists.
-const EXAM_PATTERN = [
-  { value: "50", text: "marks for each annual exam" },
-  { value: "80–20", text: "question structure" },
-  { value: "10", text: "year study programme" },
-];
 
 const ModelQuestionsPage = (props) => {
   // loading | off (switched off in Landing Page Settings) | ready | error
@@ -34,8 +22,10 @@ const ModelQuestionsPage = (props) => {
   const [papers, setPapers] = useState([]);
   const [year, setYear] = useState("");
   const [exam, setExam] = useState("");
-  // The "Need past papers?" card follows the Question Bank switch (same settings read).
-  const [questionBankOn, setQuestionBankOn] = useState(false);
+  // The open tab: 0 = Preliminary, 1 = Secondary (EXAM_CATEGORY_GROUPS).
+  const [tab, setTab] = useState(0);
+  const tabRefs = useRef([]);
+  const group = EXAM_CATEGORY_GROUPS[tab];
 
   // Switched-off sections stay out of search results (see the `off` effect below).
   usePageSeo({
@@ -49,7 +39,6 @@ const ModelQuestionsPage = (props) => {
     const load = async () => {
       const settings = await getData({}, "floating-menu-settings");
       if (cancelled) return;
-      setQuestionBankOn(isQuestionBankOn(settings?.data?.response?.[0] || {}));
       if (settings?.data?.response?.[0]?.modelQuestions !== true) {
         setStatus("off");
         return;
@@ -83,6 +72,27 @@ const ModelQuestionsPage = (props) => {
     setYear(value);
     // Keep the exam when the new year has it too; otherwise ask again.
     if (!papers.some((item) => item.year === value && item.category === exam)) setExam("");
+  };
+
+  const changeTab = (index) => {
+    if (index === tab) return;
+    setTab(index);
+    setExam("");
+  };
+
+  // Arrow keys / Home / End move between the tabs.
+  const onTabKey = (event) => {
+    const last = EXAM_CATEGORY_GROUPS.length - 1;
+    const next = {
+      ArrowRight: tab === last ? 0 : tab + 1,
+      ArrowLeft: tab === 0 ? last : tab - 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    changeTab(next);
+    tabRefs.current[next]?.focus();
   };
 
   const filesFor = (kind) =>
@@ -128,34 +138,60 @@ const ModelQuestionsPage = (props) => {
           )}
 
           {status === "ready" && years.length > 0 && (
-            <div className="qsc-mq-layout">
-              <div className="qsc-mq-main">
-                {years.length > 1 && (
-                  <div className="qsc-mq-exam-years" role="group" aria-labelledby="qsc-mq-exam-years-label">
-                    <span id="qsc-mq-exam-years-label" className="qsc-mq-exam-years-label">
-                      Exam year
-                    </span>
-                    {years.map((item) => (
-                      <button
-                        key={item}
-                        type="button"
-                        className={`qsc-mq-exam-year${item === year ? " is-active" : ""}`}
-                        aria-pressed={item === year}
-                        onClick={() => changeYear(item)}
-                      >
-                        {item}
-                      </button>
-                    ))}
-                  </div>
-                )}
+            <div className="qsc-mq-main">
+              {years.length > 1 && (
+                <div className="qsc-mq-exam-years" role="group" aria-labelledby="qsc-mq-exam-years-label">
+                  <span id="qsc-mq-exam-years-label" className="qsc-mq-exam-years-label">
+                    Exam year
+                  </span>
+                  {years.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      className={`qsc-mq-exam-year${item === year ? " is-active" : ""}`}
+                      aria-pressed={item === year}
+                      onClick={() => changeYear(item)}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+              )}
 
+              <h2 id="qsc-mq-year-title" className="qsc-mq-year-title">
+                {year}
+              </h2>
+
+              <div className="qsc-mq-tabs" role="tablist" aria-labelledby="qsc-mq-year-title">
+                {EXAM_CATEGORY_GROUPS.map((item, index) => (
+                  <button
+                    key={item.group}
+                    ref={(el) => {
+                      tabRefs.current[index] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    id={`qsc-mq-tab-${index}`}
+                    aria-selected={index === tab}
+                    aria-controls="qsc-mq-tabpanel"
+                    tabIndex={index === tab ? 0 : -1}
+                    className="qsc-mq-tab"
+                    onClick={() => changeTab(index)}
+                    onKeyDown={onTabKey}
+                  >
+                    {item.group}
+                  </button>
+                ))}
+              </div>
+
+              <div id="qsc-mq-tabpanel" role="tabpanel" aria-labelledby={`qsc-mq-tab-${tab}`}>
                 <ol className="qsc-mq-accordion" ref={reveal}>
-                  {STUDY_YEARS.map(({ number, exam: category }) => {
+                  {group.categories.map((category, index) => {
                     const open = exam === category;
-                    const panelId = `qsc-mq-panel-${number}`;
+                    const panelId = `qsc-mq-panel-${category.replace(" ", "-")}`;
                     return (
                       <li key={category} className={`qsc-mq-item${open ? " is-open" : ""}`}>
-                        <h2 className="qsc-mq-item-heading">
+                        <h3 className="qsc-mq-item-heading">
                           <button
                             type="button"
                             className="qsc-mq-toggle"
@@ -164,15 +200,12 @@ const ModelQuestionsPage = (props) => {
                             onClick={() => toggleExam(category)}
                           >
                             <span className="qsc-mq-badge" aria-hidden="true">
-                              {number}
+                              {index + 1}
                             </span>
-                            <span className="qsc-mq-toggle-text">
-                              <span className="qsc-mq-year">Year {number}</span>
-                              <span className="qsc-mq-exam">{category}</span>
-                            </span>
+                            <span className="qsc-mq-exam">{category}</span>
                             <ChevronDown className="qsc-mq-chevron" size={22} strokeWidth={2.2} aria-hidden="true" />
                           </button>
-                        </h2>
+                        </h3>
                         {open && (
                           <div id={panelId} className="qsc-mq-panel">
                             {MODEL_PAPER_KINDS.map((kind) => {
@@ -185,7 +218,7 @@ const ModelQuestionsPage = (props) => {
                                   </span>
                                 );
                               }
-                              return files.map((file, index) => (
+                              return files.map((file, fileIndex) => (
                                 <a
                                   key={file._id}
                                   className={`qsc-mq-pill ${tone}`}
@@ -203,7 +236,7 @@ const ModelQuestionsPage = (props) => {
                                 >
                                   <Download size={17} strokeWidth={2.2} aria-hidden="true" />
                                   {KIND_LABELS[kind] || kind} ({fileTypeOf(file)})
-                                  {files.length > 1 ? ` ${file.title || index + 1}` : ""}
+                                  {files.length > 1 ? ` ${file.title || fileIndex + 1}` : ""}
                                 </a>
                               ));
                             })}
@@ -214,35 +247,6 @@ const ModelQuestionsPage = (props) => {
                   })}
                 </ol>
               </div>
-
-              <aside className="qsc-mq-side">
-                <section className="qsc-mq-pattern" aria-labelledby="qsc-mq-pattern-title">
-                  <h2 id="qsc-mq-pattern-title" className="qsc-mq-pattern-title">
-                    Exam pattern at a glance
-                  </h2>
-                  <dl className="qsc-mq-pattern-list">
-                    {EXAM_PATTERN.map(({ value, text }) => (
-                      <div key={value} className="qsc-mq-pattern-row">
-                        <dt>{value}</dt>
-                        <dd>{text}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </section>
-
-                {questionBankOn && (
-                  <section className="qsc-mq-past" aria-labelledby="qsc-mq-past-title">
-                    <h2 id="qsc-mq-past-title" className="qsc-mq-past-title">
-                      Need past papers?
-                    </h2>
-                    <p className="qsc-mq-past-text">Browse every year&apos;s question paper in the Question Bank.</p>
-                    <a href="/question-bank" className="qsc-mq-past-link">
-                      Open Question Bank
-                      <ArrowRight size={18} strokeWidth={2.2} aria-hidden="true" />
-                    </a>
-                  </section>
-                )}
-              </aside>
             </div>
           )}
         </div>

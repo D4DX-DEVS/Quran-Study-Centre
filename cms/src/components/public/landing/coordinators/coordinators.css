@@ -187,7 +187,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: "Inter", sans-serif;
+  font-family: "Inter", "Noto Sans Malayalam", sans-serif;
   font-weight: 500;
   white-space: nowrap;
   color: #294a96;

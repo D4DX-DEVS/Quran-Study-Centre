@@ -9,6 +9,8 @@ import useLatestVideos from "../useLatestVideos";
 import { VideoCard, VideoCardSkeleton } from "../VideoCard";
 import { usePageSeo } from "../../../../utils/seo";
 import { AAYATH_KEY, ForMoreInformation, useAlliedInitiatives } from "../allied/shared";
+import qspotLogo from "../assets/qspot-logo.png";
+import { QSPOT_CHANNEL_URL, QSPOT_VIDEOS } from "./qspotList";
 
 const CHANNEL_URL = "https://www.youtube.com/@aayathdarsequran/streams";
 
@@ -64,6 +66,36 @@ const VideosPage = (props) => {
           <div className="videos-page-info">
             <ForMoreInformation initiative={aayath || { name: "Aayath Darse Quran" }} status={alliedStatus} />
           </div>
+
+          {/* QSPOT: same header, grid and cards as above, from a fixed list. */}
+          <section className="videos-page-qspot" aria-labelledby="videos-page-qspot-title">
+            <div className="videos-page-head" ref={reveal}>
+              <a
+                href={QSPOT_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="landing-chip-button primary videos-page-all-link"
+                aria-label="All videos on the QSPOT YouTube channel"
+              >
+                All videos
+              </a>
+              <h2 id="videos-page-qspot-title">
+                <img src={qspotLogo} alt="" width="48" height="48" />
+                QSPOT
+              </h2>
+              <p>Videos from the QSPOT YouTube channel</p>
+            </div>
+            <div className="videos-page-grid">
+              {QSPOT_VIDEOS.map((video) => (
+                <VideoCard
+                  key={video.videoId}
+                  video={video}
+                  playing={playingVideoId === video.videoId}
+                  onPlay={() => setPlayingVideoId(video.videoId)}
+                />
+              ))}
+            </div>
+          </section>
         </div>
       </main>
       <Footer />

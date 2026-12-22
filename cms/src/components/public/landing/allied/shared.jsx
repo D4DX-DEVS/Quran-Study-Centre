@@ -39,7 +39,7 @@ export const AlliedButton = styled.a`
   gap: 8px;
   border-radius: 999px;
   padding: 11px 18px;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 800;
   text-decoration: none;
@@ -70,7 +70,7 @@ export const AlliedButton = styled.a`
 `;
 
 const InfoBox = styled.div`
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   background: #f5f8fd;
   border: 1px solid #dfe7f3;
   border-radius: 14px;

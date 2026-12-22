@@ -19,7 +19,7 @@ const EmptyState = styled.div`
   text-align: center;
   padding: 18px;
   color: #6b7d9e;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   background: #ffffff;
   border-radius: var(--landing-card-radius-sm);
@@ -40,7 +40,7 @@ const RetryButton = styled.button`
   border-radius: 999px;
   background: #294a96;
   color: #ffffff;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;

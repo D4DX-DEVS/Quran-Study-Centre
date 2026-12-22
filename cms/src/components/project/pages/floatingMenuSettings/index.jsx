@@ -20,6 +20,7 @@ import {
   Library,
   ListOrdered,
   Mail,
+  MapPin,
   Phone,
   Plus,
   RefreshCw,
@@ -43,6 +44,13 @@ import {
   normalizeLandingSettings,
 } from "../../../public/landing/defaults";
 import { useSettingsVersion } from "../../liveSync";
+import {
+  CONTACT_DEFAULTS,
+  CONTACT_LIMITS,
+  checkContact,
+  checkContactField,
+  resolveContact,
+} from "../../../public/landing/contact/contactDetails";
 
 // FR-11: navy Save buttons (#294A96 base, #223D7B hover/focus, #1B3164 pressed
 // and while saving). Faded only when disabled (nothing to save).
@@ -161,6 +169,17 @@ const EMPTY_ABOUT_FORM = {
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
+// Contact Us details (settings.contact): always the four text fields, "" = use the default.
+const EMPTY_CONTACT = Object.freeze({ email: "", phone: "", address: "", mapUrl: "" });
+const normalizeContactForm = (contact) =>
+  Object.fromEntries(
+    Object.keys(EMPTY_CONTACT).map((field) => [field, typeof contact?.[field] === "string" ? contact[field] : ""])
+  );
+const landingValues = (row = {}) => ({
+  ...normalizeLandingSettings(row),
+  contact: normalizeContactForm(row?.contact),
+});
+
 // Item 2: the sections of this page, in order, for the jump bar at the top.
 const PAGE_SECTIONS = [
   { id: "lps-hero", label: "Welcome hero" },
@@ -170,6 +189,7 @@ const PAGE_SECTIONS = [
   { id: "lps-allied", label: "Allied Initiatives" },
   { id: "lps-homepage", label: "Homepage highlights" },
   { id: "lps-footer", label: "Footer" },
+  { id: "lps-contact", label: "Contact Us" },
   { id: "lps-snapshot", label: "Public snapshot" },
 ];
 
@@ -300,7 +320,7 @@ const FloatingMenuSettings = (props) => {
       ]);
 
       const settingsRow = (settingsResponse?.data?.response || [])[0] || null;
-      const settingsNext = normalizeLandingSettings(settingsRow || {});
+      const settingsNext = landingValues(settingsRow || {});
       setSettingsRecordId(settingsRow?._id || null);
       setValues(clone(settingsNext));
       setInitialValues(clone(settingsNext));
@@ -360,7 +380,7 @@ const FloatingMenuSettings = (props) => {
     getData({}, "floating-menu-settings").then((response) => {
       const row = response?.status === 200 ? (response.data?.response || [])[0] : null;
       if (cancelled || !row) return;
-      const latest = normalizeLandingSettings(row);
+      const latest = landingValues(row);
       const current = valuesRef.current;
       const initial = initialValuesRef.current;
       const merged = clone(latest);
@@ -524,6 +544,27 @@ const FloatingMenuSettings = (props) => {
   useEffect(() => {
     if (alliedSaveState === "saved" && alliedDirty) setAlliedSaveState("");
   }, [alliedDirty, alliedSaveState]);
+
+  const updateContact = (field, value) =>
+    setValues((current) => ({
+      ...current,
+      contact: { ...(current.contact || EMPTY_CONTACT), [field]: value },
+    }));
+
+  // Empty fields mean "use the default", so resetting clears them (until saved).
+  const resetContactDefaults = () => setValues((current) => ({ ...current, contact: { ...EMPTY_CONTACT } }));
+
+  const contactForm = values.contact || EMPTY_CONTACT;
+  const contactErrors = useMemo(() => checkContact(contactForm).errors, [contactForm]);
+  const contactPreview = useMemo(() => {
+    // The preview shows exactly what the public site will show: valid values, else defaults.
+    const valid = {};
+    Object.keys(EMPTY_CONTACT).forEach((field) => {
+      const { value, error } = checkContactField(field, contactForm[field]);
+      if (!error) valid[field] = value;
+    });
+    return resolveContact(valid);
+  }, [contactForm]);
 
   const restoreDefaultInstructions = async () => {
     const ok = await confirmDialog({
@@ -705,6 +746,17 @@ const FloatingMenuSettings = (props) => {
     if (saving) return;
     setSaving(true);
     try {
+      const contactCheck = checkContact(values.contact || EMPTY_CONTACT);
+      if (Object.keys(contactCheck.errors).length) {
+        props.setMessage?.({
+          type: 1,
+          content: `Contact Us: ${Object.values(contactCheck.errors).join(" ")}`,
+          proceed: "Okay",
+        });
+        document.getElementById("lps-contact")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+
       const missing = validateAbout();
       if (missing.length) {
         props.setMessage?.({
@@ -790,6 +842,7 @@ const FloatingMenuSettings = (props) => {
         const payload = clone(values);
         payload.examInstructions = instructions;
         payload.alliedInitiatives = allied.rows;
+        payload.contact = contactCheck.values;
         const settingsResponse = settingsRecordId
           ? await putData({ id: settingsRecordId, ...payload }, "floating-menu-settings")
           : await postData(payload, "floating-menu-settings");
@@ -1511,6 +1564,106 @@ const FloatingMenuSettings = (props) => {
             </SectionCard>
 
             <SectionCard
+              id="lps-contact"
+              title="Contact Us"
+              description="Email, phone, address and map shown on the Contact Us page and in the site footer. Leave a field empty to use the default shown in grey. Changes go live when you save."
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div className="flex flex-col gap-4">
+                  <ContactInput
+                    label="Email"
+                    icon={<Mail size={14} />}
+                    type="email"
+                    value={contactForm.email}
+                    placeholder={CONTACT_DEFAULTS.email}
+                    maxLength={CONTACT_LIMITS.email}
+                    error={contactErrors.email}
+                    onChange={(value) => updateContact("email", value)}
+                  />
+                  <ContactInput
+                    label="Phone"
+                    icon={<Phone size={14} />}
+                    type="tel"
+                    value={contactForm.phone}
+                    placeholder={CONTACT_DEFAULTS.phone}
+                    maxLength={CONTACT_LIMITS.phone}
+                    error={contactErrors.phone}
+                    hint="10 to 15 digits. A 10-digit number is dialled as +91."
+                    onChange={(value) => updateContact("phone", value)}
+                  />
+                  <ContactInput
+                    label="Address"
+                    icon={<MapPin size={14} />}
+                    multiline
+                    value={contactForm.address}
+                    placeholder={CONTACT_DEFAULTS.address}
+                    maxLength={CONTACT_LIMITS.address}
+                    error={contactErrors.address}
+                    hint="Plain text, one line. Also used for the map search and the directions link."
+                    onChange={(value) => updateContact("address", value)}
+                  />
+                  <ContactInput
+                    label="Google Map embed link (optional)"
+                    icon={<Globe2 size={14} />}
+                    multiline
+                    value={contactForm.mapUrl}
+                    placeholder="https://www.google.com/maps/embed?pb=..."
+                    maxLength={CONTACT_LIMITS.mapUrl + 400}
+                    error={contactErrors.mapUrl}
+                    hint="In Google Maps: Share -> Embed a map -> Copy HTML, then paste it here (the link is taken from it). Empty: the map searches the address."
+                    onChange={(value) => updateContact("mapUrl", value)}
+                  />
+                  <div>
+                    <button
+                      type="button"
+                      onClick={resetContactDefaults}
+                      disabled={loading}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      <RotateCcw size={14} />
+                      Reset to defaults
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 flex flex-col gap-3 min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <Eye size={14} />
+                    Preview
+                  </div>
+                  <ul className="flex flex-col gap-2 text-sm text-slate-700 min-w-0">
+                    <li className="flex items-start gap-2 min-w-0">
+                      <Mail size={15} className="mt-0.5 shrink-0 text-[#294A96]" />
+                      <a href={contactPreview.emailHref} className="font-medium text-[#1B3164] break-all hover:underline">
+                        {contactPreview.email}
+                      </a>
+                    </li>
+                    <li className="flex items-start gap-2 min-w-0">
+                      <Phone size={15} className="mt-0.5 shrink-0 text-[#294A96]" />
+                      <a href={contactPreview.phoneHref} className="font-medium text-[#1B3164] hover:underline">
+                        {contactPreview.phone}
+                      </a>
+                      <span className="text-xs text-slate-400 mt-0.5">({contactPreview.phoneHref})</span>
+                    </li>
+                    <li className="flex items-start gap-2 min-w-0">
+                      <MapPin size={15} className="mt-0.5 shrink-0 text-[#294A96]" />
+                      <span className="break-words">{contactPreview.address}</span>
+                    </li>
+                  </ul>
+                  <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                    <iframe
+                      src={contactPreview.mapEmbedUrl}
+                      title="Map preview"
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                      className="block w-full h-56 border-0"
+                    />
+                  </div>
+                </div>
+              </div>
+            </SectionCard>
+
+            <SectionCard
               id="lps-snapshot"
               title="Public snapshot"
               description="This section replaces the old live district breakdown. Only state-level, admin-managed numbers should be shown here."
@@ -1682,6 +1835,30 @@ const TextField = ({ label, value, onChange, placeholder }) => (
     />
   </label>
 );
+
+// One Contact Us field: label, input (or textarea), and a hint or the error for its value.
+const ContactInput = ({ label, icon, type = "text", multiline, value, placeholder, maxLength, error, hint, onChange }) => {
+  const shared = {
+    value: value || "",
+    placeholder,
+    maxLength,
+    onChange: (event) => onChange(event.target.value),
+    "aria-invalid": error ? true : undefined,
+    className: `w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 ${
+      error ? "border-rose-400 focus:ring-rose-200" : "border-slate-200 focus:ring-indigo-200"
+    }`,
+  };
+  return (
+    <label className="flex flex-col gap-1.5 text-sm text-slate-600">
+      <span className="flex items-center gap-1.5 font-medium text-slate-700">
+        {icon}
+        {label}
+      </span>
+      {multiline ? <textarea rows={2} {...shared} className={`${shared.className} resize-y`} /> : <input type={type} {...shared} />}
+      {error ? <span className="text-xs text-rose-600">{error}</span> : hint ? <span className="text-xs text-slate-500">{hint}</span> : null}
+    </label>
+  );
+};
 
 const Field = ({ label, required, icon, className = "", children }) => (
   <div className={className}>

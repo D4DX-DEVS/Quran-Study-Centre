@@ -59,7 +59,7 @@
   border-radius: 12px;
   background: #1b3164;
   color: #ffffff;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 16px;
   font-weight: 700;
   box-shadow: 0 8px 18px rgba(27, 49, 100, 0.25);
@@ -193,7 +193,7 @@
 .qsc-result-pill-solid {
   background: #294a96;
   color: #ffffff;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 15px;
   font-weight: 700;
 }
@@ -356,7 +356,7 @@
   align-items: center;
   gap: 10px;
   margin: 8px 0 0;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 22px;
   font-weight: 800;
   color: #1b3164;
@@ -406,47 +406,28 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- Toppers (same block as the homepage, styled for this page) ---------- */
+/* ---------- Toppers (same block and compact rows as the homepage) ---------- */
 .qsc-result-toppers {
   min-width: 0;
   margin-top: 26px;
 }
 
-.qsc-result-toppers .landing-toppers-title {
-  font-size: clamp(1.75rem, 3vw, 2.4rem);
-  font-weight: 800;
-}
-
-.qsc-result-toppers .landing-toppers-scroll {
-  border-radius: 22px;
-  box-shadow: 0 12px 30px rgba(27, 49, 100, 0.08);
-}
-
-.qsc-result-toppers .landing-toppers-table thead tr {
-  background: linear-gradient(90deg, #294a96 0%, #223d7b 100%);
+.qsc-result-toppers .landing-toppers {
+  gap: 14px;
 }
 
 .qsc-result-toppers .landing-toppers-table th {
-  padding: 18px 22px;
-}
-
-.qsc-result-toppers .landing-toppers-table th + th {
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 8px 18px;
 }
 
 .qsc-result-toppers .landing-toppers-table td {
-  padding: 14px 22px;
+  padding: 5px 18px;
 }
 
 .qsc-result-toppers .landing-toppers-rank {
-  background: #e6effb;
-  color: #1b3164;
-}
-
-.qsc-result-toppers .landing-toppers-rank.is-first {
-  background: linear-gradient(145deg, #3b82c4 0%, #294a96 100%);
-  color: #ffffff;
-  box-shadow: 0 6px 14px rgba(41, 74, 150, 0.28);
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
 }
 
 /* ---------- Tablets: drawing moves under the text ---------- */
@@ -567,7 +548,7 @@
 
   .qsc-result-toppers .landing-toppers-table th,
   .qsc-result-toppers .landing-toppers-table td {
-    padding: 12px 12px;
+    padding: 6px 12px;
   }
 
   .qsc-result-search-row {

@@ -17,7 +17,7 @@
 
 .qsc-qb-years-label {
   flex: 0 0 auto;
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -43,7 +43,7 @@
   border: 1.5px solid #294a96;
   border-radius: 999px;
   background: #ffffff;
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 17px;
   font-weight: 600;
   color: #1b3164;
@@ -127,7 +127,7 @@
 
 .qsc-qb-card-title {
   margin: 0;
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 19px;
   font-weight: 700;
   line-height: 1.35;
@@ -137,7 +137,7 @@
 
 .qsc-qb-card-sub {
   margin: 4px 0 0;
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 15px;
   line-height: 1.45;
   color: #5b6b80;
@@ -154,7 +154,7 @@
   padding: 0 18px;
   border-radius: 999px;
   background: #e6effb;
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 16px;
   font-weight: 700;
   color: #1b3164;
@@ -184,7 +184,7 @@
   border: 1px dashed rgba(41, 74, 150, 0.25);
   border-radius: 20px;
   background: #ffffff;
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 15px;
   text-align: center;
   color: #5b6b80;
@@ -210,7 +210,7 @@
 
 .qsc-qb-callout-title {
   margin: 0;
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 21px;
   font-weight: 700;
   color: #1b3164;
@@ -218,7 +218,7 @@
 
 .qsc-qb-callout-sub {
   margin: 6px 0 0;
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 16px;
   line-height: 1.5;
   color: #5b6b80;
@@ -234,7 +234,7 @@
   padding: 0 30px;
   border-radius: 999px;
   background: #294a96;
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 17px;
   font-weight: 700;
   color: #ffffff;

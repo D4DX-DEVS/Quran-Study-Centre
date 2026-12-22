@@ -16,7 +16,7 @@ const Title = styled.h1`
   display: flex;
   align-items: center;
   justify-content: start;
-  font-family: "Fraunces", serif;
+  font-family: "Fraunces", "Noto Sans Malayalam", serif;
   font-size: var(--landing-h2);
   font-weight: 700;
   color: #1b3164;
@@ -36,7 +36,7 @@ const DownloadStatus = styled.div`
   border-radius: 999px;
   background: #294a96;
   color: #ffffff;
-  font-family: "Manrope", sans-serif;
+  font-family: "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;

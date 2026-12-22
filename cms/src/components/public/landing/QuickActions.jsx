@@ -1,42 +1,44 @@
 import React from "react";
-import { Trophy, FileText, MessagesSquare, LogIn } from "lucide-react";
+import { Trophy, FileText, MessagesSquare } from "lucide-react";
 import { isQuestionBankOn } from "./defaults";
 import "./quickActions.css";
 
-// Quick Action Bar, inside the white band under the hero buttons. It follows the same
-// switches as the Header: Result only while results are published, Question
-// Bank and Model Q&A by their Landing Page Settings flags, Login always.
+// Quick Action Bar, inside the white band under the hero. It follows the same
+// switches as the Header: Question Bank and Model Question and Answers by their
+// Landing Page Settings flags, Exam Result only while results are published.
 // `settings` comes from the hero's own settings load (normalizeLandingSettings +
-// resultPublished), so an empty or failed API still gives the defaults:
-// Question Bank and Login.
+// resultPublished), so an empty or failed API still gives the default: Question Bank.
 const buildActions = (settings = {}) =>
   [
-    settings.resultPublished === true && {
-      key: "result",
-      title: "Result",
-      sub: "പരീക്ഷാഫലം",
-      href: "/result",
-      Icon: Trophy,
-    },
     isQuestionBankOn(settings) && {
       key: "question-bank",
       title: "Question Bank",
       sub: "ചോദ്യബാങ്ക്",
       href: "/question-bank",
+      // Temporarily off: the card shows but doesn't open. Delete this line to
+      // turn it back on.
+      disabled: true,
       Icon: FileText,
     },
     settings.modelQuestions === true && {
       key: "model-questions",
-      title: "Model Q&A",
+      title: "Model Question and Answers",
       sub: "മാതൃകാ ചോദ്യോത്തരം",
       href: "/model-questions",
       Icon: MessagesSquare,
     },
-    { key: "login", title: "Login", sub: "ലോഗിൻ", href: "/admin", Icon: LogIn, highlight: true },
+    settings.resultPublished === true && {
+      key: "result",
+      title: "Exam Result",
+      sub: "പരീക്ഷാഫലം",
+      href: "/result",
+      Icon: Trophy,
+    },
   ].filter(Boolean);
 
 function QuickActions({ settings }) {
   const actions = buildActions(settings);
+  if (!actions.length) return null;
 
   return (
     <nav
@@ -45,11 +47,12 @@ function QuickActions({ settings }) {
       style={{ "--qa-cols": actions.length }}
     >
       <ul className="landing-quick-actions-grid">
-        {actions.map(({ key, title, sub, href, Icon, highlight }) => (
+        {actions.map(({ key, title, sub, href, disabled, Icon }) => (
           <li key={key}>
+            {/* A disabled card is a link with no address, so nothing can open it. */}
             <a
-              href={href}
-              className={`landing-quick-action${highlight ? " landing-quick-action-highlight" : ""}`}
+              className="landing-quick-action"
+              {...(disabled ? { role: "link", "aria-disabled": "true", tabIndex: -1 } : { href })}
             >
               <span className="landing-quick-action-icon" aria-hidden="true">
                 <Icon size={26} strokeWidth={2} />

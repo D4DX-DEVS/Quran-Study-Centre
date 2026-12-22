@@ -7,7 +7,7 @@
 }
 
 .landing-syllabus-eyebrow {
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -98,7 +98,7 @@
 }
 
 .landing-syllabus-value {
-  font-family: "Inter", "Manrope", sans-serif;
+  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 60px;
   font-weight: 700;
   line-height: 1;

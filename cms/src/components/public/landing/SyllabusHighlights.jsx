@@ -13,7 +13,7 @@ const HIGHLIGHTS = [
     Icon: BookOpen,
     value: "10",
     label: "വർഷത്തെ പാഠ്യപദ്ധതി",
-    text: "പ്രിലിമിനറി 6 വർഷം, സെക്കൻഡറി 4 വർഷം — ഘട്ടം ഘട്ടമായുള്ള പഠനം.",
+    text: "പ്രിലിമിനറി 6 വർഷം, സെക്കൻഡറി 4 വർഷം.",
   },
   {
     key: "marks",
@@ -64,10 +64,10 @@ function SyllabusHighlights() {
         <div className="landing-panel-head-text">
           <span className="landing-syllabus-eyebrow">Syllabus</span>
           <h2 id="landing-syllabus-title" className="landing-syllabus-title" lang="ml">
-            10 വർഷത്തെ പഠനപദ്ധതി
+            വാർഷിക പരീക്ഷ പദ്ധതി
           </h2>
           <p className="landing-syllabus-intro" lang="ml">
-            തഫ്ഹീമുൽ ഖുർആൻ അടിസ്ഥാനമാക്കിയുള്ള വാർഷിക പരീക്ഷ — ഒറ്റനോട്ടത്തിൽ.
+            തഫ്ഹീമുൽ ഖുർആൻ അടിസ്ഥാനമാക്കിയുള്ള വാർഷിക പരീക്ഷ.
           </p>
         </div>
       </header>
