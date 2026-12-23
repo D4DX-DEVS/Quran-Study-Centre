@@ -41,6 +41,7 @@ import {
   EXAM_INSTRUCTIONS_DEFAULTS,
   INITIATIVE_KEY_REGEX,
   MAX_ALLIED_INITIATIVES,
+  isQuestionBankInResources,
   normalizeLandingSettings,
 } from "../../../public/landing/defaults";
 import { useSettingsVersion } from "../../liveSync";
@@ -88,7 +89,7 @@ const MENU_ITEMS = [
     tone: "bg-emerald-50 text-emerald-600 ring-emerald-100",
   },
   // FR-11: Downloads is no longer a main-menu option. Its switch became the
-  // Question Bank switch (follows the old Downloads value until first saved).
+  // Question Bank switch, which is off (hidden from Resources) until switched on.
   {
     key: "syllabus",
     label: "Syllabus",
@@ -98,8 +99,9 @@ const MENU_ITEMS = [
   },
   {
     key: "questionBank",
-    label: "Question Bank",
-    description: "Shows the Question Bank menu option: question papers for each exam. Fixed, not set per year.",
+    label: "Question Bank in Resources",
+    description:
+      "Shows or hides Question Bank in the website's Resources menu. Hidden until you switch it on. Once changed here, the Home page card follows it too. Papers can always be added and edited on the admin Question Bank page.",
     icon: Download,
     tone: "bg-sky-50 text-sky-600 ring-sky-100",
   },
@@ -177,6 +179,8 @@ const normalizeContactForm = (contact) =>
   );
 const landingValues = (row = {}) => ({
   ...normalizeLandingSettings(row),
+  // The switch shows what the Resources menu shows: hidden until switched on.
+  questionBank: isQuestionBankInResources(row),
   contact: normalizeContactForm(row?.contact),
 });
 
@@ -288,9 +292,9 @@ const FloatingMenuSettings = (props) => {
   }, []);
 
   const [settingsRecordId, setSettingsRecordId] = useState(null);
-  const [values, setValues] = useState(() => normalizeLandingSettings());
+  const [values, setValues] = useState(() => landingValues());
   const [initialValues, setInitialValues] = useState(() =>
-    normalizeLandingSettings()
+    landingValues()
   );
   const [aboutRecords, setAboutRecords] = useState([]);
   const [aboutRecordId, setAboutRecordId] = useState(null);
@@ -843,6 +847,9 @@ const FloatingMenuSettings = (props) => {
         payload.examInstructions = instructions;
         payload.alliedInitiatives = allied.rows;
         payload.contact = contactCheck.values;
+        // Sent only when switched here, so saving other settings never changes
+        // whether Question Bank is shown.
+        if (values.questionBank === initialValues.questionBank) delete payload.questionBank;
         const settingsResponse = settingsRecordId
           ? await putData({ id: settingsRecordId, ...payload }, "floating-menu-settings")
           : await postData(payload, "floating-menu-settings");

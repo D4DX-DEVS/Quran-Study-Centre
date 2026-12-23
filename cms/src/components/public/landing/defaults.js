@@ -144,6 +144,12 @@ export const isQuestionBankOn = (settings = {}) =>
     ? settings.questionBank
     : settings.downloads !== false;
 
+// Question Bank in the public Resources menu: hidden unless an Admin has switched
+// it on in Landing Page Settings. A missing value or a failed settings request
+// also means hidden. This only controls the menu option: /question-bank still
+// opens, and Admins manage the papers on the admin Question Bank page as usual.
+export const isQuestionBankInResources = (settings) => settings?.questionBank === true;
+
 export const normalizeLandingSettings = (settings = {}) => ({
   ...LANDING_MENU_DEFAULTS,
   ...settings,

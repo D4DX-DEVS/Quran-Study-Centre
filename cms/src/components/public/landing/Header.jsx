@@ -15,7 +15,7 @@ import HallTicketChooser from "./HallTicketChooser";
 import MaterialAccessGate from "./MaterialAccessGate";
 import NavDropdown from "./NavDropdown";
 import { useSettingsVersion } from "../../project/liveSync";
-import { isQuestionBankOn, normalizeExamInstructions, usableAlliedInitiatives } from "./defaults";
+import { isQuestionBankInResources, normalizeExamInstructions, usableAlliedInitiatives } from "./defaults";
 // import { tr } from "date-fns/locale";
 
 const RegisterBtn = styled.button`
@@ -436,7 +436,7 @@ function Header(props) {
       setCenterRegistration(!!settings.centerRegistration);
       setHallTicket(!!settings.hallTicket);
       setExamRegistration(!!settings.examRegistration);
-      setQuestionBank(isQuestionBankOn(settings));
+      setQuestionBank(isQuestionBankInResources(settings));
       setModelQuestions(settings.modelQuestions === true);
       // The Result toggle in Landing Page Settings controls the link. Prefer the
       // server's own verdict (the same check the result API enforces).
