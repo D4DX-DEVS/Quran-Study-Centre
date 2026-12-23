@@ -18,14 +18,12 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
 
 // One channel: logo, name, handle and Subscribe on the left, its videos on the right,
 // and More at the right edge of the row. Both links open the channel on YouTube.
-const ChannelRow = ({ logo, name, lang, handle, channelUrl, children }) => (
+const ChannelRow = ({ logo, name, handle, channelUrl, children }) => (
   <li className="landing-yt-row">
     <div className="landing-yt-channel">
       <img src={logo} alt="" className="landing-yt-logo" />
       <div className="landing-yt-channel-text">
-        <h3 className="landing-yt-name" lang={lang}>
-          {name}
-        </h3>
+        <h3 className="landing-yt-name">{name}</h3>
         <span className="landing-yt-handle">{handle}</span>
         <a
           href={channelUrl}
@@ -79,8 +77,7 @@ function YoutubeChannels({ videos = [], status = "loading" }) {
         <ul className="landing-yt-rows">
           <ChannelRow
             logo={aayathLogo}
-            name="ആയാത്ത് ദർസെ ഖുർആൻ"
-            lang="ml"
+            name="Aayath Darse Quran"
             handle="@aayathdarsequran"
             channelUrl={AAYATH_CHANNEL_URL}
           >

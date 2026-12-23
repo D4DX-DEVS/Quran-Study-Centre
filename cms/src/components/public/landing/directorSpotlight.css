@@ -18,6 +18,12 @@
   gap: 28px;
 }
 
+/* MORE is open: the Director card grows on its own; the About card stays as
+   it was instead of stretching to match. */
+.landing-about-inner.director-open {
+  align-items: start;
+}
+
 /* About QSC card: QSC mark beside the copy. */
 .landing-about-card {
   position: relative;
@@ -118,7 +124,7 @@
   border-radius: 6px;
 }
 
-/* Director card: warm cream surface with a faint quote mark. */
+/* Director card: warm cream surface. */
 .landing-about-director {
   position: relative;
   overflow: hidden;
@@ -131,14 +137,6 @@
   border-radius: 28px;
   background: linear-gradient(135deg, #fffdf8 0%, #fbf4e8 100%);
   box-shadow: 0 12px 30px rgba(27, 49, 100, 0.1);
-}
-
-.landing-about-director-quote {
-  position: absolute;
-  top: 16px;
-  right: 18px;
-  color: rgba(185, 140, 70, 0.22);
-  pointer-events: none;
 }
 
 /* Arch frame with the photo's own 4:5 ratio, so cover never cuts the face. */

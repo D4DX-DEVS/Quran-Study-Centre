@@ -1,0 +1,68 @@
+/* Home page "Back to top" button (BackToTop.jsx). Below 1320px the page margin
+   is narrow, so it is a slim tab on the right edge, 24px wide: the content next
+   to it always starts at least 28px from the edge. On wider screens it is a
+   small circle in the empty margin beside the cards. */
+.landing-back-to-top {
+  position: fixed;
+  right: 0;
+  bottom: 20px;
+  z-index: 900; /* under the navbar, menus and pop-ups */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(41, 74, 150, 0.28);
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #294a96;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(var(--back-to-top-lift, 0px));
+  transition: opacity 0.2s ease, visibility 0.2s ease, border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.landing-back-to-top.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.landing-back-to-top:hover {
+  border-color: #25a8dc;
+  background: #f1f8fd;
+}
+
+.landing-back-to-top:focus-visible {
+  outline: 2px solid #294a96;
+  outline-offset: 2px;
+}
+
+@media (min-width: 1320px) {
+  .landing-back-to-top {
+    right: 8px;
+    width: 40px;
+    height: 40px;
+    border-right: 1px solid rgba(41, 74, 150, 0.28);
+    border-radius: 999px;
+  }
+
+  .landing-back-to-top:hover {
+    border-color: #25a8dc;
+  }
+}
+
+@media (min-width: 1440px) {
+  .landing-back-to-top {
+    right: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-back-to-top {
+    transition: none;
+  }
+}

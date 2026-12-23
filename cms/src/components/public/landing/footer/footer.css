@@ -1,4 +1,4 @@
-/* Public site footer (shared by every public page): brand + social, a divider,
+/* Public site footer (shared by every public page): brand logo, a divider,
    Contact, then the centred copyright line, over the mosque silhouette
    (assets/footer-bg.png) in the bottom-right corner.
    Navy gradient (#1B3164 -> #294A96). */
@@ -71,10 +71,6 @@
   padding-right: 0;
 }
 
-.qsc-footer-brand {
-  gap: 18px;
-}
-
 /* The brand logo, shown in white on the navy background. */
 .qsc-footer-logo {
   display: block;
@@ -84,30 +80,6 @@
   object-fit: contain;
   object-position: left center;
   filter: brightness(0) invert(1);
-}
-
-.qsc-footer-social {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.qsc-footer-social-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  transition: background-color 0.15s ease, transform 0.15s ease;
-}
-
-.qsc-footer-social-link:hover {
-  background: rgba(255, 255, 255, 0.26);
-  color: #ffffff;
-  transform: translateY(-2px);
 }
 
 .qsc-footer-label {
@@ -165,7 +137,6 @@
 }
 
 .qsc-footer-link:focus-visible,
-.qsc-footer-social-link:focus-visible,
 .qsc-footer-powered:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 3px;
@@ -291,12 +262,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .qsc-footer-social-link,
   .qsc-footer-link {
     transition: none;
-  }
-
-  .qsc-footer-social-link:hover {
-    transform: none;
   }
 }

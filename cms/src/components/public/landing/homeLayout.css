@@ -29,9 +29,10 @@
   font-family: "Noto Sans Malayalam", "Noto Sans", sans-serif;
 }
 
-/* Homepage section headings use Anek Malayalam (loaded in index.html). Only the
-   font changes here; size, weight and spacing stay with each section's styles.
-   Keep this after the rule above, which matches the same headings. */
+/* Homepage section headings use Anek Malayalam (loaded in index.html) and are
+   about 13-15% smaller than each section's own size. Weight, line height and
+   spacing stay with each section's styles. Keep this after the rule above, which
+   matches the same headings. */
 .landing-homepage .landing-section-title,
 .landing-homepage .landing-toppers-title,
 .landing-homepage .landing-syllabus-title,
@@ -39,6 +40,32 @@
 .landing-homepage .landing-yt-title,
 .landing-homepage .landing-about-title {
   font-family: "Anek Malayalam", "Noto Sans Malayalam", sans-serif;
+}
+
+.landing-homepage .landing-toppers-title,
+.landing-homepage .landing-syllabus-title,
+.landing-homepage .landing-apps-title,
+.landing-homepage .landing-yt-title {
+  font-size: clamp(1.35rem, 2.25vw, 1.95rem);
+}
+
+.landing-homepage .landing-about-title {
+  font-size: clamp(1.2rem, 1.75vw, 1.65rem);
+}
+
+.landing-homepage .landing-story-card .landing-section-title {
+  font-size: calc(var(--landing-h2) * 0.875);
+}
+
+/* Small labels above the headings: the open-book blue of the QSC logo. This
+   overrides the navy each section's own stylesheet gives them. */
+.landing-homepage .landing-toppers-eyebrow,
+.landing-homepage .landing-syllabus-eyebrow,
+.landing-homepage .landing-apps-eyebrow,
+.landing-homepage .landing-yt-eyebrow,
+.landing-homepage .landing-about-eyebrow,
+.landing-homepage .landing-about-director-label {
+  color: #25a8dc;
 }
 
 /* Soft rounded panel with an icon-badge header, shared by the Syllabus,
@@ -315,9 +342,10 @@
   padding: 24px;
 }
 
+/* The whole book and crescent mark, at its own proportions (never cropped). */
 .landing-homepage .landing-about-mark {
-  width: 104px;
-  height: 104px;
+  width: 116px;
+  height: auto;
 }
 
 .landing-homepage .landing-about-intro {
@@ -363,7 +391,6 @@
   }
 
   .landing-homepage .landing-about-mark {
-    width: 84px;
-    height: 84px;
+    width: 96px;
   }
 }

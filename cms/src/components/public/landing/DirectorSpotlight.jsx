@@ -1,8 +1,8 @@
-import React, { useState } from "react";
-import { ArrowRight, ChevronDown, Quote } from "lucide-react";
+import React, { useCallback, useRef, useState } from "react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { reveal } from "./scrollReveal";
 import directorPhoto from "./assets/qsc-director.webp";
-import qscMark from "./assets/qsc-icon-mark.png";
+import qscMark from "./assets/qsc-mark-full.png";
 import "./directorSpotlight.css";
 
 // Home page "About QSC" band: a short introduction with a link to the About
@@ -30,12 +30,30 @@ export const DIRECTOR = {
 
 export default function DirectorSpotlight() {
   const [showMore, setShowMore] = useState(false);
+  const aboutCardRef = useRef(null);
+  const [aboutHeight, setAboutHeight] = useState(0);
+
+  // MORE only grows the Director card: the About card keeps the height it had
+  // while both cards were closed (see .director-open in directorSpotlight.css).
+  const toggleMore = () => {
+    if (!showMore) setAboutHeight(aboutCardRef.current?.offsetHeight ?? 0);
+    setShowMore(!showMore);
+  };
+
+  const setAboutCard = useCallback((el) => {
+    aboutCardRef.current = el;
+    reveal(el);
+  }, []);
 
   return (
     <section className="landing-about" aria-labelledby="landing-about-title" lang="ml">
-      <div className="landing-page-shell landing-about-inner">
-        <div className="landing-about-card" ref={reveal}>
-        <img src={qscMark} alt="" aria-hidden="true" className="landing-about-mark" width="120" height="120" loading="lazy" />
+      <div className={showMore ? "landing-page-shell landing-about-inner director-open" : "landing-page-shell landing-about-inner"}>
+        <div
+          className="landing-about-card"
+          ref={setAboutCard}
+          style={showMore ? { minHeight: aboutHeight } : undefined}
+        >
+        <img src={qscMark} alt="" aria-hidden="true" className="landing-about-mark" width="116" height="99" loading="lazy" />
         <div className="landing-about-copy">
           <span className="landing-about-eyebrow" lang="en">
             {ABOUT.eyebrow}
@@ -56,7 +74,6 @@ export default function DirectorSpotlight() {
           aria-labelledby="landing-about-director-name"
           ref={reveal}
         >
-          <Quote className="landing-about-director-quote" size={56} strokeWidth={1.5} aria-hidden="true" />
           <figure className="landing-about-director-photo">
             <img
               src={directorPhoto}
@@ -86,7 +103,7 @@ export default function DirectorSpotlight() {
               lang="en"
               aria-expanded={showMore}
               aria-controls="landing-about-director-more"
-              onClick={() => setShowMore((open) => !open)}
+              onClick={toggleMore}
             >
               {showMore ? "LESS" : "MORE"}
               <ChevronDown

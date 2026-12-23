@@ -19,6 +19,7 @@ import SyllabusHighlights from "./SyllabusHighlights";
 import ResultStory from "./ResultStory";
 import ThafheemBanner from "./ThafheemBanner";
 import YoutubeChannels from "./YoutubeChannels";
+import BackToTop from "./BackToTop";
 import qscLogo from "./assets/qsc-icon-mark.png";
 import aayathLogo from "./assets/aayath-logo.png";
 import { useSettingsVersion } from "../../project/liveSync";
@@ -262,6 +263,8 @@ function Hero() {
 
       {/* ── QSC Director spotlight ── */}
       <DirectorSpotlight />
+
+      <BackToTop />
     </main>
   );
 }
