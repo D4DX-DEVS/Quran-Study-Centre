@@ -58,9 +58,9 @@
 }
 
 /* Small labels above the headings: the open-book blue of the QSC logo. This
-   overrides the navy each section's own stylesheet gives them. */
+   overrides the navy each section's own stylesheet gives them. The Syllabus label
+   is a navy badge instead (syllabusHighlights.css). */
 .landing-homepage .landing-toppers-eyebrow,
-.landing-homepage .landing-syllabus-eyebrow,
 .landing-homepage .landing-apps-eyebrow,
 .landing-homepage .landing-yt-eyebrow,
 .landing-homepage .landing-about-eyebrow,
@@ -202,13 +202,17 @@
 }
 
 .landing-homepage .landing-toppers-table td {
-  padding: 5px 18px;
+  padding: 7px 18px;
 }
 
-.landing-homepage .landing-toppers-rank {
-  width: 26px;
-  height: 26px;
-  font-size: 13px;
+/* Two columns here (name, place); the rank column is on the Result page only. */
+.landing-homepage .landing-toppers-table th:first-child {
+  width: 44%;
+}
+
+/* Navy behind the header row, so no hairline shows between its two cells. */
+.landing-homepage .landing-toppers-table {
+  background: linear-gradient(#294a96, #294a96) top / 100% calc(1.5em + 16px) no-repeat;
 }
 
 /* The two cards share one row height, set by the toppers table. The poster column
@@ -380,6 +384,22 @@
   .landing-homepage .landing-toppers-table th,
   .landing-homepage .landing-toppers-table td {
     padding: 6px 12px;
+  }
+
+  .landing-homepage .landing-toppers-table {
+    background-size: 100% calc(1.5em + 12px);
+  }
+
+  .landing-homepage .landing-toppers .landing-toppers-panel .landing-toppers-table td {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  /* The longer tab names: one line where they fit, two on small phones. */
+  .landing-homepage .landing-toppers .landing-toppers-tab {
+    padding: 5px 8px;
+    font-size: clamp(13px, 3.25vw, 15px);
+    line-height: 1.35;
   }
 
   .landing-homepage .landing-about {

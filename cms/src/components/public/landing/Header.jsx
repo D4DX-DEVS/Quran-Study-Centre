@@ -469,9 +469,9 @@ function Header(props) {
     };
   }, []);
 
-  // Main menu (desktop + mobile): Home, Results, Resources, Videos, About Us,
+  // Main menu (desktop + mobile): Home, Results, Downloads, About Us,
   // Contact Us (+ Login). Every switched item keeps its admin switch; Syllabus is always
-  // listed in Resources. Downloads still opens at /question-papers (FR-11) but is not a menu option.
+  // listed in Downloads. The /question-papers (FR-11) and /videos pages still open but are not menu options.
   const resourceLinks = [
     showQuestionBank ? { label: "Question Bank", href: "/question-bank" } : null,
     showModelQuestions ? { label: "Model Question & Answer Key", href: "/model-questions" } : null,
@@ -491,8 +491,7 @@ function Header(props) {
     // Shown only while the Result toggle is ON. The Result page and its API enforce
     // the same switch, so hiding the link is not the only guard.
     showResult ? { label: "Results", href: "/result" } : null,
-    resourceLinks.length ? { label: "Resources", dropdown: resourceLinks } : null,
-    { label: "Videos", href: "/videos" },
+    resourceLinks.length ? { label: "Downloads", dropdown: resourceLinks } : null,
     { label: "About Us", dropdown: aboutLinks },
     { label: "Contact Us", href: "/contact" },
     // Admin-switched study material access stays available while it is ON.

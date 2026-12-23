@@ -6,13 +6,22 @@
   background: linear-gradient(135deg, #f3f8fe 0%, #e8f1fc 55%, #dde9f9 100%);
 }
 
+/* "Syllabus" badge: solid navy pill with a book-cyan edge. */
 .landing-syllabus-eyebrow {
+  align-self: flex-start;
+  width: fit-content;
+  margin-bottom: 4px;
+  padding: 4px 14px;
+  border: 1.5px solid #25a8dc;
+  border-radius: 999px;
+  background: #1b3164;
   font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 1.5;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #294a96;
+  color: #ffffff;
 }
 
 .landing-syllabus-title {
@@ -119,6 +128,7 @@
   font-size: 15px;
   line-height: 1.65;
   color: rgba(255, 255, 255, 0.86);
+  white-space: pre-line;
   overflow-wrap: break-word;
 }
 

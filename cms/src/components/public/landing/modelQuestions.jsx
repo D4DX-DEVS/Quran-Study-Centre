@@ -121,7 +121,7 @@ const ModelQuestionsPage = (props) => {
               Model Question &amp; Answer Key
             </h1>
             <p className="qsc-mq-subtitle" lang="ml">
-              മാതൃകാ ചോദ്യോത്തരം
+              മാതൃകാ ചോദ്യപേപ്പറുകൾ, ഉത്തരങ്ങൾ
             </p>
             {status === "ready" && years.length > 0 && (
               <p className="qsc-mq-lead">Open a year to download its model question paper and answer key.</p>

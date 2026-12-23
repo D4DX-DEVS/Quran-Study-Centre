@@ -177,7 +177,7 @@ export default function AnnouncementStrip() {
         <div className="qsc-announce-track" ref={trackRef} {...pauseHandlers}>
           <Link to="/result" className="qsc-announce-link">
             <span className="qsc-announce-text">
-              {state.examLabel ? `പരീക്ഷാഫലം പ്രസിദ്ധീകരിച്ചു — ${state.examLabel}` : FALLBACK_NOTICE}
+              {state.examLabel ? `${state.examLabel} ഫലം പ്രസിദ്ധീകരിച്ചു` : FALLBACK_NOTICE}
             </span>{" "}
             <span className="qsc-announce-cta">
               ഫലം കാണുക

@@ -20,7 +20,8 @@ const HIGHLIGHTS = [
     Icon: Layers,
     value: "50",
     label: "മാർക്കിന്റെ പരീക്ഷ",
-    text: "50 മാർക്കിന് 50 ഒബ്ജക്റ്റീവ് ചോദ്യങ്ങൾ.",
+    // "\n" starts the second line (white-space: pre-line in the CSS).
+    text: "ഒരു ചോദ്യത്തിന് ഒരു മാർക്ക് വീതം ആകെ 50 മാർക്ക്.\nMCQ ടൈപ്പ് ഒബ്ജക്റ്റീവ് ചോദ്യങ്ങൾ",
   },
   {
     key: "pattern",
@@ -64,7 +65,7 @@ function SyllabusHighlights() {
         <div className="landing-panel-head-text">
           <span className="landing-syllabus-eyebrow">Syllabus</span>
           <h2 id="landing-syllabus-title" className="landing-syllabus-title" lang="ml">
-            വാർഷിക പരീക്ഷ പദ്ധതി
+            വ്യവസ്ഥാപിത പഠന പദ്ധതി
           </h2>
           <p className="landing-syllabus-intro" lang="ml">
             തഫ്ഹീമുൽ ഖുർആൻ അടിസ്ഥാനമാക്കിയുള്ള വാർഷിക പരീക്ഷ.

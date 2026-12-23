@@ -23,7 +23,7 @@ const buildActions = (settings = {}) =>
     settings.modelQuestions === true && {
       key: "model-questions",
       title: "Model Question and Answers",
-      sub: "മാതൃകാ ചോദ്യോത്തരം",
+      sub: "മാതൃകാ ചോദ്യപേപ്പറുകൾ, ഉത്തരങ്ങൾ",
       href: "/model-questions",
       Icon: MessagesSquare,
     },

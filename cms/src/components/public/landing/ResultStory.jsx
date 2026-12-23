@@ -15,6 +15,13 @@ const LIST_CAPTIONS = {
   "സെക്കൻഡറി": "സെക്കൻഡറി ഫൈനൽ ടോപ്പേഴ്സ്",
 };
 
+// Homepage only (the `home` prop): fuller tab names, a "State Level Toppers"
+// label and no rank column. The Result page keeps the short names and ranks.
+const HOME_TAB_LABELS = {
+  "പ്രിലിമിനറി": "പ്രിലിമിനറി ഫൈനൽ",
+  "സെക്കൻഡറി": "സെക്കൻഡറി ഫൈനൽ",
+};
+
 // Same **bold** handling as the rest of the admin copy.
 const renderBold = (text) =>
   (text || "")
@@ -80,7 +87,7 @@ const parseStory = (text) => {
   return { parts, groups };
 };
 
-function ToppersTable({ groups }) {
+function ToppersTable({ groups, home }) {
   const baseId = useId();
   const [active, setActive] = useState(0);
   const tabRefs = useRef([]);
@@ -107,7 +114,7 @@ function ToppersTable({ groups }) {
   return (
     <div className="landing-toppers">
       <div className="landing-toppers-heading">
-        <span className="landing-toppers-eyebrow">State Toppers</span>
+        <span className="landing-toppers-eyebrow">{home ? "State Level Toppers" : "State Toppers"}</span>
         <h2 className="landing-toppers-title" lang="ml">
           {TOPPERS_TITLE}
         </h2>
@@ -132,7 +139,7 @@ function ToppersTable({ groups }) {
               onClick={() => setActive(i)}
               onKeyDown={onTabKey}
             >
-              {item.label}
+              {(home && HOME_TAB_LABELS[item.label]) || item.label}
             </button>
           ))}
         </div>
@@ -149,9 +156,11 @@ function ToppersTable({ groups }) {
           <table className="landing-toppers-table" lang="ml" aria-label={listName}>
             <thead>
               <tr>
-                <th scope="col" className="landing-toppers-rank-col">
-                  സ്ഥാനം
-                </th>
+                {!home && (
+                  <th scope="col" className="landing-toppers-rank-col">
+                    സ്ഥാനം
+                  </th>
+                )}
                 <th scope="col">പേര്</th>
                 <th scope="col">സ്ഥലം</th>
               </tr>
@@ -159,13 +168,15 @@ function ToppersTable({ groups }) {
             <tbody>
               {group.rows.map((row) => (
                 <tr key={`${row.rank}-${row.name}`}>
-                  <td>
-                    <span
-                      className={`landing-toppers-rank${row.rank === "1" ? " is-first" : ""}`}
-                    >
-                      {row.rank}
-                    </span>
-                  </td>
+                  {!home && (
+                    <td>
+                      <span
+                        className={`landing-toppers-rank${row.rank === "1" ? " is-first" : ""}`}
+                      >
+                        {row.rank}
+                      </span>
+                    </td>
+                  )}
                   <td className="landing-toppers-name">{row.name}</td>
                   <td className="landing-toppers-place">{row.place}</td>
                 </tr>
@@ -181,14 +192,14 @@ function ToppersTable({ groups }) {
   );
 }
 
-function ResultStory({ text }) {
+function ResultStory({ text, home = false }) {
   const { groups } = parseStory(text);
 
   if (!groups.length) {
     return <p className="landing-hero-description">{renderBold(text)}</p>;
   }
 
-  return <ToppersTable groups={groups} />;
+  return <ToppersTable groups={groups} home={home} />;
 }
 
 // The Result page shows the toppers block only when the text has a toppers list.
