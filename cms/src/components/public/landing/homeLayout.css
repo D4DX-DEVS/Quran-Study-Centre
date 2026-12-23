@@ -29,6 +29,18 @@
   font-family: "Noto Sans Malayalam", "Noto Sans", sans-serif;
 }
 
+/* Homepage section headings use Anek Malayalam (loaded in index.html). Only the
+   font changes here; size, weight and spacing stay with each section's styles.
+   Keep this after the rule above, which matches the same headings. */
+.landing-homepage .landing-section-title,
+.landing-homepage .landing-toppers-title,
+.landing-homepage .landing-syllabus-title,
+.landing-homepage .landing-apps-title,
+.landing-homepage .landing-yt-title,
+.landing-homepage .landing-about-title {
+  font-family: "Anek Malayalam", "Noto Sans Malayalam", sans-serif;
+}
+
 /* Soft rounded panel with an icon-badge header, shared by the Syllabus,
    Apps & Resources and YouTube sections. */
 .landing-panel {
