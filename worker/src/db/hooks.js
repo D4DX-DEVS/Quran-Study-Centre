@@ -44,13 +44,110 @@ const checkAlliedInitiatives = (items) => {
   if (Object.keys(errors).length) throw new ValidationError(errors);
 };
 
+// Contact Us details (FloatingSettings.contact: email, phone, address, mapUrl), edited in Landing
+// Page Settings. Every field is optional: "" means the public site uses its built-in default.
+// The same rules run in the admin screen and on the public site
+// (cms/src/components/public/landing/contact/contactDetails.js).
+const CONTACT_EMAIL_REGEX = /^[^\s@<>"'(),;:\\]+@[^\s@<>"'(),;:\\]+\.[a-z]{2,}$/i;
+const CONTACT_PHONE_CHARS_REGEX = /^\+?[\d\s\-()]+$/;
+const CONTACT_MAP_HOSTS = new Set(["www.google.com", "google.com", "maps.google.com"]);
+
+// A pasted Google Maps "Embed a map" snippet (<iframe src="...">) is reduced to its src.
+const contactMapSrc = (value) => {
+  const match = /<iframe[^>]*\ssrc\s*=\s*["']([^"']+)["']/i.exec(value);
+  return (match ? match[1] : value).replace(/&amp;/g, "&").trim();
+};
+
+// Only Google Maps embed links: https, a Google host, and /maps/embed or /maps?…&output=embed.
+const isContactMapUrl = (value) => {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" || !CONTACT_MAP_HOSTS.has(url.hostname) || url.username || url.password) return false;
+  if (url.pathname === "/maps/embed") return url.searchParams.has("pb") || url.searchParams.has("q");
+  return url.pathname.startsWith("/maps") && url.searchParams.get("output") === "embed";
+};
+
+// Checks and tidies one contact field in place on `target`; returns an error message or "".
+const CONTACT_FIELDS = {
+  email(value) {
+    const email = value.toLowerCase();
+    if (email.length > 120 || !CONTACT_EMAIL_REGEX.test(email)) return [email, "Enter a valid email address, e.g. name@example.com."];
+    return [email, ""];
+  },
+  phone(value) {
+    const digits = value.replace(/\D/g, "");
+    if (value.length > 20 || !CONTACT_PHONE_CHARS_REGEX.test(value) || digits.length < 10 || digits.length > 15) {
+      return [value, "Enter a phone number of 10 to 15 digits (spaces, dashes and a leading + are allowed)."];
+    }
+    return [value.replace(/\s+/g, " "), ""];
+  },
+  address(value) {
+    const address = value
+      .replace(/<[^>]*>/g, " ")
+      .replace(/[\u0000-\u001F\u007F]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (address.length > 300) return [address, "Address must be 300 characters or fewer."];
+    return [address, ""];
+  },
+  mapUrl(value) {
+    const url = contactMapSrc(value);
+    if (url.length > 2000 || !isContactMapUrl(url)) {
+      return [url, "Use a Google Maps embed link (Share -> Embed a map), starting with https://www.google.com/maps/embed."];
+    }
+    return [url, ""];
+  },
+};
+
+// `source` is a contact object ({ email, phone, ... }) or an update with dotted "contact.email"
+// keys; values are tidied in place so the stored value is the checked one.
+const checkContact = (source, dotted = false) => {
+  if (!source || typeof source !== "object") return;
+  const errors = {};
+  for (const [field, check] of Object.entries(CONTACT_FIELDS)) {
+    const key = dotted ? `contact.${field}` : field;
+    if (!(key in source) || source[key] === undefined || source[key] === null) continue;
+    if (typeof source[key] !== "string") {
+      errors[`contact.${field}`] = "Must be text.";
+      continue;
+    }
+    const value = source[key].trim();
+    if (!value) {
+      source[key] = "";
+      continue;
+    }
+    const [clean, message] = check(value);
+    if (message) errors[`contact.${field}`] = message;
+    else source[key] = clean;
+  }
+  if (Object.keys(errors).length) throw new ValidationError(errors);
+  // Only the four contact fields are kept (the schema filter does not reach inside this object).
+  if (!dotted) for (const key of Object.keys(source)) if (!(key in CONTACT_FIELDS)) delete source[key];
+};
+
+const checkContactUpdate = (update) => {
+  for (const target of [update, update.$set].filter(Boolean)) {
+    if (target.contact !== undefined && target.contact !== null) {
+      if (typeof target.contact !== "object" || Array.isArray(target.contact)) throw new ValidationError({ contact: "Contact details are not valid." });
+      checkContact(target.contact);
+    }
+    checkContact(target, true);
+  }
+};
+
 export const hooks = {
   FloatingSettings: {
     beforeSave(doc) {
       checkAlliedInitiatives(doc.alliedInitiatives);
+      checkContact(doc.contact);
     },
     beforeUpdate(filter, update) {
       checkAlliedInitiatives(update.$set && "alliedInitiatives" in update.$set ? update.$set.alliedInitiatives : update.alliedInitiatives);
+      checkContactUpdate(update);
     },
   },
 

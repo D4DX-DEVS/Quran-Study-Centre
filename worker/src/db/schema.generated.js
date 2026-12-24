@@ -1136,6 +1136,31 @@ export default {
     "default": "Contact",
     "trim": true
    },
+   "contact.email": {
+    "t": "String",
+    "default": "",
+    "trim": true,
+    "lowercase": true,
+    "maxlength": 120
+   },
+   "contact.phone": {
+    "t": "String",
+    "default": "",
+    "trim": true,
+    "maxlength": 20
+   },
+   "contact.address": {
+    "t": "String",
+    "default": "",
+    "trim": true,
+    "maxlength": 300
+   },
+   "contact.mapUrl": {
+    "t": "String",
+    "default": "",
+    "trim": true,
+    "maxlength": 2000
+   },
    "heroStats": {
     "t": "Array",
     "of": "Object",

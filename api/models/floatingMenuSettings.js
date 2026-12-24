@@ -297,6 +297,36 @@ const FloatingSettingsSchema = new mongoose.Schema(
         trim: true,
       },
     },
+    // Contact Us page (/contact) and footer CONTACT details, edited in Landing
+    // Page Settings -> Contact Us. An empty value means "use the site's built-in
+    // default". The Worker checks the format of each value (worker/src/db/hooks.js).
+    contact: {
+      email: {
+        type: String,
+        default: "",
+        trim: true,
+        lowercase: true,
+        maxlength: 120,
+      },
+      phone: {
+        type: String,
+        default: "",
+        trim: true,
+        maxlength: 20,
+      },
+      address: {
+        type: String,
+        default: "",
+        trim: true,
+        maxlength: 300,
+      },
+      mapUrl: {
+        type: String,
+        default: "",
+        trim: true,
+        maxlength: 2000,
+      },
+    },
     heroStats: {
       type: [heroStatSchema],
       default: defaultHeroStats,
