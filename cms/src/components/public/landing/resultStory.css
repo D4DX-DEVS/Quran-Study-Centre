@@ -1,6 +1,6 @@
-/* Toppers block (homepage results card and the Result page): "State Toppers"
+/* Toppers block (homepage results card and the Result page): "State Level Toppers"
    eyebrow and heading, Preliminary / Secondary tabs in a soft pill, the
-   navy-header ranking table, then the list's name centred below. The poster gallery beside the card is
+   navy-header name and place table, then the list's name centred below. The poster gallery beside the card is
    untouched. Navy palette only: #294A96 base, #223D7B hover, #1B3164 deep. */
 
 /* With the toppers block in place, the card's own announcement title is hidden
@@ -130,28 +130,6 @@
   background: rgba(41, 74, 150, 0.04);
 }
 
-.landing-toppers-rank-col {
-  width: 96px;
-}
-
-.landing-toppers-rank {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  background: rgba(41, 74, 150, 0.1);
-  color: #1b3164;
-  font-family: "Inter", "Manrope", "Noto Sans Malayalam", sans-serif;
-  font-weight: 700;
-}
-
-.landing-toppers-rank.is-first {
-  background: #294a96;
-  color: #ffffff;
-}
-
 .landing-toppers-name {
   font-weight: 600;
 }
@@ -188,10 +166,6 @@
   .landing-toppers-table td {
     padding: 10px 12px;
   }
-
-  .landing-toppers-rank-col {
-    width: 72px;
-  }
 }
 
 /* Slimmer tabs where a mouse is used; phones keep the 44px touch height. */
@@ -225,10 +199,6 @@
   .landing-toppers .landing-toppers-panel .landing-toppers-table th,
   .landing-toppers .landing-toppers-panel .landing-toppers-table td {
     padding: 6px clamp(5px, 2.2vw, 10px);
-  }
-
-  .landing-toppers .landing-toppers-rank-col {
-    width: 1%;
   }
 }
 

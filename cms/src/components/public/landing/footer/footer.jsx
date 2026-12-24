@@ -1,5 +1,6 @@
 import React from "react";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
 import "../style.css";
 import "./footer.css";
 import logo from "../../../../components/project/brand/logo.png";
@@ -33,7 +34,7 @@ const Footer = () => {
               <span>{contact.address}</span>
             </p>
             <a href={contact.phoneHref} className="qsc-footer-link qsc-footer-icon-link">
-              <Phone size={16} aria-hidden="true" />
+              <FaWhatsapp size={16} aria-hidden="true" />
               <span>{contact.phone}</span>
             </a>
             <a href={contact.emailHref} className="qsc-footer-link qsc-footer-icon-link">
